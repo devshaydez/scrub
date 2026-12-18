@@ -67,7 +67,7 @@ try {
   await generateReservesProof({ ...REPORT, liabilities: "2000000" });
   record("reserves below liabilities", "ZK reserves proof", /unsatisfiable|constraint/i, { value: "proof generated (BAD)" });
 } catch (e) {
-  record("reserves below liabilities", "ZK reserves proof", /./, { error: `proof generation failed: ${e.message}` });
+  record("reserves below liabilities", "ZK reserves proof", /Assert Failed[\s\S]*Reserves/, { error: `proof generation failed: ${e.message}` });
 }
 
 // 2. Proof for a different report: commitment mismatch.
