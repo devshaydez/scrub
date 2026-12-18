@@ -1,0 +1,21 @@
+{
+  "name": "scrub-cli",
+  "version": "0.1.0",
+  "description": "Scrub CLI: no stablecoin leaves the treasury unless reserves are proven and oracles agree. ZK reserves proof, oracle quorum, ML-DSA-65 authorization and policy gating a CCTP route on Stellar Soroban testnet.",
+  "type": "module",
+  "bin": {
+    "scrub": "./bin/scrub.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node ./bin/scrub.js demo"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "^0.8.0",
+    "@stellar/stellar-sdk": "^17.5.0"
+  },
+  "license": "MIT"
+}

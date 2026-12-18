@@ -1,0 +1,49 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32v1-none
+          components: clippy, rustfmt
+      - name: Format check
+        run: cargo fmt --check
+      - name: Clippy (warnings denied)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Contract tests
+        run: cargo test --workspace
+      - name: Install stellar-cli v30 (soroban-sdk v30 requires it)
+        run: cargo install --locked stellar-cli --version 30.1.0
+      - name: Build contracts to wasm
+        run: stellar contract build
+  circuits-and-cli:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: CLI tests
+        working-directory: cli
+        run: npm ci && npm test
+      - name: Circuit tests
+        working-directory: circuits
+        run: npm ci && npm test
+      - name: EVM vault tests
+        working-directory: evm
+        run: npm ci && npm test
+  fresh-clone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: README quick-start files exist
+        run: |
+          test -f README.md
+          test -f STATUS.md
+          test -f circuits/README.md
+          test -f cli/README.md
+          test -f dashboard/README.md
+          test -f evm/README.md

@@ -1,0 +1,152 @@
+{
+  "network": "testnet",
+  "contracts": {
+    "spike": "CDLKORZZ6IKRJRSOKSI3YGMGRGMGVVTHDGOUQWFWSZGCEYHBJEIUNBOU",
+    "attestorRegistry": "CD7EVZI2R5TH7LCCB4XJIWUP52VQGR3GPJZBPX5XJKKSA52CTK3V7CEH",
+    "mockRails": "CDH432YSYCVKQ23AAS3ZRMVDYUCUPUHZHLLXGC5RZPCJDS5RNHJ2WGV5",
+    "quorum": "CCORQKDT6PNN7ECJYLWEOFQP4MXYXNANDJ766UIHJ3SQM64YVNDSIWJQ",
+    "router": "CCVNR346WVHLR6CGU5VEGQJLO7GCZVCAHF3N75V3TPRZSPQHZCIZ7JZK"
+  },
+  "txs": {
+    "deploy_spike": "6fee625d1c7188e50a58f84c656850824cbf45e43f10d4f4df999ed012e464c8",
+    "spike_ml_dsa_verify": "056df0cda821328ae8cd301fdbbeadb62cb317362de781987b494f25cf82e904",
+    "deploy_attestorRegistry": "7364d1cc3f42ce988ce5121ff1e52e2813efc14441919135f9be90ab94da73be",
+    "deploy_quorum": "0be9311b3d8fbc0cd7ca072a8e8a93296fd6b3efdc05df3c5262b59ae1467a83",
+    "deploy_mockRails": "7c9dcee21782e7b79709005dcfdb004f2cb62b08b283be2b3041117cf1a8284d",
+    "deploy_router": "4360089037daf86c74753827b754b3b7ef9f948c16ed40a6a6645e371ebebaa7",
+    "add_attestor": "a3f02cecfd4ce124d23f2cb737f2297abc83ea5dbec6d04b66a02736cf76cd0d",
+    "allow_destination": "f96d68779c194c08f3a4be7fe53f2c654afac13e3140c63b19a1d36ad8073b13",
+    "allow_vault": "ffed80db635c5b0d38b335c42ecf1234f4f61d46c84bf52985923dd5645e72f2",
+    "attest": "2e0204a7b0b974f4358a915cdfa6a31c658a34be8e62f57cc38e204028d309e2",
+    "route_mock": "1dc86e049e4af77982b5cef390196addc88c640f9519a4ec415022fe331f2d2f",
+    "usdc_trustline": "86d80d495d8b3af1433a8b4553279167b1e97c99200fc013e135ee31d40c3955",
+    "usdc_swap": "2597490b0b3fb771c0a6936302c5d3bc99d2d332d06fcded9b987ed05c8cf722",
+    "fund_router_usdc": "dd86196023c8e0686e5d67337e246e7a234d174a0aa8212e52cf471fd1fd8600",
+    "cctpBurn": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de",
+    "cctpMintBaseSepolia": "0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0",
+    "route": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de",
+    "cctpMint": "0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0"
+  },
+  "attacks": [
+    {
+      "name": "reserves below liabilities",
+      "gate": "ZK reserves proof",
+      "expected": "/./",
+      "result": "BLOCKED",
+      "detail": "proof generation failed: Error: Assert Failed. Error in template Num2Bits_5 line: 38\nError in template Reserves_80 line: 69\n"
+    },
+    {
+      "name": "proof bound to a different report",
+      "gate": "ZK proof bound to signed report (CommitmentMismatch #3)",
+      "expected": "/Error\\(Contract, #3\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #3)"
+    },
+    {
+      "name": "valuation no oracle agrees with",
+      "gate": "oracle quorum (QuorumFailed #4)",
+      "expected": "/Error\\(Contract, #4\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #4)"
+    },
+    {
+      "name": "stale oracle readings",
+      "gate": "oracle quorum staleness (StaleOracle #5)",
+      "expected": "/Error\\(Contract, #5\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #5)"
+    },
+    {
+      "name": "flipped treasurer signature",
+      "gate": "ML-DSA-65 authorization (host trap, CAP-87)",
+      "expected": "/Error\\(Crypto|InvalidSignature|trap/i",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Crypto, InvalidInput)"
+    },
+    {
+      "name": "replayed route nonce",
+      "gate": "policy/replay (NonceUsed #6)",
+      "expected": "/Error\\(Contract, #6\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #6)"
+    },
+    {
+      "name": "expired route authorization",
+      "gate": "ML-DSA route expiry (Expired #7)",
+      "expected": "/Error\\(Contract, #7\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #7)"
+    },
+    {
+      "name": "amount over policy cap",
+      "gate": "policy limit (PolicyLimit #8)",
+      "expected": "/Error\\(Contract, #8\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #8)"
+    },
+    {
+      "name": "route while paused",
+      "gate": "circuit breaker (Paused #9)",
+      "expected": "/Error\\(Contract, #9\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #9)"
+    }
+  ],
+  "deployer": "GACBI4CTLJRQTW4AC2NWKSVJTK6IH35J4XGS6FYZUUETXJV5RL72HY5S",
+  "cpu": {
+    "submit_attestation": 34688114,
+    "route_rail_1": 8475488,
+    "route_rail_0": 11320262
+  },
+  "evmVault": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
+  "evmVaultNote": "EOA placeholder until vault contract is deployed on Base Sepolia; CCTP mint recipient for now",
+  "nextNonce": 3,
+  "mockRouteId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
+  "history": [
+    {
+      "router_v1_no_forwarding_hook": "CAXCEIAJM2HBYKA2FRDX33C6UT757JUPAVOVZY52WFQZEDCWTTC2T2W3",
+      "attest": "e397335a2f36f7b152b4505d44764e77caccad6d4858d835ff7f00031cad748a",
+      "route_mock": "562931c82f7ac2a9f11918eb1c8d731f4854edbab09ebb007774e55014b8699b"
+    },
+    {
+      "quorum_dia_v1": "CDMNWRRKB6ACOUAO4SBBKII4J6SFD4KDY6Z7AD2PIGFECK3RRWIIAC3A",
+      "router_v2_dia_quorum": "CANKCD5ZUSTX7KH27NQ2MF7RZSXFVRZZGLVD3J5ID5NEOTUPVX7NR7QT",
+      "attest": "f361c8e076d41aa4d6e3790d3d4d8eacd071bd15bebb86ab562d3604a6603c6f",
+      "route_mock": "a3efaaebbdff52d41fe2f3c622814d1ff2bbb4f4267eb204431e8fdd8ebd7159"
+    }
+  ],
+  "oracles": {
+    "valuationAsset": "BTC/USD",
+    "live": [
+      "reflector",
+      "redstone",
+      "chainlink"
+    ],
+    "chainlinkProxy": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4",
+    "chainlinkBtcUsdDataId": "01a0b4d920000332000000000000000000000000000000000000000000000000",
+    "dia": "archived/unavailable 2026-12-18, reader kept, not in quorum",
+    "band": "archived/unavailable 2026-12-18",
+    "pyth": "reader kept, unverified, paid subscription required, not in quorum"
+  },
+  "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
+  "routeId": "064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+  "cctp": {
+    "burnTx": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de",
+    "attestationStatus": "complete",
+    "eventNonce": "0xe43bc122e61908f2534b389f3ff709dd0c025871bd3d29e571ae33a8d269ae86",
+    "message": "0x000000010000001b00000006e43bc122e61908f2534b389f3ff709dd0c025871bd3d29e571ae33a8d269ae86da6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b80000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daa0000000000000000000000000000000000000000000000000000000000000000000007d0000007d0000000015045cd5ec0729a768fd5ad02505852df4f028dce830e5ac52209ba48483b2f01000000000000000000000000019970d2757bdceebe586aa2918c342cc3786fc500000000000000000000000000000000000000000000000000000000004c4b40aad8ef9eb54eb8f846a76a43412b77cc2cd4403976dff6bb9be3993e07c8919f000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000000000ea600000000000000000000000000000000000000000000000000000000000000000636374702d666f72776172640000000000000000000000000000000000000000",
+    "attestation": "0x2557ff30e8b627471ad951a899d17b8c5295b01043a077f1b9bf4666763dc12e66fcd7f5645858c594e48afff11e63e3f3485e4c46b385093ed2f255db4e336e1c1f4a089ab98bce62c5fc6b05978bcce6bfd75190527752da6db3424d1947cfdf3b140b476ad3cdc4d98def6c9f1cb82704f8b9deb29b571a72e2c79301d59a671c"
+  },
+  "cctpMintedUsdc6dec": 4940000,
+  "gates": {
+    "zkReservesProof": "real",
+    "oracleQuorum": "real",
+    "mlDsaAuthorization": "real",
+    "policyCircuitBreaker": "real",
+    "cctpRail": "real",
+    "mockRails": "MOCKED",
+    "destinationVault": "local-only, not deployed",
+    "pythReader": "unverified, paid subscription, not in quorum",
+    "diaReader": "unavailable, archived testnet instance"
+  }
+}

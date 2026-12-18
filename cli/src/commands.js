@@ -1,0 +1,489 @@
+// Command implementations. Each returns an exit code and writes through
+// io.log / io.error so tests can capture output. Honesty rule throughout:
+// without deployments.json (or with a failed submission) the output says
+// UNVERIFIED and the exit code is non-zero. No hash, price, or result is
+// ever invented.
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { ATTACK_SCENARIOS } from './attacks.js';
+import { isDeployed, loadDeployments, routerId } from './deployments.js';
+import {
+  ML_DSA_65_LENGTHS,
+  defaultKeyPath,
+  generateKeypair,
+  readKeypairFile,
+  signMessage,
+  verifyMessage,
+  writeKeypairFile,
+} from './keys.js';
+import {
+  CCTP_DOMAINS,
+  buildReportMessage,
+  buildRouteMessage,
+  bytesToHex,
+  fixedBytes,
+  formatScaled1e7,
+  padEvmAddress,
+  parseScaled1e7,
+} from './messages.js';
+import {
+  HORIZON_URL,
+  RPC_URL,
+  TESTNET_PASSPHRASE,
+  baseSepoliaAddressUrl,
+  baseSepoliaTxUrl,
+  contractExists,
+  getEventsForContract,
+  getTransactionRpc,
+  horizonGet,
+  invokeContract,
+  rpcCall,
+  sourceAccount,
+  stellarExpertContractUrl,
+  stellarExpertTxUrl,
+} from './stellar.js';
+
+const defaultIo = { log: (...a) => console.log(...a), error: (...a) => console.error(...a) };
+
+function sha256Hex(text) {
+  return createHash('sha256').update(text).digest('hex');
+}
+
+// ---------------------------------------------------------------- keygen
+export function cmdKeygen({ role, force = false, out = null }, io = defaultIo) {
+  if (!role) throw new Error('keygen requires --role attestor|treasurer');
+  const keypair = generateKeypair();
+  const { path } = writeKeypairFile(role, keypair, { force, ...(out ? { path: out } : {}) });
+  io.log(`ML-DSA-65 test keypair generated for role: ${role}`);
+  io.log(`  public key (${ML_DSA_65_LENGTHS.publicKey} bytes): ${bytesToHex(keypair.publicKey)}`);
+  io.log(`  secret key: ${ML_DSA_65_LENGTHS.secretKey} bytes (stored in ${path}, mode 0600, not printed)`);
+  io.log(`  signature size for this scheme: ${ML_DSA_65_LENGTHS.signature} bytes`);
+  io.log('  WARNING: test key only. cli/keys/ is gitignored; never commit it, never use it with real funds.');
+  return 0;
+}
+
+// ---------------------------------------------------------------- attest
+/**
+ * Normalize a report JSON object. Accepted fields:
+ *   epoch (int), attestor_id (int; alias attestorId),
+ *   valuation_price (decimal string, scaled 1e7 by us) OR
+ *   valuation_price_scaled (integer string, already 1e7-scaled),
+ *   commitment (64-char hex, optional 0x)
+ */
+export function normalizeReport(report) {
+  if (!report || typeof report !== 'object') throw new Error('report must be a JSON object');
+  const epoch = report.epoch;
+  const attestorId = report.attestor_id ?? report.attestorId;
+  if (epoch === undefined) throw new Error('report.epoch is required');
+  if (attestorId === undefined) throw new Error('report.attestor_id is required');
+  if (report.commitment === undefined) throw new Error('report.commitment (32-byte hex) is required');
+  let valuationPriceScaled;
+  if (report.valuation_price_scaled !== undefined) {
+    valuationPriceScaled = BigInt(report.valuation_price_scaled);
+  } else if (report.valuation_price !== undefined) {
+    valuationPriceScaled = parseScaled1e7(report.valuation_price, 'valuation_price');
+  } else {
+    throw new Error('report.valuation_price (decimal) or report.valuation_price_scaled (integer) is required');
+  }
+  const commitment = fixedBytes(report.commitment, 32, 'commitment');
+  return { epoch, attestorId, valuationPriceScaled, commitment };
+}
+
+export function signReport(report, keypair) {
+  const normalized = normalizeReport(report);
+  const message = buildReportMessage(normalized);
+  const signature = signMessage(message, keypair.secretKey);
+  return { ...normalized, message, signature };
+}
+
+export async function cmdAttest({ reportPath, keyPath = null, deploymentsPath = undefined }, io = defaultIo) {
+  if (!reportPath) throw new Error('attest requires --report <report.json>');
+  const report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  const keypair = readKeypairFile(keyPath || defaultKeyPath('attestor'));
+  const signed = signReport(report, keypair);
+  const locallyValid = verifyMessage(signed.signature, signed.message, keypair.publicKey);
+
+  io.log('Attestor report signed with ML-DSA-65 (domain ROUTER:REPORT:V1)');
+  io.log(`  epoch: ${signed.epoch}`);
+  io.log(`  valuation_price: ${formatScaled1e7(signed.valuationPriceScaled)} (scaled 1e7: ${signed.valuationPriceScaled})`);
+  io.log(`  commitment: ${bytesToHex(signed.commitment)}`);
+  io.log(`  attestor_id: ${signed.attestorId}`);
+  io.log(`  message (${signed.message.length} bytes): ${bytesToHex(signed.message)}`);
+  io.log(`  signature (${signed.signature.length} bytes): ${bytesToHex(signed.signature)}`);
+  io.log(`  local verify: ${locallyValid ? 'OK' : 'FAILED'}`);
+  if (!locallyValid) return 1;
+
+  const { path, data } = loadDeployments(deploymentsPath);
+  if (!isDeployed(data)) {
+    io.log(`  UNVERIFIED: no router deployment found (${path} ${data ? 'has no contracts.router' : 'does not exist'}); signed payload printed above, NOT submitted on-chain.`);
+    return 1;
+  }
+  const result = await invokeContract({
+    contractId: routerId(data),
+    functionName: data.cli?.attestFunction || 'attest',
+    sourceAccount: sourceAccount(data),
+    args: {
+      epoch: signed.epoch,
+      valuation_price: signed.valuationPriceScaled.toString(),
+      commitment: bytesToHex(signed.commitment),
+      attestor_id: signed.attestorId,
+      signature: bytesToHex(signed.signature),
+    },
+  });
+  if (!result.ok) {
+    io.error(`  SUBMISSION FAILED (stellar-cli exit ${result.exitCode}): ${result.command}`);
+    if (result.stderr) io.error(result.stderr);
+    if (result.stdout) io.error(result.stdout);
+    io.error('  UNVERIFIED: attestation was not confirmed on-chain.');
+    return 1;
+  }
+  io.log(`  submitted to router ${routerId(data)}`);
+  if (result.txHash) io.log(`  tx: ${result.txHash}\n  ${stellarExpertTxUrl(result.txHash)}`);
+  else io.log(`  stellar-cli output: ${result.stdout}`);
+  return 0;
+}
+
+// ----------------------------------------------------------------- route
+export function signRoute({ amount, dest, vault, nonce, expiry, attestationId }, keypair) {
+  const destDomain = CCTP_DOMAINS[dest];
+  if (destDomain === undefined) {
+    throw new Error(`--dest must be one of: ${Object.keys(CCTP_DOMAINS).join(', ')} (got ${JSON.stringify(dest)})`);
+  }
+  const amountScaled = parseScaled1e7(amount, 'amount');
+  const message = buildRouteMessage({
+    amountScaled,
+    destDomain,
+    vault,
+    nonce,
+    expiry,
+    attestationId,
+  });
+  const signature = signMessage(message, keypair.secretKey);
+  return { amountScaled, destDomain, message, signature };
+}
+
+export async function cmdRoute(
+  { amount, dest = 'base-sepolia', vault = null, nonce, expiry = null, attestationId = null, keyPath = null, deploymentsPath = undefined },
+  io = defaultIo,
+) {
+  if (amount === undefined) throw new Error('route requires --amount <decimal, e.g. 10.5>');
+  if (nonce === undefined) throw new Error('route requires --nonce <integer>');
+  const { path, data } = loadDeployments(deploymentsPath);
+  const effectiveVault = vault || data?.evmVault || null;
+  if (!effectiveVault) {
+    throw new Error('route requires --vault <0x EVM address> (no evmVault in deployments.json to default to)');
+  }
+  const effectiveExpiry = expiry ?? Math.floor(Date.now() / 1000) + 3600;
+  const effectiveAttestationId = attestationId || '00'.repeat(32);
+  if (!attestationId) {
+    io.log('  NOTE: no --attestation-id given; using 32 zero bytes as a placeholder. A real route must reference a stored attestation.');
+  }
+  const keypair = readKeypairFile(keyPath || defaultKeyPath('treasurer'));
+  const signed = signRoute(
+    { amount, dest, vault: effectiveVault, nonce, expiry: effectiveExpiry, attestationId: effectiveAttestationId },
+    keypair,
+  );
+  const locallyValid = verifyMessage(signed.signature, signed.message, keypair.publicKey);
+
+  io.log('Treasurer route authorization signed with ML-DSA-65 (domain ROUTER:ROUTE:V1)');
+  io.log(`  amount: ${formatScaled1e7(signed.amountScaled)} (scaled 1e7: ${signed.amountScaled})`);
+  io.log(`  dest: ${dest} (CCTP domain ${signed.destDomain}; Stellar source domain ${CCTP_DOMAINS.stellar})`);
+  io.log(`  vault: ${effectiveVault} (padded 32 bytes: ${bytesToHex(padEvmAddress(effectiveVault))})`);
+  io.log(`  nonce: ${nonce}`);
+  io.log(`  expiry: ${effectiveExpiry} (Unix seconds)`);
+  io.log(`  attestation_id: ${effectiveAttestationId}`);
+  io.log(`  message (${signed.message.length} bytes): ${bytesToHex(signed.message)}`);
+  io.log(`  signature (${signed.signature.length} bytes): ${bytesToHex(signed.signature)}`);
+  io.log(`  local verify: ${locallyValid ? 'OK' : 'FAILED'}`);
+  if (!locallyValid) return 1;
+
+  if (!isDeployed(data)) {
+    io.log(`  UNVERIFIED: no router deployment found (${path} ${data ? 'has no contracts.router' : 'does not exist'}); signed payload printed above, NOT submitted on-chain.`);
+    return 1;
+  }
+  const result = await invokeContract({
+    contractId: routerId(data),
+    functionName: data.cli?.routeFunction || 'route',
+    sourceAccount: sourceAccount(data),
+    args: {
+      amount: signed.amountScaled.toString(),
+      dest_domain: signed.destDomain,
+      vault: bytesToHex(padEvmAddress(effectiveVault)),
+      nonce,
+      expiry: effectiveExpiry,
+      attestation_id: effectiveAttestationId.replace(/^0x/, ''),
+      signature: bytesToHex(signed.signature),
+    },
+  });
+  if (!result.ok) {
+    io.error(`  SUBMISSION FAILED (stellar-cli exit ${result.exitCode}): ${result.command}`);
+    if (result.stderr) io.error(result.stderr);
+    if (result.stdout) io.error(result.stdout);
+    io.error('  UNVERIFIED: route was not confirmed on-chain.');
+    return 1;
+  }
+  io.log(`  submitted to router ${routerId(data)}`);
+  if (result.txHash) io.log(`  tx: ${result.txHash}\n  ${stellarExpertTxUrl(result.txHash)}`);
+  else io.log(`  stellar-cli output: ${result.stdout}`);
+  return 0;
+}
+
+// ------------------------------------------------------------------ demo
+export async function cmdDemo({ deploymentsPath = undefined } = {}, io = defaultIo) {
+  const { path, data } = loadDeployments(deploymentsPath);
+  const deployed = isDeployed(data);
+  io.log('Scrub demo (Stellar testnet)');
+  io.log('No stablecoin leaves the treasury unless reserves are proven and oracles agree.');
+  io.log('Gates: (1) ZK reserves proof bound to the signed report, (2) 2-of-3 oracle quorum');
+  io.log('on valuation price (Reflector/RedStone/DIA), (3) ML-DSA-65 attestor + treasurer');
+  io.log('authorization, (4) policy/circuit breaker. All four gate a real Circle CCTP');
+  io.log('transfer: burn on Stellar (domain 27), mint into a Base Sepolia EVM vault.');
+  io.log('');
+
+  // Ephemeral test keys + sample inputs prove the local cryptography only.
+  // They are labeled sample and never presented as market data or chain state.
+  const attestor = generateKeypair();
+  const treasurer = generateKeypair();
+  const sampleCommitment = sha256Hex('scrub-demo-sample-commitment');
+  const sampleAttestationId = sha256Hex('scrub-demo-sample-attestation-id');
+  const sampleVault = data?.evmVault || '0x0000000000000000000000000000000000000000';
+
+  const report = signReport(
+    { epoch: 1, valuation_price: '1.0000000', commitment: sampleCommitment, attestor_id: 1 },
+    attestor,
+  );
+  const reportOk = verifyMessage(report.signature, report.message, attestor.publicKey);
+  io.log('[1/5] attestation: ML-DSA-65 attestor report');
+  io.log(`      sample input: epoch 1, valuation_price 1.0000000 (sample, not a market price), attestor_id 1`);
+  io.log(`      local ML-DSA-65 sign/verify (${report.signature.length}-byte signature): ${reportOk ? 'OK' : 'FAILED'}`);
+  if (deployed && data.txs?.attest) {
+    io.log(`      recorded attest tx (from deployments.json): ${data.txs.attest}`);
+    io.log(`      ${stellarExpertTxUrl(data.txs.attest)}`);
+  } else {
+    io.log('      UNVERIFIED: not deployed; no attestation submitted on-chain, no tx hash.');
+  }
+
+  io.log('[2/5] ZK reserves proof: Groth16 (BN254) bound to the report commitment');
+  io.log('      UNVERIFIED in this CLI run: proof generation/verification happens in the');
+  io.log('      circuits + router contract, not here. No proof is claimed by this demo step.');
+
+  io.log('[3/5] oracle quorum: 2-of-3 Reflector / RedStone / DIA agree on valuation price');
+  io.log('      UNVERIFIED in this CLI run: quorum is read by the quorum contract on-chain;');
+  io.log('      this CLI does not fetch or invent oracle prices.');
+
+  const route = signRoute(
+    {
+      amount: '1.0000000',
+      dest: 'base-sepolia',
+      vault: sampleVault,
+      nonce: 1,
+      expiry: Math.floor(Date.now() / 1000) + 3600,
+      attestationId: sampleAttestationId,
+    },
+    treasurer,
+  );
+  const routeOk = verifyMessage(route.signature, route.message, treasurer.publicKey);
+  io.log('[4/5] route authorization + CCTP burn: ML-DSA-65 treasurer signature, then Circle CCTP');
+  io.log('      burn on Stellar testnet (domain 27) toward Base Sepolia (domain 6)');
+  io.log(`      sample amount 1.0000000, vault ${sampleVault}${data?.evmVault ? ' (from deployments.json)' : ' (zero-address placeholder; no vault deployed)'}`);
+  io.log(`      local ML-DSA-65 sign/verify (${route.signature.length}-byte signature): ${routeOk ? 'OK' : 'FAILED'}`);
+  io.log('      Axelar rail: MOCKED. LayerZero rail: MOCKED. (Adapter stubs only; no messages sent.)');
+  if (deployed && (data.txs?.route || data.txs?.cctpBurn)) {
+    if (data.txs.route) io.log(`      recorded route tx (from deployments.json): ${data.txs.route}\n      ${stellarExpertTxUrl(data.txs.route)}`);
+    if (data.txs.cctpBurn) io.log(`      recorded CCTP burn tx (from deployments.json): ${data.txs.cctpBurn}\n      ${stellarExpertTxUrl(data.txs.cctpBurn)}`);
+  } else {
+    io.log('      UNVERIFIED: not deployed; no route submitted, no CCTP burn, no tx hash.');
+  }
+
+  io.log('[5/5] vault deposit: CCTP mint into destination EVM vault on Base Sepolia');
+  if (deployed && data.evmVault) {
+    io.log(`      vault: ${data.evmVault}\n      ${baseSepoliaAddressUrl(data.evmVault)}`);
+  } else {
+    io.log('      UNVERIFIED: no EVM vault deployed (no evmVault in deployments.json).');
+  }
+  if (deployed && data.txs?.cctpMint) {
+    io.log(`      recorded CCTP mint tx (from deployments.json): ${data.txs.cctpMint}\n      ${baseSepoliaTxUrl(data.txs.cctpMint)}`);
+  } else {
+    io.log('      UNVERIFIED: no CCTP mint recorded; no tx hash.');
+  }
+  io.log('      Vault yield: simulated (labeled simulated; no live yield venue is claimed).');
+  io.log('');
+  if (!deployed) {
+    io.log(`RESULT: UNVERIFIED, not deployed yet (${path} ${data ? 'has no contracts.router' : 'does not exist'}).`);
+    io.log('Local ML-DSA-65 cryptography above is real; every on-chain step is unverified.');
+    io.log('MOCKED components: Axelar rail, LayerZero rail. Simulated: vault yield.');
+    return 1;
+  }
+  io.log(`RESULT: deployment recorded in ${path} (router ${routerId(data)}).`);
+  io.log(`  ${stellarExpertContractUrl(routerId(data))}`);
+  io.log('  Recorded hashes above come from deployments.json; run `scrub verify` to check them against public testnet data.');
+  io.log('MOCKED components: Axelar rail, LayerZero rail. Simulated: vault yield.');
+  return reportOk && routeOk ? 0 : 1;
+}
+
+// ---------------------------------------------------------------- verify
+export async function cmdVerify({ router = null, route = null, deploymentsPath = undefined } = {}, io = defaultIo) {
+  const { path, data } = loadDeployments(deploymentsPath);
+  const routerToCheck = router || routerId(data);
+  const routeToCheck = route || data?.txs?.route || null;
+
+  if (!routerToCheck) {
+    io.log(`UNVERIFIED: no router contract id given and none in deployments.json (${path} ${data ? 'has no contracts.router' : 'does not exist'}).`);
+    io.log('Nothing can be checked against public testnet data yet. Exiting non-zero.');
+    return 1;
+  }
+
+  let failures = 0;
+  const check = (ok, label, detail = '') => {
+    io.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? ` - ${detail}` : ''}`);
+    if (!ok) failures++;
+    return ok;
+  };
+
+  io.log(`Verifying Scrub router ${routerToCheck} against public Stellar testnet data`);
+  io.log(`  RPC: ${RPC_URL}`);
+  io.log(`  Horizon: ${HORIZON_URL}`);
+  io.log(`  Explorer: ${stellarExpertContractUrl(routerToCheck)}`);
+
+  // 1. RPC reachable and on testnet.
+  try {
+    const health = await rpcCall('getHealth');
+    check(health?.status === 'healthy', 'Soroban RPC health', `status=${health?.status}, latestLedger=${health?.latestLedger}`);
+  } catch (err) {
+    check(false, 'Soroban RPC health', err.message);
+  }
+  try {
+    const net = await rpcCall('getNetwork');
+    check(net?.passphrase === TESTNET_PASSPHRASE, 'RPC network is Stellar testnet', `passphrase=${net?.passphrase}`);
+  } catch (err) {
+    check(false, 'RPC network is Stellar testnet', err.message);
+  }
+
+  // 2. Router contract instance exists on-chain.
+  try {
+    const { exists, latestLedger } = await contractExists(routerToCheck);
+    check(exists, 'Router contract instance exists on testnet', exists ? `latestLedger=${latestLedger}` : 'no ledger entry found');
+  } catch (err) {
+    check(false, 'Router contract instance exists on testnet', err.message);
+  }
+
+  // 3. Route evidence: tx hash, or route id appearing in contract events.
+  if (!routeToCheck) {
+    check(false, 'Route evidence', 'UNVERIFIED: no --route given and no txs.route in deployments.json');
+  } else if (/^[0-9a-fA-F]{64}$/.test(routeToCheck)) {
+    const hash = routeToCheck.toLowerCase();
+    io.log(`  Route tx: ${hash}\n  ${stellarExpertTxUrl(hash)}`);
+    try {
+      const tx = await getTransactionRpc(hash);
+      check(tx?.status === 'SUCCESS', 'Route transaction succeeded (RPC getTransaction)', `status=${tx?.status}, ledger=${tx?.ledger}`);
+      const eventsJson = JSON.stringify(tx?.events ?? tx?.diagnosticEvents ?? []);
+      // Event XDR is base64; decode it and search for the router's raw
+      // 32-byte contract id, not the strkey text.
+      let mentionsRouter = eventsJson.includes(routerToCheck);
+      if (!mentionsRouter) {
+        try {
+          const sdk = await import('@stellar/stellar-sdk');
+          const rawId = sdk.StrKey.decodeContract(routerToCheck);
+          const b64 = eventsJson.match(/[A-Za-z0-9+/=]{40,}/g) ?? [];
+          mentionsRouter = b64.some((chunk) => {
+            try { return Buffer.from(chunk, 'base64').includes(rawId); } catch { return false; }
+          });
+        } catch { /* keep mentionsRouter false, reported honestly below */ }
+      }
+      if (mentionsRouter) {
+        check(true, 'Route tx events reference the router contract');
+      } else {
+        io.log('UNVERIFIED  Route tx events reference the router contract - router id not found in decoded event XDR; check the explorer link above.');
+        failures++;
+      }
+    } catch (err) {
+      check(false, 'Route transaction succeeded (RPC getTransaction)', err.message);
+    }
+    try {
+      const horizon = await horizonGet(`/transactions/${hash}`);
+      check(
+        horizon.ok && horizon.body?.successful === true,
+        'Route transaction successful (Horizon)',
+        horizon.ok ? `ledger=${horizon.body?.ledger}, created_at=${horizon.body?.created_at}` : `HTTP ${horizon.status}`,
+      );
+    } catch (err) {
+      check(false, 'Route transaction successful (Horizon)', err.message);
+    }
+  } else {
+    io.log(`  Route id: ${routeToCheck} (not a 64-char tx hash; searching recent router contract events)`);
+    try {
+      const health = await rpcCall('getHealth');
+      const startLedger = Math.max(1, (health?.latestLedger ?? 1) - 100_000);
+      const events = await getEventsForContract(routerToCheck, startLedger);
+      const list = events?.events ?? [];
+      const found = list.some((e) => JSON.stringify(e).includes(routeToCheck));
+      check(found, 'Route id appears in router contract events', `${list.length} recent events scanned from ledger ${startLedger}`);
+    } catch (err) {
+      check(false, 'Route id appears in router contract events', err.message);
+    }
+  }
+
+  // 4. Recorded CCTP legs, when deployments.json carries them.
+  if (data?.txs?.cctpBurn) {
+    io.log(`INFO  Recorded CCTP burn tx (deployments.json): ${data.txs.cctpBurn} ${stellarExpertTxUrl(data.txs.cctpBurn)}`);
+  } else {
+    io.log('UNVERIFIED  CCTP burn leg - no txs.cctpBurn recorded in deployments.json');
+    failures++;
+  }
+  if (data?.txs?.cctpMint) {
+    io.log(`INFO  Recorded CCTP mint tx (deployments.json, Base Sepolia): ${data.txs.cctpMint} ${baseSepoliaTxUrl(data.txs.cctpMint)}`);
+    io.log('      Note: this verifier checks Stellar public data; confirm the mint on Base Sepolia via the link.');
+  } else {
+    io.log('UNVERIFIED  CCTP mint leg - no txs.cctpMint recorded in deployments.json');
+    failures++;
+  }
+  io.log('INFO  MOCKED components (not verified, by design): Axelar rail, LayerZero rail. Vault yield: simulated.');
+
+  if (failures > 0) {
+    io.log(`RESULT: UNVERIFIED/FAILED - ${failures} check(s) did not pass.`);
+    return 1;
+  }
+  io.log('RESULT: all public-data checks passed.');
+  return 0;
+}
+
+// ---------------------------------------------------------------- attack
+export async function cmdAttack({ deploymentsPath = undefined } = {}, io = defaultIo) {
+  const { path, data } = loadDeployments(deploymentsPath);
+  const recorded = Array.isArray(data?.attacks) ? data.attacks : [];
+  const deployed = isDeployed(data);
+
+  io.log('Scrub attack lab: 9 bad routes, each blocked by a named gate');
+  io.log('Note: a bad ML-DSA-65 signature traps in the Soroban host; it is NOT an error code.');
+  io.log('');
+
+  let failures = 0;
+  for (const scenario of ATTACK_SCENARIOS) {
+    io.log(`[${scenario.id}/9] ${scenario.name} (${scenario.gate})`);
+    io.log(`      expected: ${scenario.expected}`);
+    io.log(`      ${scenario.detail}`);
+    const match = recorded.find(
+      (a) => a && typeof a.name === 'string' && a.name.toLowerCase() === scenario.name.toLowerCase(),
+    );
+    if (match && (match.result === 'pass' || match.result === 'fail')) {
+      io.log(`      result: ${match.result.toUpperCase()} (recorded in deployments.json${match.detail ? `; ${match.detail}` : ''})`);
+      if (match.result !== 'pass') failures++;
+    } else if (deployed) {
+      io.log('      result: UNVERIFIED - router is deployed but no recorded result for this scenario in deployments.json.');
+      io.log('      Live attack execution needs the contract ABI, funded test accounts, and proof fixtures');
+      io.log('      from the contract side; this CLI does not fake an attack outcome.');
+      failures++;
+    } else {
+      io.log(`      result: UNVERIFIED - not deployed (${path} ${data ? 'has no contracts.router' : 'does not exist'}); scenario not run.`);
+      failures++;
+    }
+  }
+  io.log('');
+  io.log('MOCKED components: Axelar rail, LayerZero rail. Simulated: vault yield.');
+  if (failures > 0) {
+    io.log(`RESULT: UNVERIFIED/FAILED - ${failures} of 9 scenarios have no passing recorded result.`);
+    return 1;
+  }
+  io.log('RESULT: all 9 attack scenarios have a passing recorded result in deployments.json.');
+  return 0;
+}

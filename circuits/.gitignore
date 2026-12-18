@@ -1,0 +1,8 @@
+build/*
+!build/reserves_final.zkey
+!build/position_final.zkey
+!build/reserves_js/
+!build/reserves_js/**
+!build/position_js/
+!build/position_js/**
+node_modules/

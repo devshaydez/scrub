@@ -1,0 +1,10 @@
+import * as StellarSdk from "@stellar/stellar-sdk";
+import { simulate, getDeployer, scBytes, scU32, scVec } from "./lib.mjs";
+const src = (await getDeployer()).publicKey();
+const other = (s) => StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other"), StellarSdk.xdr.ScVal.scvSymbol(s)]);
+const str = (s) => StellarSdk.xdr.ScVal.scvString(s);
+console.log("reflector BTC", JSON.stringify(await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63","lastprice",[other("BTC")],src),(_,v)=>typeof v==="bigint"?v.toString():v));
+console.log("redstone BTC,USDC", JSON.stringify(await simulate("CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3","read_price_data",[scVec([str("BTC"),str("USDC")])],src),(_,v)=>typeof v==="bigint"?v.toString():v));
+const btc = Buffer.from("01a0b4d920000332000000000000000000000000000000000000000000000000","hex");
+console.log("chainlink BTC", JSON.stringify(await simulate("CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4","latest_round",[scBytes(btc),scU32(7)],src),(_,v)=>typeof v==="bigint"?v.toString():v));
+console.log("now", Math.floor(Date.now()/1000));

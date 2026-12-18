@@ -1,0 +1,7 @@
+{
+  "_comment": "Sample attestor report input. valuation_price is a decimal string scaled by 1e7 in the signed message (USDC/USD valuation price used to value reserves; sample value, not a market price). commitment is the 32-byte Poseidon commitment from the reserves circuit, hex encoded; the value below is sha256('scrub-demo-sample-commitment') as a placeholder until the circuit side produces a real commitment.",
+  "attestor_id": 1,
+  "commitment": "1debf83815e639824c4c5ff7dbb25a4858b447e0f637e866eb76ebbab07ae90b",
+  "epoch": 1,
+  "valuation_price": "1.0000000"
+}

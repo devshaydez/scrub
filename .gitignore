@@ -1,0 +1,22 @@
+target/
+node_modules/
+*.wasm
+.env
+keys/
+*.key
+deployments.local.json
+circuits/*.ptau
+circuits/*.zkey
+!circuits/**/verification_key.json
+.DS_Store
+.keys/
+# Proving artifacts matching the deployed verification keys are committed so
+# judges can generate proofs against the deployed router without redoing the
+# trusted setup (which would change the VK). ptau files stay ignored.
+!circuits/build/reserves_final.zkey
+!circuits/build/position_final.zkey
+!circuits/build/reserves_js/
+!circuits/build/reserves_js/**
+!circuits/build/position_js/
+!circuits/build/position_js/**
+evm/build/
