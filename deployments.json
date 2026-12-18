@@ -98,8 +98,8 @@
     "route_rail_1": 8475488,
     "route_rail_0": 11320262
   },
-  "evmVault": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
-  "evmVaultNote": "EOA placeholder until vault contract is deployed on Base Sepolia; CCTP mint recipient for now",
+  "evmVault": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
+  "evmVaultNote": "ScrubVault deployed on Base Sepolia 18 Dec 2026. CCTP mint originally landed in EOA placeholder 0x019970D2757BDcEEbe586aa2918c342cc3786fC5, then 4.94 USDC transferred EOA -> vault and route credited.",
   "nextNonce": 3,
   "mockRouteId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
   "history": [
@@ -145,31 +145,20 @@
     "policyCircuitBreaker": "real",
     "cctpRail": "real",
     "mockRails": "MOCKED",
-    "destinationVault": "local-only, not deployed",
+    "destinationVault": "real, deployed Base Sepolia",
     "pythReader": "unverified, paid subscription, not in quorum",
     "diaReader": "unavailable, archived testnet instance"
   },
   "destinationVaultDeploy": {
-    "status": "blocked: deployer EOA has 0 Base Sepolia ETH and 0 Sepolia ETH (checked 18 Dec 2026); holds 4.94 minted USDC",
-    "fundThisAddress": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
-    "oneClickFreeClaim": "https://faucet.terrawallet.us/base-sepolia paste address, pass Cloudflare check, tap Send (0.002 ETH, no account, no mainnet balance)",
-    "thenRun": "cd evm && DEPLOYER_PRIVATE_KEY=<testnet key in .keys/evm.json> npm run deploy-and-credit:base-sepolia",
-    "faucetsChecked18Dec2026": [
-      "Terra faucet.terrawallet.us/base-sepolia: 0.002 ETH, no account/mainnet, Cloudflare Turnstile - human click needed",
-      "faucets.dev: Turnstile only, no account - human click needed",
-      "Alchemy base-sepolia: no account but requires >=0.001 mainnet ETH + mainnet activity - EOA has none",
-      "Chainstack: API key + >=0.08 mainnet ETH with history - no",
-      "Coinbase CDP: developer account/API key - login needed",
-      "Superchain console.optimism.io/faucet: GitHub sign-in + reCAPTCHA - login needed",
-      "Chainlink faucets.chain.link: wallet connect + captcha",
-      "QuickNode faucet.quicknode.com/base/sepolia: page reachable, API claim returned empty (bot check)",
-      "ethfaucet.com/networks/base: BringID verification",
-      "Bware Labs faucets: page returned 530 from this VM",
-      "LearnWeb3 faucet: 503 from this VM; thirdweb faucet URL 404",
-      "Ethereum Ecosystem faucet: redirects to app directory, no faucet",
-      "pk910 Sepolia PoW faucet: captcha-gated session start, then browser mining; then bridge Sepolia->Base Sepolia",
-      "Pimlico public bundler/paymaster (public.pimlico.io) and Candide/Stackup public bundlers: unreachable/timeout through this VM proxy",
-      "x402 paid faucet APIs (agent402/HivemindOS): paid, ruled out - everything stays free"
-    ]
+    "status": "deployed 18 Dec 2026 after Shay funded deployer with Base Sepolia ETH",
+    "vault": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
+    "vaultDeployTx": "0x8610be23a481e600cfc3ae747d66ef6d34426ef40b85df22bf047b7c52432dc9",
+    "positionVerifier": "0x69314764724E568275f06167F252a4A1D8151f5A",
+    "positionVerifierDeployTx": "0x2ebd7fc17701a9cee5220cddd414134e073bf35e2260d0b2f1fabe5117c9fb65",
+    "usdcTransferTx": "0x47d1b42b56b97143c1ff26835747cd3c55fab7499c0a1dd9d5d91ea0039a7b71",
+    "creditRouteTx": "0xa123c956a523e690906f9d5a39ca95da9fc810d2b9461c7832440198c74e471c",
+    "routeId": "0x064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+    "amountUsdc": "4.94",
+    "verified": "vault code present, vault USDC 4.94, creditedRoutes(routeId)=true, totalAssets=4940000, EOA USDC 0"
   }
 }

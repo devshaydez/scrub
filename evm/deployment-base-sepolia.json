@@ -1,0 +1,15 @@
+{
+  "network": "base-sepolia",
+  "chainId": 84532,
+  "positionVerifier": "0x69314764724E568275f06167F252a4A1D8151f5A",
+  "positionVerifierDeployTx": "0x2ebd7fc17701a9cee5220cddd414134e073bf35e2260d0b2f1fabe5117c9fb65",
+  "vault": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
+  "vaultDeployTx": "0x8610be23a481e600cfc3ae747d66ef6d34426ef40b85df22bf047b7c52432dc9",
+  "usdcTransferTx": "0x47d1b42b56b97143c1ff26835747cd3c55fab7499c0a1dd9d5d91ea0039a7b71",
+  "creditRouteTx": "0xa123c956a523e690906f9d5a39ca95da9fc810d2b9461c7832440198c74e471c",
+  "routeId": "0x064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+  "amountUsdc6dec": "4940000",
+  "commitment": "0x20dd029571645054e8164c218a9729ecd02672b75d695c16776a93a2f6b0b8ce",
+  "relayer": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
+  "note": "CCTP mint landed in deployer EOA placeholder; USDC transferred EOA -> vault before creditRoute. Yield simulated."
+}
