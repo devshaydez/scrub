@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import ganache from "ganache";
 import { ethers } from "ethers";
 import { compileAll } from "../scripts/compile.mjs";
-import { generatePositionProof } from "../../circuits/lib/scrub-zk.mjs";
+import { generatePositionProof, terminateProvingCurve } from "../../circuits/lib/scrub-zk.mjs";
 
 const artifacts = compileAll();
 
@@ -74,5 +74,9 @@ test("creditRoute + withdrawWithProof with real Groth16 verifier, nullifier sing
       server.close(),
       new Promise((res) => setTimeout(res, 3000)),
     ]);
+    // snarkjs/ffjavascript proving workers keep the event loop alive
+    // forever; without this the test process never exits after passing
+    // (the CI hang). Terminate them so node --test can finish.
+    await terminateProvingCurve();
   }
 });

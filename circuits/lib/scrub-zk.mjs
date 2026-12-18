@@ -210,3 +210,16 @@ export async function generatePositionProof(input, opts = {}) {
 export async function verifyProof(vk, publicSignals, proof) {
   return snarkjs.groth16.verify(vk, publicSignals, proof);
 }
+
+/**
+ * Terminate the BN254 curve worker threads snarkjs/ffjavascript spawns for
+ * proving. Those workers keep the Node event loop alive forever, so a
+ * process that generated a proof never exits on its own (this hung the EVM
+ * test suite in CI after every test had passed). Call this once proving is
+ * done and the process should be allowed to exit; do not generate further
+ * proofs afterwards in the same process.
+ */
+export async function terminateProvingCurve() {
+  const curve = await snarkjs.curves.getCurveFromName("bn128");
+  await curve.terminate();
+}

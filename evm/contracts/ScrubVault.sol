@@ -237,25 +237,50 @@ contract ScrubVault {
     ///         vault's USDC balance (balance >= totalAssets always);
     ///         uncredited CCTP mints and unsolicited transfers above this
     ///         figure do not count until credited.
-    function totalAssets() public view returns (uint256) {
+    /// @dev Virtual: ScrubVaultV2 overrides this to add real Aave yield
+    ///      accrued on supplied assets (aToken balance above supplied
+    ///      principal). In this v1 contract totalAssets == accountedAssets.
+    function totalAssets() public view virtual returns (uint256) {
         return accountedAssets;
     }
 
     /// @notice Assets per share, scaled by 1e18. Starts at 1e18 (1:1) and
     ///         rises when simulated yield is funded in.
     function sharePrice() public view returns (uint256) {
-        return ((accountedAssets + VIRTUAL_ASSETS) * 1e18) / (totalShares + VIRTUAL_SHARES);
+        return ((totalAssets() + VIRTUAL_ASSETS) * 1e18) / (totalShares + VIRTUAL_SHARES);
     }
 
     /// @notice Shares minted for a deposit of `assets` at the current price.
     function convertToShares(uint256 assets) public view returns (uint256) {
-        return (assets * (totalShares + VIRTUAL_SHARES)) / (accountedAssets + VIRTUAL_ASSETS);
+        return (assets * (totalShares + VIRTUAL_SHARES)) / (totalAssets() + VIRTUAL_ASSETS);
     }
 
     /// @notice Assets paid for burning `shares` at the current price.
     function convertToAssets(uint256 shares) public view returns (uint256) {
-        return (shares * (accountedAssets + VIRTUAL_ASSETS)) / (totalShares + VIRTUAL_SHARES);
+        return (shares * (totalAssets() + VIRTUAL_ASSETS)) / (totalShares + VIRTUAL_SHARES);
     }
+
+    // ------------------------------------------------------------------
+    // Strategy hooks (no-ops in v1; ScrubVaultV2 wires real Aave yield)
+    // ------------------------------------------------------------------
+
+    /// @dev Called before any share-price-sensitive accounting change.
+    ///      V1: no strategy, nothing to sync. V2: syncs accrued Aave
+    ///      yield into accountedAssets so conversions price it in.
+    function _beforeAccountingChange() internal virtual {}
+
+    /// @dev Assets backing accountedAssets, for the creditRoute
+    ///      mint-landed check. V1: the vault's USDC balance. V2: liquid
+    ///      USDC plus the aToken balance (supplied USDC still backs the
+    ///      position, it is just earning in Aave).
+    function _backingBalance() internal view virtual returns (uint256) {
+        return asset.balanceOf(address(this));
+    }
+
+    /// @dev Called before paying `amount` USDC out, to make sure enough
+    ///      USDC is liquid. V1: all assets are liquid, no-op. V2: recalls
+    ///      the shortfall from Aave.
+    function _ensureLiquidity(uint256 amount) internal virtual {}
 
     // ------------------------------------------------------------------
     // Routed positions (CCTP mint -> relayer credit)
@@ -287,7 +312,8 @@ contract ScrubVault {
         if (uint256(commitment) == 0 || uint256(commitment) >= BN254_FIELD_PRIME) {
             revert CommitmentNotFieldElement();
         }
-        uint256 vaultBalance = asset.balanceOf(address(this));
+        _beforeAccountingChange();
+        uint256 vaultBalance = _backingBalance();
         uint256 requiredBalance = accountedAssets + amount;
         if (vaultBalance < requiredBalance) revert MintNotLanded(vaultBalance, requiredBalance);
 
@@ -323,6 +349,7 @@ contract ScrubVault {
         returns (uint256 sharesMinted)
     {
         if (amount == 0) revert ZeroAmount();
+        _beforeAccountingChange();
         sharesMinted = convertToShares(amount);
         if (sharesMinted == 0) revert ZeroShares();
 
@@ -347,11 +374,13 @@ contract ScrubVault {
         if (recipient == address(0)) revert ZeroAddress();
         if (balanceOf[msg.sender] < shares) revert InsufficientShares(balanceOf[msg.sender], shares);
 
+        _beforeAccountingChange();
         assetsPaid = convertToAssets(shares);
         if (assetsPaid == 0) revert ZeroAmount();
 
         accountedAssets -= assetsPaid;
         _burnShares(msg.sender, shares);
+        _ensureLiquidity(assetsPaid);
         if (!asset.transfer(recipient, assetsPaid)) revert AssetTransferFailed();
 
         emit PlainRedeem(msg.sender, recipient, shares, assetsPaid);
@@ -411,6 +440,7 @@ contract ScrubVault {
         uint[4] memory signals4 = [publicSignals[0], publicSignals[1], publicSignals[2], publicSignals[3]];
         if (!verifier.verifyProof(a, b, c, signals4)) revert InvalidProof();
 
+        _beforeAccountingChange();
         uint256 sharesBurned = position.shares;
         uint256 principal = position.principal;
         assetsPaid = convertToAssets(sharesBurned);
@@ -424,6 +454,7 @@ contract ScrubVault {
 
         emit NullifierUsed(nullifier, commitment);
 
+        _ensureLiquidity(assetsPaid);
         if (!asset.transfer(recipient, assetsPaid)) revert AssetTransferFailed();
 
         emit Withdrawn(commitment, nullifier, recipient, sharesBurned, assetsPaid, principal);
@@ -440,9 +471,10 @@ contract ScrubVault {
     ///      withdrawal therefore includes this operator-funded amount.
     ///      Allowed while paused so the operator can still fund the vault
     ///      during an incident pause; deposits/withdrawals stay blocked.
-    function accrueSimulatedYield(uint256 amount) external nonReentrant {
+    function accrueSimulatedYield(uint256 amount) external virtual nonReentrant {
         if (msg.sender != owner && msg.sender != relayer) revert NotOwnerOrRelayer();
         if (amount == 0) revert ZeroAmount();
+        _beforeAccountingChange();
 
         if (!asset.transferFrom(msg.sender, address(this), amount)) revert AssetTransferFailed();
         accountedAssets += amount;
