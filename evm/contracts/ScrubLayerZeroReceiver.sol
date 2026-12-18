@@ -28,15 +28,14 @@ contract ScrubLayerZeroReceiver {
     uint32 public lastSrcEid;
     bytes32 public lastSender;
     uint64 public lastNonce;
-    bytes public lastMessage;
+    bytes32 public lastMessageHash;
 
     event PeerSet(uint32 indexed eid, bytes32 peer);
     event MessageReceived(
         uint32 indexed srcEid,
         bytes32 sender,
         uint64 nonce,
-        bytes32 guid,
-        bytes message
+        bytes32 guid
     );
 
     error OnlyOwner();
@@ -63,6 +62,11 @@ contract ScrubLayerZeroReceiver {
         return peers[origin.srcEid] == origin.sender && origin.sender != bytes32(0);
     }
 
+    /// @notice IOAppReceiver: OApp version (sender, receiver).
+    function oAppVersion() external pure returns (uint64, uint64) {
+        return (1, 2);
+    }
+
     /// @notice IOAppReceiver: ordered-delivery nonce; 0 = unordered.
     function nextNonce(uint32, bytes32) external pure returns (uint64) {
         return 0;
@@ -86,7 +90,7 @@ contract ScrubLayerZeroReceiver {
         lastSrcEid = origin.srcEid;
         lastSender = origin.sender;
         lastNonce = origin.nonce;
-        lastMessage = message;
-        emit MessageReceived(origin.srcEid, origin.sender, origin.nonce, guid, message);
+        lastMessageHash = keccak256(message);
+        emit MessageReceived(origin.srcEid, origin.sender, origin.nonce, guid);
     }
 }
