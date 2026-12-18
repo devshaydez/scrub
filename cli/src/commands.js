@@ -235,7 +235,7 @@ export async function cmdDemo({ deploymentsPath = undefined } = {}, io = default
   io.log('Scrub demo (Stellar testnet)');
   io.log('No stablecoin leaves the treasury unless reserves are proven and oracles agree.');
   io.log('Gates: (1) ZK reserves proof bound to the signed report, (2) 2-of-3 oracle quorum');
-  io.log('on valuation price (Reflector/RedStone/DIA), (3) ML-DSA-65 attestor + treasurer');
+  io.log('on valuation price (Reflector/RedStone/Chainlink), (3) ML-DSA-65 attestor + treasurer');
   io.log('authorization, (4) policy/circuit breaker. All four gate a real Circle CCTP');
   io.log('transfer: burn on Stellar (domain 27), mint into a Base Sepolia EVM vault.');
   io.log('');
@@ -267,7 +267,7 @@ export async function cmdDemo({ deploymentsPath = undefined } = {}, io = default
   io.log('      UNVERIFIED in this CLI run: proof generation/verification happens in the');
   io.log('      circuits + router contract, not here. No proof is claimed by this demo step.');
 
-  io.log('[3/5] oracle quorum: 2-of-3 Reflector / RedStone / DIA agree on valuation price');
+  io.log('[3/5] oracle quorum: 2-of-3 Reflector / RedStone / Chainlink agree on valuation price');
   io.log('      UNVERIFIED in this CLI run: quorum is read by the quorum contract on-chain;');
   io.log('      this CLI does not fetch or invent oracle prices.');
 
@@ -287,7 +287,7 @@ export async function cmdDemo({ deploymentsPath = undefined } = {}, io = default
   io.log('      burn on Stellar testnet (domain 27) toward Base Sepolia (domain 6)');
   io.log(`      sample amount 1.0000000, vault ${sampleVault}${data?.evmVault ? ' (from deployments.json)' : ' (zero-address placeholder; no vault deployed)'}`);
   io.log(`      local ML-DSA-65 sign/verify (${route.signature.length}-byte signature): ${routeOk ? 'OK' : 'FAILED'}`);
-  io.log('      Axelar rail: MOCKED. LayerZero rail: MOCKED. (Adapter stubs only; no messages sent.)');
+  io.log('      Axelar and LayerZero adapters are not invoked in this walkthrough (real sends are recorded in deployments.json).');
   if (deployed && (data.txs?.route || data.txs?.cctpBurn)) {
     if (data.txs.route) io.log(`      recorded route tx (from deployments.json): ${data.txs.route}\n      ${stellarExpertTxUrl(data.txs.route)}`);
     if (data.txs.cctpBurn) io.log(`      recorded CCTP burn tx (from deployments.json): ${data.txs.cctpBurn}\n      ${stellarExpertTxUrl(data.txs.cctpBurn)}`);
@@ -306,7 +306,7 @@ export async function cmdDemo({ deploymentsPath = undefined } = {}, io = default
   } else {
     io.log('      UNVERIFIED: no CCTP mint recorded; no tx hash.');
   }
-  io.log('      Vault yield: simulated (labeled simulated; no live yield venue is claimed).');
+  io.log('      Vault yield: not accrued in this walkthrough (the live vault supplies USDC to Aave v3; see deployments.json).');
   io.log('');
   if (!deployed) {
     io.log(`RESULT: UNVERIFIED, not deployed yet (${path} ${data ? 'has no contracts.router' : 'does not exist'}).`);

@@ -25,16 +25,15 @@ function tempKey(role) {
   return path;
 }
 
-test('demo without deployments.json: 5 steps, UNVERIFIED, MOCKED rails, simulated yield, exit non-zero, no fake hash', async () => {
+test('demo without deployments.json: 5 steps, UNVERIFIED, adapters not invoked, no yield accrued, exit non-zero, no fake hash', async () => {
   const { io, text } = capture();
   const code = await cmdDemo({ deploymentsPath: NO_DEPLOYMENTS }, io);
   assert.notEqual(code, 0);
   const out = text();
   for (const step of ['[1/5]', '[2/5]', '[3/5]', '[4/5]', '[5/5]']) assert.ok(out.includes(step), step);
   assert.match(out, /UNVERIFIED/);
-  assert.match(out, /Axelar rail: MOCKED/);
-  assert.match(out, /LayerZero rail: MOCKED/);
-  assert.match(out, /yield: simulated/);
+  assert.match(out, /Axelar and LayerZero adapters are not invoked in this walkthrough/);
+  assert.match(out, /Vault yield: not accrued in this walkthrough/);
   assert.match(out, /Scrub demo/);
   assert.match(out, /No stablecoin leaves the treasury unless reserves are proven and oracles agree\./);
   assert.match(out, /RESULT: UNVERIFIED, not deployed yet/);

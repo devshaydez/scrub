@@ -23,7 +23,7 @@ var GATES = [
     key: 'quorum',
     step: 'Gate 2',
     title: '2-of-3 oracle quorum on valuation price',
-    body: 'Reflector, RedStone and DIA are read on Stellar testnet. At least 2 of 3 fresh readings must agree with the attested valuation price within the deviation band. Oracles agree on a valuation price, not on fund NAV.',
+    body: 'Reflector, RedStone and Chainlink are read on Stellar testnet. At least 2 of 3 fresh readings must agree with the attested valuation price within the deviation band. Oracles agree on a valuation price, not on fund NAV.',
   },
   {
     key: 'authorization',

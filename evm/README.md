@@ -9,7 +9,7 @@ the vault records a commitment-based position, simulated yield accrues to
 the share price, and the position holder withdraws by presenting a Groth16
 proof of commitment ownership.
 
-**Yield is simulated.** There is no yield strategy behind this vault.
+**Yield in this v1 vault is simulated.** There is no yield strategy behind it (ScrubVaultV2 replaces this with a real Aave v3 supply).
 Simulated yield is operator-funded USDC transferred in via
 `accrueSimulatedYield()`, which raises the share price. It must be labelled
 simulated everywhere it is presented (UI, submission copy, demo).
