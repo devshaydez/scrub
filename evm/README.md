@@ -1,5 +1,7 @@
 # Scrub EVM Vault (Base Sepolia)
 
+> Current deployment is ScrubVaultV2 (`0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A`), which supplies USDC to Aave v3 on Base Sepolia for real testnet yield and disables simulated yield. This document describes the v1 vault that V2 inherits from; where it says simulated yield, that is v1 behavior, superseded in V2. EVM tests: 26 passing (15 v1, 10 v2, 1 real-verifier).
+
 Destination vault for Scrub routes. The Stellar-side router gates a
 transfer (ZK reserves proof + oracle quorum + ML-DSA-65 authorization), then
 burns USDC via Circle CCTP. The mint lands in this vault on Base Sepolia,
@@ -256,7 +258,7 @@ the script says so. After the mint, the relayer calls `creditRoute()`.
 
 ## Tests
 
-`npm test` — 15 tests, all passing locally at last run (ganache, MOCKED
+`npm test` — 26 tests, all passing locally at last run (ganache, MOCKED
 verifier and MOCKED USDC):
 
 - compile succeeds, deployable bytecode for vault and mocks

@@ -944,5 +944,14 @@
       "quorumMaxDeviationBps": 50,
       "confirmedInFinalState": true
     }
+  },
+  "cpuActual": {
+    "submit_attestation": 33347037,
+    "route_rail_1": 8082461,
+    "route_rail_0": 10664063,
+    "ml_dsa_verify": 3074360,
+    "axelar_send": 1844655,
+    "layerzero_send": 18858010,
+    "note": "Actual cpu_insn from RPC core_metrics. cpu section holds envelope/simulation figures."
   }
 }

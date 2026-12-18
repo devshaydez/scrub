@@ -28,8 +28,7 @@ Plain Node ESM, no TypeScript, no build step. Node 20+ (developed on Node 24).
 - **Real**: proven by a contract id or transaction hash in
   `../deployments.json` that you can open in an explorer or re-check with
   `scrub verify`.
-- **MOCKED**: the Axelar and LayerZero rails. Adapter stubs only; no messages
-  are sent. Every command that mentions them prints `MOCKED`.
+- **Axelar and LayerZero**: real testnet sends recorded in deployments.json. Axelar GMP message approved for Base Sepolia; LayerZero message sent from Stellar testnet, delivery on Base Sepolia blocked by LayerZero pathway config (LZ_UnsupportedEid).
 - **Simulated**: vault yield accrual. No live yield venue is claimed.
 - **UNVERIFIED**: not deployed or not recorded yet. Commands that cannot
   submit or check on-chain say so plainly and exit non-zero. No hash, price,
