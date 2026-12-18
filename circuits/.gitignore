@@ -6,3 +6,5 @@ build/*
 !build/position_js/
 !build/position_js/**
 node_modules/
+!build/reserves_final.zkey.b64
+!build/position_final.zkey.b64

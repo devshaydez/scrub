@@ -52,6 +52,14 @@ The destination vault credits shares per route ID after the CCTP mint lands, rec
 
 Prerequisites: Rust with the wasm32v1-none target, stellar-cli v30 or newer, Node 24, circom 2.2.x.
 
+First step after cloning, decode the binary artifacts:
+
+```sh
+node scripts/decode-artifacts.mjs
+```
+
+The circuit proving artifacts matching the deployed verification keys (zkey and witness wasm files) and the design PDF are binary, so they are stored in this repo as base64 text (`<path>.b64`) for transport. The decode script restores each binary to its original path and verifies its sha256 against `scripts/artifacts.sha256`. Without this step the proving artifacts are missing and proofs cannot be generated against the deployed router.
+
 ```sh
 cd cli && npm ci && cd ../circuits && npm ci && cd ../evm && npm ci && cd ../scripts && npm ci && cd ..
 node cli/bin/scrub.js keygen --role attestor
