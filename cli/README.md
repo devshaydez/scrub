@@ -8,7 +8,7 @@ transfer can move funds:
 
 1. **ZK reserves proof bound to the signed report** — Groth16 proof that
    reserves cover liabilities, commitment-matched to the attestor report.
-2. **2-of-3 oracle quorum on valuation price** — Reflector / RedStone / DIA.
+2. **2-of-3 oracle quorum on valuation price** — Reflector / RedStone / Chainlink.
 3. **ML-DSA-65 attestor + treasurer authorization** — post-quantum signatures
    on the report and on the exact route.
 4. **Policy / circuit breaker** — caps, expiry, pause.
@@ -232,4 +232,4 @@ UNVERIFIED status and exits non-zero rather than faking outcomes.
    remainder rejected or dropped? Contract-side decision.
 5. **Valuation asset.** The report carries one valuation price; which asset
    pair (e.g. USDC/USD vs XLM/USD) the quorum compares against must match
-   what Reflector/RedStone/DIA feeds the quorum contract reads.
+   what Reflector/RedStone/Chainlink feeds the quorum contract reads.
