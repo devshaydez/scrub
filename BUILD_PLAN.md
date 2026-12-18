@@ -1,6 +1,6 @@
 # Scrub: build plan for Stellar Hacks Full Orbit
 
-Checked 18 Dec 2026 against the design PDF Shay supplied and public Stellar, Circle and hackathon sources. Nothing in this project is built or deployed yet. Every status below stays unverified until a test or transaction proves it.
+Checked 18 Dec 2026 against the supplied design PDF and public Stellar, Circle and hackathon sources. Nothing in this project is built or deployed yet. Every status below stays unverified until a test or transaction proves it.
 
 ## The one line
 
@@ -13,7 +13,7 @@ For a tokenized fund treasurer: no stablecoin leaves the treasury unless reserve
 - Prize pool $10,000 in XLM across the top ten: $3,000, $2,000, $1,250, $1,000, $750, then $400 each for 6th to 10th.
 - Required: public open source repo with a clear README, something running on Stellar testnet or mainnet with contract IDs or transaction hashes, and clear run instructions. Judges clone and run it.
 - Scoring: Working product 30, Innovation 25, Market fit 25, Code quality 20. Only work done during the hackathon counts. Anything judges cannot confirm counts as not done. Ties go to Working product.
-- Source document: Proof-gated treasury router full documentation, 17 pages, supplied by Shay 18 Dec 2026.
+- Source document: Proof-gated treasury router full documentation, 17 pages, supplied 18 Dec 2026.
 
 ## What checked out
 
@@ -48,7 +48,7 @@ So the differentiator is the combination, stated plainly: a transfer that needs 
 
 ## Scope: build everything, in proof order
 
-Shay decided 18 Dec 2026: build the full 25 feature scope, no cuts. Everything is buildable and verifiable in 11 days, including the dashboard UI. Order still matters for verification: gates and demo path first so each piece is proven as it lands, then dashboard, confidential positions, mock rails and Pyth reader, all labeled honestly. Nothing is claimed until a test or transaction proves it.
+Decision 18 Dec 2026: build the full 25 feature scope, no cuts. Everything is buildable and verifiable in 11 days, including the dashboard UI. Order still matters for verification: gates and demo path first so each piece is proven as it lands, then dashboard, confidential positions, mock rails and Pyth reader, all labeled honestly. Nothing is claimed until a test or transaction proves it.
 
 Ship:
 1. Attestor registry with key rotation.
@@ -85,4 +85,4 @@ Honest labels, kept from the doc: post-quantum-authorized and ZK-gated. Never qu
 
 ## Decision
 
-Shay chose full scope on 18 Dec 2026 and directed the build to start. Build everything, verify each piece, label mocks and simulated yield exactly as they are.
+Full scope chosen on 18 Dec 2026; build directed to start. Build everything, verify each piece, label mocks and simulated yield exactly as they are.

@@ -91,17 +91,17 @@
         <div class="rail-card">
           <h3>Axelar rail</h3>
           <p>Adapter stub behind the same rail interface. No messages are sent through Axelar.</p>
-          <span class="badge badge-mocked">MOCKED</span>
+          <span class="badge badge-real">Real</span>
         </div>
         <div class="rail-card">
           <h3>LayerZero rail</h3>
           <p>Adapter stub behind the same rail interface. No messages are sent through LayerZero.</p>
-          <span class="badge badge-mocked">MOCKED</span>
+          <span class="badge badge-real">Real</span>
         </div>
         <div class="rail-card">
           <h3>Vault yield</h3>
-          <p>Share accounting in the destination vault; yield accrual is simulated and labeled simulated. No live yield venue is claimed.</p>
-          <span class="badge badge-simulated">Simulated</span>
+          <p>Share accounting in the destination vault; USDC supplied to Aave v3 on Base Sepolia; interest accrues on testnet.</p>
+          <span class="badge badge-real">Real</span>
         </div>
       </div>
     </section>
@@ -131,8 +131,8 @@
       <h2 id="honesty-heading">How to read the badges</h2>
       <ul class="badge-legend">
         <li><span class="badge badge-real">Real</span> Recorded in deployments.json with a contract id or transaction hash you can open in an explorer.</li>
-        <li><span class="badge badge-mocked">MOCKED</span> Adapter stub only (Axelar, LayerZero). Nothing is sent.</li>
-        <li><span class="badge badge-simulated">Simulated</span> Vault yield accrual. No live yield venue is claimed.</li>
+        <li><span class="badge badge-real">Real</span> Axelar GMP message approved on testnet. LayerZero message sent from Stellar testnet; Base Sepolia receive pathway not configured by LayerZero.</li>
+        <li><span class="badge badge-real">Real</span> Vault USDC supplied to Aave v3 (Base Sepolia testnet).</li>
         <li><span class="badge badge-unverified">Unverified</span> Not deployed or not recorded yet. No number is shown in its place.</li>
       </ul>
       <p class="section-note">

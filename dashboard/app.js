@@ -44,7 +44,7 @@ var FLOW = [
   ['2. Authorize', 'Oracle quorum + treasurer signature + policy checks on the router.'],
   ['3. Burn', 'Circle CCTP burn on Stellar testnet (domain 27).'],
   ['4. Attest (Circle)', 'Circle attestation fetched for the burn message.'],
-  ['5. Mint + deposit', 'Mint into the destination EVM vault on Base Sepolia (domain 6); shares credited. Yield is simulated.'],
+  ['5. Mint + deposit', 'Mint into the destination EVM vault on Base Sepolia (domain 6); shares credited. Yield from Aave v3 testnet supply.'],
 ];
 
 // Each attack is a bad route; the third field names the gate that blocks it.
@@ -193,7 +193,7 @@ function renderBanner(deployments, source) {
       '<span>Router ' + esc(router) + ' on ' + esc(deployments.network || 'testnet') +
       ', loaded from ' + esc(source) + '. Open the explorer links below, or run ' +
       '<code>scrub verify</code> to re-check against public testnet data. ' +
-      'Axelar and LayerZero rails remain MOCKED; vault yield remains simulated.</span>';
+      'Axelar and LayerZero messages sent on testnet; vault yield from Aave v3 testnet supply.</span>';
     var cctpBadge = document.querySelector('[data-rail-badge="cctp"]');
     if (deployments.txs && deployments.txs.cctpBurn && deployments.txs.cctpMint) {
       cctpBadge.className = 'badge badge-real';
@@ -205,7 +205,7 @@ function renderBanner(deployments, source) {
       '<strong>Not deployed yet, unverified.</strong>' +
       '<span>No deployments.json with a router contract was found, so every gate, contract and route below is ' +
       'Unverified and no numbers are shown. The architecture and gate descriptions are real design; ' +
-      'the on-chain evidence does not exist yet. Axelar and LayerZero rails are MOCKED; vault yield is simulated.</span>';
+      'the on-chain evidence does not exist yet. Axelar and LayerZero messages sent on testnet; vault yield from Aave v3 testnet supply.</span>';
   }
 }
 

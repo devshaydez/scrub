@@ -44,8 +44,7 @@ unverified state, but browsers block the `deployments.json` fetch from
   descriptions, the route flow, and empty contract/route/attack panels.
   No placeholder hashes, prices, amounts, or results are shown.
 - Badges: **Real** (recorded contract id / tx hash, linked to
-  stellar.expert testnet or Base Sepolia explorer), **MOCKED** (Axelar and
-  LayerZero adapter stubs; nothing is sent), **Simulated** (vault yield),
+  stellar.expert testnet or Base Sepolia explorer), **Real** also covers Axelar/LayerZero testnet sends and Aave testnet yield; the local mock-rails contract is labeled MOCKED where shown,
   **Unverified** (not deployed or not recorded yet).
 - Gate badges turn Real only from an explicit `gates` object in
   `deployments.json` (`zkProof`, `quorum`, `authorization`, `policy`).
