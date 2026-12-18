@@ -38,7 +38,7 @@ test('demo without deployments.json: 5 steps, UNVERIFIED, MOCKED rails, simulate
   assert.match(out, /Scrub demo/);
   assert.match(out, /No stablecoin leaves the treasury unless reserves are proven and oracles agree\./);
   assert.match(out, /RESULT: UNVERIFIED, not deployed yet/);
-  assert.match(out, /MOCKED components: Axelar rail, LayerZero rail\. Simulated: vault yield\./);
+  assert.match(out, /Vault yield: real Aave v3 testnet supply\./);
   // No invented transaction hash anywhere in the output.
   assert.doesNotMatch(out, /\b[0-9a-f]{64}\b/);
 });

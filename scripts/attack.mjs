@@ -16,7 +16,7 @@ const deployments = JSON.parse(fs.readFileSync(deploymentsPath, "utf8"));
 const C = deployments.contracts;
 const deployer = await getDeployer();
 const src = deployer.publicKey();
-const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(deployments.evmVault.slice(2), "hex")]);
+const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from((deployments.evmVaultV2 || deployments.evmVault).slice(2), "hex")]);
 const attestor = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/attestor.json"), "utf8"));
 const treasurer = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/treasurer.json"), "utf8"));
 const results = [];
@@ -67,7 +67,7 @@ try {
   await generateReservesProof({ ...REPORT, liabilities: "2000000" });
   record("reserves below liabilities", "ZK reserves proof", /unsatisfiable|constraint/i, { value: "proof generated (BAD)" });
 } catch (e) {
-  record("reserves below liabilities", "ZK reserves proof", /./, { error: `proof generation failed: ${e.message}` });
+  record("reserves below liabilities", "ZK reserves proof", /Assert Failed[\s\S]*Reserves/, { error: `proof generation failed: ${e.message}` });
 }
 
 // 2. Proof for a different report: commitment mismatch.
