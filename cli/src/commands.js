@@ -311,13 +311,13 @@ export async function cmdDemo({ deploymentsPath = undefined } = {}, io = default
   if (!deployed) {
     io.log(`RESULT: UNVERIFIED, not deployed yet (${path} ${data ? 'has no contracts.router' : 'does not exist'}).`);
     io.log('Local ML-DSA-65 cryptography above is real; every on-chain step is unverified.');
-    io.log('Axelar and LayerZero testnet sends recorded in deployments.json. Vault yield: real Aave v3 testnet supply.');
+    io.log('Axelar execution and LayerZero delivery recorded in deployments.json. Vault yield: real Aave v3 testnet supply.');
     return 1;
   }
   io.log(`RESULT: deployment recorded in ${path} (router ${routerId(data)}).`);
   io.log(`  ${stellarExpertContractUrl(routerId(data))}`);
   io.log('  Recorded hashes above come from deployments.json; run `scrub verify` to check them against public testnet data.');
-  io.log('Axelar and LayerZero testnet sends recorded in deployments.json. Vault yield: real Aave v3 testnet supply.');
+  io.log('Axelar execution and LayerZero delivery recorded in deployments.json. Vault yield: real Aave v3 testnet supply.');
   return reportOk && routeOk ? 0 : 1;
 }
 
@@ -437,7 +437,7 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
     io.log('UNVERIFIED  CCTP mint leg - no txs.cctpMint recorded in deployments.json');
     failures++;
   }
-  io.log('INFO  Axelar GMP approved on testnet and LayerZero message sent from Stellar testnet (hashes in deployments.json). Vault yield: real Aave v3 testnet supply.');
+  io.log('INFO  Axelar GMP approved and executed on Base Sepolia receiver; LayerZero message delivered to Arbitrum Sepolia receiver; USDC peg gate enforced in route (hashes in deployments.json). Vault yield: real Aave v3 testnet supply.');
 
   if (failures > 0) {
     io.log(`RESULT: UNVERIFIED/FAILED - ${failures} check(s) did not pass.`);
@@ -479,7 +479,7 @@ export async function cmdAttack({ deploymentsPath = undefined } = {}, io = defau
     }
   }
   io.log('');
-  io.log('Axelar and LayerZero testnet sends recorded in deployments.json. Vault yield: real Aave v3 testnet supply.');
+  io.log('Axelar execution and LayerZero delivery recorded in deployments.json. Vault yield: real Aave v3 testnet supply.');
   if (failures > 0) {
     io.log(`RESULT: UNVERIFIED/FAILED - ${failures} of 9 scenarios have no passing recorded result.`);
     return 1;

@@ -4,8 +4,8 @@
     "spike": "CDLKORZZ6IKRJRSOKSI3YGMGRGMGVVTHDGOUQWFWSZGCEYHBJEIUNBOU",
     "attestorRegistry": "CD7EVZI2R5TH7LCCB4XJIWUP52VQGR3GPJZBPX5XJKKSA52CTK3V7CEH",
     "mockRails": "CDH432YSYCVKQ23AAS3ZRMVDYUCUPUHZHLLXGC5RZPCJDS5RNHJ2WGV5",
-    "quorum": "CCORQKDT6PNN7ECJYLWEOFQP4MXYXNANDJ766UIHJ3SQM64YVNDSIWJQ",
-    "router": "CCVNR346WVHLR6CGU5VEGQJLO7GCZVCAHF3N75V3TPRZSPQHZCIZ7JZK",
+    "quorum": "CC5XGRJBMOKJUPM4QT5G7HLQJTMTLD2RLAEH4ANNBMJXN53LWLFYOMIU",
+    "router": "CA4IPJKMGIBRMG2EXTU7N4A4MMIYJIMR5HWLCJGYBGBKILNW2L3C6V3S",
     "axelarAdapter": "CCUS4TIBHJ76677IABSB3HBKC7BGK5CPD577EMLLR43XGU3GJ562R6ON"
   },
   "txs": {
@@ -18,17 +18,21 @@
     "add_attestor": "a3f02cecfd4ce124d23f2cb737f2297abc83ea5dbec6d04b66a02736cf76cd0d",
     "allow_destination": "f96d68779c194c08f3a4be7fe53f2c654afac13e3140c63b19a1d36ad8073b13",
     "allow_vault": "ffed80db635c5b0d38b335c42ecf1234f4f61d46c84bf52985923dd5645e72f2",
-    "attest": "2e0204a7b0b974f4358a915cdfa6a31c658a34be8e62f57cc38e204028d309e2",
+    "attest": "03976b922cc04d80c5ea055781b297a9343a68916dd32e0aee0a2f11c9cf24ba",
     "route_mock": "1dc86e049e4af77982b5cef390196addc88c640f9519a4ec415022fe331f2d2f",
     "usdc_trustline": "86d80d495d8b3af1433a8b4553279167b1e97c99200fc013e135ee31d40c3955",
-    "usdc_swap": "2597490b0b3fb771c0a6936302c5d3bc99d2d332d06fcded9b987ed05c8cf722",
-    "fund_router_usdc": "dd86196023c8e0686e5d67337e246e7a234d174a0aa8212e52cf471fd1fd8600",
-    "cctpBurn": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de",
+    "usdc_swap": "ce2651fcd8d46b533c1f2bfb8ef3d00299faf1f90205705369dd399b855e867f",
+    "fund_router_usdc": "dacfa1cfd9ad06453495fe179370ed9ecf26cc3319c00bf726410498d4c35b15",
+    "cctpBurn": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
     "cctpMintBaseSepolia": "0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0",
-    "route": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de",
-    "cctpMint": "0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0",
+    "route": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
+    "cctpMint": "0xa0e72015a2994eee72b5ecec2abacda18ce950a58060b7e8874732df33123729",
     "deploy_axelarAdapter": "a5edbbc816237b988fc84a1a1b4198299fa0f2b5d7b76201e7b8898385967159",
-    "axelarSend": "999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077"
+    "axelarSend": "999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077",
+    "deploy_quorum_peg_gate": "51f7a00877594b60400ca737aa78807fda07bd14154ba11b3334647a32e109b0",
+    "deploy_router_peg_gate": "8463790b93f1311c14ef0ea22d55c480cf20e09309450fb9dea2791922b0d445",
+    "allow_destination_peg_gate": "30a6d9ee9ef9be8921fbbbc4c2567e44a8cabeaf7386f21c413d6a3120b61b44",
+    "allow_vault_peg_gate": "18257419bfc3b68a30a238f81542f757eb3adfef72f158307b7249afb73d4995"
   },
   "attacks": [
     {
@@ -97,13 +101,13 @@
   ],
   "deployer": "GACBI4CTLJRQTW4AC2NWKSVJTK6IH35J4XGS6FYZUUETXJV5RL72HY5S",
   "cpu": {
-    "submit_attestation": 34688114,
+    "submit_attestation": 34709651,
     "route_rail_1": 8475488,
-    "route_rail_0": 11320262
+    "route_rail_0": 12628845
   },
   "evmVault": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
   "evmVaultNote": "ScrubVault deployed on Base Sepolia 18 Dec 2026. CCTP mint originally landed in EOA placeholder 0x019970D2757BDcEEbe586aa2918c342cc3786fC5, then 4.94 USDC transferred EOA -> vault and route credited.",
-  "nextNonce": 4,
+  "nextNonce": 2,
   "mockRouteId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
   "history": [
     {
@@ -129,16 +133,32 @@
     "chainlinkBtcUsdDataId": "01a0b4d920000332000000000000000000000000000000000000000000000000",
     "dia": "archived/unavailable 2026-12-18, reader kept, not in quorum",
     "band": "archived/unavailable 2026-12-18",
-    "pyth": "reader kept, unverified, paid subscription required, not in quorum"
+    "pyth": "reader kept, unverified, paid subscription required, not in quorum",
+    "pegGate": {
+      "asset": "USDC/USD",
+      "readers": [
+        "reflector",
+        "redstone"
+      ],
+      "bandBps": 100,
+      "maxStalenessSecs": 43200,
+      "liveRead20261218": {
+        "reflector": 0.9999159,
+        "redstone": 0.9997995,
+        "pegAgreeCount": 2,
+        "status": 0
+      },
+      "chainlink": "no USDC/USD testnet feed found 2026-12-18"
+    }
   },
   "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
-  "routeId": "064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+  "routeId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
   "cctp": {
-    "burnTx": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de",
+    "burnTx": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
     "attestationStatus": "complete",
-    "eventNonce": "0xe43bc122e61908f2534b389f3ff709dd0c025871bd3d29e571ae33a8d269ae86",
-    "message": "0x000000010000001b00000006e43bc122e61908f2534b389f3ff709dd0c025871bd3d29e571ae33a8d269ae86da6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b80000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daa0000000000000000000000000000000000000000000000000000000000000000000007d0000007d0000000015045cd5ec0729a768fd5ad02505852df4f028dce830e5ac52209ba48483b2f01000000000000000000000000019970d2757bdceebe586aa2918c342cc3786fc500000000000000000000000000000000000000000000000000000000004c4b40aad8ef9eb54eb8f846a76a43412b77cc2cd4403976dff6bb9be3993e07c8919f000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000000000ea600000000000000000000000000000000000000000000000000000000000000000636374702d666f72776172640000000000000000000000000000000000000000",
-    "attestation": "0x2557ff30e8b627471ad951a899d17b8c5295b01043a077f1b9bf4666763dc12e66fcd7f5645858c594e48afff11e63e3f3485e4c46b385093ed2f255db4e336e1c1f4a089ab98bce62c5fc6b05978bcce6bfd75190527752da6db3424d1947cfdf3b140b476ad3cdc4d98def6c9f1cb82704f8b9deb29b571a72e2c79301d59a671c"
+    "eventNonce": "0x01ed8f42d3fc51ac97634701682b6e51b6533bbaedc56f7e1b4ac846f40ec831",
+    "message": "0x000000010000001b0000000601ed8f42d3fc51ac97634701682b6e51b6533bbaedc56f7e1b4ac846f40ec831da6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b80000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daa0000000000000000000000000000000000000000000000000000000000000000000007d0000007d0000000015045cd5ec0729a768fd5ad02505852df4f028dce830e5ac52209ba48483b2f01000000000000000000000000edd802e560abce0e98e4e35e30d2d3a607ea2d3a00000000000000000000000000000000000000000000000000000000000f42403887a54c3203161b44bce9f6f01c631184a191e9ecb124d80982a42db6d2f62f000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000000000ea600000000000000000000000000000000000000000000000000000000000000000636374702d666f72776172640000000000000000000000000000000000000000",
+    "attestation": "0xd20dca6db01dfc7f21833121d6cfcc065af9e5dc4f2bf55810056d63f305f35c63af94ec438b07106b49e20ccf16bd94e265cbe10b31630d2535b72d720914021b4d4944e9c23e9c0124dca89367d8f927c2e0198068b1649f0b88cd5b4ad8046339e3ae6aff0521f508d8536a238b0a4827a022cd6bdc006288ad171e26b499551c"
   },
   "cctpMintedUsdc6dec": 4940000,
   "gates": {
@@ -147,13 +167,14 @@
     "mlDsaAuthorization": "real",
     "policyCircuitBreaker": "real",
     "cctpRail": "real",
-    "axelarRail": "real GMP message approved on Axelar testnet, no tokens moved",
-    "layerzeroRail": "real message sent from Stellar testnet via EndpointV2, indexed; Base Sepolia receive pathway not configured by LayerZero (LZ_UnsupportedEid)",
+    "axelarRail": "real GMP message approved and executed on Base Sepolia receiver, no tokens moved",
+    "layerzeroRail": "real message sent from Stellar testnet via EndpointV2 and delivered to Arbitrum Sepolia receiver (Base Sepolia has no receive library for EID 40600)",
     "destinationVault": "real, ScrubVaultV2 on Base Sepolia",
     "yield": "real, Aave v3 legacy market supply on Base Sepolia",
     "pythReader": "unverified, paid subscription, not in quorum",
     "diaReader": "unavailable, archived testnet instance",
-    "bandReader": "unavailable, archived testnet instance"
+    "bandReader": "unavailable, archived testnet instance",
+    "usdcPegGate": "real, Reflector + RedStone USDC/USD 0.99-1.01 fail closed PegBroken #19, route f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4"
   },
   "destinationVaultDeploy": {
     "status": "deployed 18 Dec 2026 after the deployer was funded with Base Sepolia ETH",
@@ -168,7 +189,7 @@
     "verified": "vault code present, vault USDC 4.94, creditedRoutes(routeId)=true, totalAssets=4940000, EOA USDC 0"
   },
   "axelar": {
-    "rail": "real Axelar GMP message (testnet), no tokens moved",
+    "rail": "real Axelar GMP message approved and executed on Base Sepolia receiver, no tokens moved",
     "sourceChain": "stellar-2026-q1-2",
     "gateway": "CB2JYOOZPHO43R57TC5PXV22QICKIDC5NKRF62BZG2J6JYFUIQPIAYY3",
     "gasService": "CCLZOCGHHC6F6JCZHEUP53LDQHRBPPCNRYXOVFZFS3O63OGRC47CKCGV",
@@ -183,14 +204,30 @@
     "messageId": "0x999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077-2",
     "axelarscanStatus": "executing",
     "axelarscanUrl": "https://testnet.axelarscan.io/gmp/999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077",
-    "note": "Destination is ScrubVault on Base Sepolia, which does not implement Axelar executable; approval is the proof, execution there is not expected.",
+    "note": "Fresh message to ScrubAxelarReceiver (Axelar executable) was approved and executed by Axelar relayer; receiver executedCount=1, route id recorded. Earlier message to vault (no executable) was approval only. No tokens move over Axelar; CCTP moves USDC.",
     "axelarscanSimplifiedStatus": "approved",
     "gasPaid": true,
     "insufficientFee": false,
     "approvedChain": "base-sepolia",
     "approvedGateway": "0xe432150cce91c13a887f7D836923d5597adD8E31",
     "payloadHash": "0x7a49a45ce52f67526717ca6a01d2964e6486de5dd437ac8531b8c6c1ebf42e91",
-    "stellarLedger": 6321191
+    "stellarLedger": 6321191,
+    "receiver": "0xEEDE275710Fd7ea6d25dD7f4665da3EDf6875825",
+    "receiverDeployTx": "0xbbab37b6483f27bb59770e5cb002b8d37ec030cecacc67d1a635306c8327a23a",
+    "receiverGateway": "0xe432150cce91c13a887f7D836923d5597adD8E31",
+    "receiverTrustedSourceChain": "stellar-2026-q1-2",
+    "receiverTrustedSourceAddress": "CCUS4TIBHJ76677IABSB3HBKC7BGK5CPD577EMLLR43XGU3GJ562R6ON",
+    "executeSendTx": "fc22731700b981921f29e1f1c99cc9c7df150f7ff139c36f754070f49c07c7ef",
+    "executeDestination": "0xEEDE275710Fd7ea6d25dD7f4665da3EDf6875825",
+    "executeGasPaidStroops": "2853325",
+    "executed": true,
+    "executedCount": 1,
+    "executeCommandId": "0x8cc429313e7df9f6fe3840272c271b065b1c79a8a1c797b464bd378ff86baa2b",
+    "executeRouteId": "0x064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+    "axelarscanExecuteStatus": "executed",
+    "axelarscanExecuteTx": null,
+    "executeTx": "0x702a1fb2223b3f55cbcfee7285bfbfcb440a1b8ea4fae42843b517d87ea28774",
+    "approveTx": "0x0792d808c646ce5f2d24ed838e707a9c70e2d07f12418f4cd685f17f362c4892"
   },
   "layerzero": {
     "adapter": "CBPJ2FDF75KITPMCFQZYQNAFGIEA4G3NYLCVIQHXBTWGJGO52SQFXE42",
@@ -221,7 +258,49 @@
     "nonce": 1,
     "nativeFeeStroops": 2092891,
     "zroFee": 0,
-    "sentAt": "2026-12-18T21:39:55.534Z"
+    "sentAt": "2026-12-18T21:39:55.534Z",
+    "gasBridge": {
+      "via": "Across testnet",
+      "from": "base-sepolia",
+      "to": "arbitrum-sepolia",
+      "depositTx": "0x80d53ff0c47a5931a20ff1d74e98382da947fb6b2cd95cb9ab29db1e6b004442",
+      "inputEth": "0.005",
+      "arbEthAfter": "0.00498810250678042",
+      "arbWethAfter": "0.0"
+    },
+    "arbSepolia": {
+      "defaultReceiveLibrary": "0x75Db67CDab2824970131D5aa9CECfC9F69c69636",
+      "receiveLibrary": "0x75Db67CDab2824970131D5aa9CECfC9F69c69636",
+      "setPeerTx": "8117ae4f482df441a887f3995156c8e6f77d3899b18c30dba3825afec17b5154",
+      "setConfigTx": "270a992132a69a7ada11830d3741811668999dd8416fe3e6e4965cd9d78ad67c",
+      "receiveUlnConfig": {
+        "confirmations": 1,
+        "requiredDVNs": [
+          "0x53f488E93b4f1b60E8E83aa374dBe1780A1EE8a8"
+        ]
+      },
+      "dstEid": 40231,
+      "nativeFeeStroops": 2767947,
+      "firstAttempt": {
+        "receiver": "0x69314764724E568275f06167F252a4A1D8151f5A",
+        "receiverDeployTx": "0x722982cfca4eeb716467a25fffa81180f58732b0c4a21096c1334d92d5c6b318",
+        "sendTx": "b9309ae62d04580c6165e83e03a2a56316f6cc115632f9a16234bebdc3763cff",
+        "guid": "0x79f00cc0b611b047b2b28fce8a8e1178241ddcd9aa9127bd18de9f51e2b965cf",
+        "nonce": 1,
+        "note": "Executor simulation reverted (SIMULATION_REVERTED on LayerZero scan); receiver stored bytes message (Cancun MCOPY) which Arbitrum Sepolia EVM rejects. Receiver fixed to store message hash and oAppVersion added."
+      },
+      "receiver": "0x1eE303CAc9771cD9C40AcD0C39e3425A3A81f568",
+      "receiverDeployTx": "0xbd03418f7f3dad90b21e0a1bd666791e8d766a8251cdb03e94b6ad2f1a492280",
+      "evmSetPeerTx": "0x0ee043554c64c30dbd81bb6ffe0848934667d92bd22237acee1159c5aeadd559",
+      "sendTx": "3c573aebacb113e26f609ce3ca21bcaf480ec6066e968d13fc0add1b500ba303",
+      "guid": "0xd378727a5f189abd1d1fa330fcb30b4fc1ceffdb87a4d1c1ea67c9d593e33190",
+      "nonce": 1,
+      "delivered": true,
+      "deliveryTx": "0x28a5ed502ab847774102deadc1e655b635536b7fcf2c967bdd4bf0b7120754ed",
+      "deliveredGuid": "0xd378727a5f189abd1d1fa330fcb30b4fc1ceffdb87a4d1c1ea67c9d593e33190",
+      "receivedCount": 1,
+      "destinationStatus": "SUCCEEDED (LayerZero testnet scan)"
+    }
   },
   "evmVaultV2": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
   "yield": {
@@ -953,5 +1032,43 @@
     "axelar_send": 1844655,
     "layerzero_send": 18858010,
     "note": "Actual cpu_insn from RPC core_metrics. cpu section holds envelope/simulation figures."
+  },
+  "previousContracts": {
+    "quorumPrePegGate": "CCORQKDT6PNN7ECJYLWEOFQP4MXYXNANDJ766UIHJ3SQM64YVNDSIWJQ",
+    "routerPrePegGate": "CCVNR346WVHLR6CGU5VEGQJLO7GCZVCAHF3N75V3TPRZSPQHZCIZ7JZK"
+  },
+  "pegGate": {
+    "band": "USDC/USD 0.99-1.01 (100 bps)",
+    "readers": [
+      "reflector",
+      "redstone"
+    ],
+    "chainlink": "no USDC/USD testnet feed found, not in peg gate",
+    "pegMaxStalenessSecs": 43200,
+    "error": "PegBroken #19",
+    "quorum": "CC5XGRJBMOKJUPM4QT5G7HLQJTMTLD2RLAEH4ANNBMJXN53LWLFYOMIU",
+    "router": "CA4IPJKMGIBRMG2EXTU7N4A4MMIYJIMR5HWLCJGYBGBKILNW2L3C6V3S",
+    "creditTx": "0x43159f2ca739b319af4f3027c5a18cbbf4e27e8170561735e79601e68d8a2254",
+    "supplyTx": "0x0bb0f76db9ce37089c33e5d7627a92719a963ed5af98d7399a22fe4c0586c531",
+    "mintTx": "0xa0e72015a2994eee72b5ecec2abacda18ce950a58060b7e8874732df33123729",
+    "attestTx": "258c7dd207bb44d590b98f95ea072c5719afb8ff193157039597482aeac584f0",
+    "burnTx": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
+    "routeId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
+    "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
+    "liveRead": {
+      "reflectorUsdcUsd": 0.9999159,
+      "redstoneUsdcUsd": 0.9997995,
+      "pegAgreeCount": 2,
+      "valuationAgreeCount": 3,
+      "status": 0
+    },
+    "previousRouteTx": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de"
+  },
+  "tests": {
+    "total": 113,
+    "contract": 22,
+    "cli": 19,
+    "circuit": 43,
+    "evm": 29
   }
 }
