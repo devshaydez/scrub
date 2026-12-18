@@ -148,5 +148,28 @@
     "destinationVault": "local-only, not deployed",
     "pythReader": "unverified, paid subscription, not in quorum",
     "diaReader": "unavailable, archived testnet instance"
+  },
+  "destinationVaultDeploy": {
+    "status": "blocked: deployer EOA has 0 Base Sepolia ETH and 0 Sepolia ETH (checked 18 Dec 2026); holds 4.94 minted USDC",
+    "fundThisAddress": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
+    "oneClickFreeClaim": "https://faucet.terrawallet.us/base-sepolia paste address, pass Cloudflare check, tap Send (0.002 ETH, no account, no mainnet balance)",
+    "thenRun": "cd evm && DEPLOYER_PRIVATE_KEY=<testnet key in .keys/evm.json> npm run deploy-and-credit:base-sepolia",
+    "faucetsChecked18Dec2026": [
+      "Terra faucet.terrawallet.us/base-sepolia: 0.002 ETH, no account/mainnet, Cloudflare Turnstile - human click needed",
+      "faucets.dev: Turnstile only, no account - human click needed",
+      "Alchemy base-sepolia: no account but requires >=0.001 mainnet ETH + mainnet activity - EOA has none",
+      "Chainstack: API key + >=0.08 mainnet ETH with history - no",
+      "Coinbase CDP: developer account/API key - login needed",
+      "Superchain console.optimism.io/faucet: GitHub sign-in + reCAPTCHA - login needed",
+      "Chainlink faucets.chain.link: wallet connect + captcha",
+      "QuickNode faucet.quicknode.com/base/sepolia: page reachable, API claim returned empty (bot check)",
+      "ethfaucet.com/networks/base: BringID verification",
+      "Bware Labs faucets: page returned 530 from this VM",
+      "LearnWeb3 faucet: 503 from this VM; thirdweb faucet URL 404",
+      "Ethereum Ecosystem faucet: redirects to app directory, no faucet",
+      "pk910 Sepolia PoW faucet: captcha-gated session start, then browser mining; then bridge Sepolia->Base Sepolia",
+      "Pimlico public bundler/paymaster (public.pimlico.io) and Candide/Stackup public bundlers: unreachable/timeout through this VM proxy",
+      "x402 paid faucet APIs (agent402/HivemindOS): paid, ruled out - everything stays free"
+    ]
   }
 }
