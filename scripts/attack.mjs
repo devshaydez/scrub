@@ -137,9 +137,9 @@ try {
   record("flipped treasurer signature", "ML-DSA-65 authorization (host trap, CAP-87)", /Error\(Crypto|InvalidSignature|trap/i, sim);
 }
 
-// 6. Replayed nonce (nonce 2 was consumed by the real CCTP route).
+// 6. Replayed nonce (last consumed nonce from the real CCTP route).
 {
-  const sim = await simulate(C.router, "route", routeArgs({ nonce: 2 }), src);
+  const sim = await simulate(C.router, "route", routeArgs({ nonce: (deployments.nextNonce || 2) - 1 }), src);
   record("replayed route nonce", "policy/replay (NonceUsed #6)", /Error\(Contract, #6\)/, sim);
 }
 

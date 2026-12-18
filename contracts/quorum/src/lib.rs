@@ -33,6 +33,13 @@ pub struct QuorumConfig {
     /// bound is wider; documented, not hidden.
     pub chainlink_max_staleness_secs: u64,
     pub max_deviation_bps: u32,
+    /// USDC/USD peg gate: readings must sit within this band of 1.00
+    /// (100 bps = 0.99 to 1.01) or the route fails closed.
+    pub peg_band_bps: u32,
+    /// Peg readings (Reflector + RedStone USDC/USD) may be older than the
+    /// valuation readings: RedStone's testnet USDC feed updates slower
+    /// than its BTC feed (measured ~5.6h old on 18 Dec 2026).
+    pub peg_max_staleness_secs: u64,
 }
 
 #[contracttype]
@@ -101,19 +108,27 @@ impl Quorum {
         }
     }
 
-    /// Reflector SEP-40: lastprice(Other("BTC")), 14 decimals -> 1e7 scale.
+    /// Reflector SEP-40: lastprice(Other(asset)), 14 decimals -> 1e7 scale.
     fn read_reflector(env: &Env, cfg: &QuorumConfig) -> Option<(i128, u64)> {
+        Self::read_reflector_asset(env, cfg, "BTC")
+    }
+
+    fn read_reflector_asset(env: &Env, cfg: &QuorumConfig, asset: &str) -> Option<(i128, u64)> {
         let client = Sep40Client::new(env, &cfg.reflector);
-        match client.try_lastprice(&Sep40Asset::Other(Symbol::new(env, "BTC"))) {
+        match client.try_lastprice(&Sep40Asset::Other(Symbol::new(env, asset))) {
             Ok(Ok(Some(data))) => Some((data.price / 10_000_000, data.timestamp)),
             _ => None,
         }
     }
 
-    /// RedStone adapter: read_price_data(["BTC"]), 8 decimals, ms timestamps.
+    /// RedStone adapter: read_price_data([feed]), 8 decimals, ms timestamps.
     fn read_redstone(env: &Env, cfg: &QuorumConfig) -> Option<(i128, u64)> {
+        Self::read_redstone_feed(env, cfg, "BTC")
+    }
+
+    fn read_redstone_feed(env: &Env, cfg: &QuorumConfig, feed: &str) -> Option<(i128, u64)> {
         let client = RedStoneClient::new(env, &cfg.redstone);
-        let feed_ids: Vec<String> = vec![env, String::from_str(env, "BTC")];
+        let feed_ids: Vec<String> = vec![env, String::from_str(env, feed)];
         match client.try_read_price_data(&feed_ids) {
             Ok(Ok(data)) => {
                 let first = data.get(0)?;
@@ -159,6 +174,39 @@ impl Quorum {
         }
     }
 
+    /// USDC/USD peg reading at 1e7 scale: fresh within the peg staleness
+    /// bound and inside the peg band around 1.00.
+    fn peg_reading(
+        env: &Env,
+        source: Symbol,
+        raw: Option<(i128, u64)>,
+        cfg: &QuorumConfig,
+    ) -> OracleReading {
+        let now = env.ledger().timestamp();
+        match raw {
+            Some((price, timestamp)) if price > 0 => {
+                let fresh = timestamp <= now + 300
+                    && now.saturating_sub(timestamp) <= cfg.peg_max_staleness_secs;
+                let diff = (price - 10_000_000i128).abs();
+                let in_band = diff * 10_000 <= 10_000_000i128 * cfg.peg_band_bps as i128;
+                OracleReading {
+                    source,
+                    price,
+                    timestamp,
+                    fresh,
+                    agrees: fresh && in_band,
+                }
+            }
+            _ => OracleReading {
+                source,
+                price: 0,
+                timestamp: 0,
+                fresh: false,
+                agrees: false,
+            },
+        }
+    }
+
     pub fn read_quorum(env: Env, valuation_price: i128) -> (QuorumResult, u32) {
         let cfg = Self::config(&env);
         let readings: Vec<OracleReading> = vec![
@@ -190,20 +238,45 @@ impl Quorum {
         ];
         let fresh_count = readings.iter().filter(|r| r.fresh).count() as u32;
         let agree_count = readings.iter().filter(|r| r.agrees).count() as u32;
+        // Stablecoin peg gate: USDC/USD from every free reader that serves
+        // it (Reflector + RedStone; Chainlink has no USDC/USD testnet feed
+        // found). Both must be fresh and inside the peg band, else fail
+        // closed with status 3 (PegBroken in the router).
+        let peg_readings: Vec<OracleReading> = vec![
+            &env,
+            Self::peg_reading(
+                &env,
+                symbol_short!("reflector"),
+                Self::read_reflector_asset(&env, &cfg, "USDC"),
+                &cfg,
+            ),
+            Self::peg_reading(
+                &env,
+                symbol_short!("redstone"),
+                Self::read_redstone_feed(&env, &cfg, "USDC"),
+                &cfg,
+            ),
+        ];
+        let peg_agree_count = peg_readings.iter().filter(|r| r.agrees).count() as u32;
         let result = QuorumResult {
             agree_count,
             fresh_count,
             readings,
+            peg_agree_count,
+            peg_readings,
         };
         env.events().publish(
             (symbol_short!("quorum"), symbol_short!("checked")),
-            (valuation_price, agree_count, fresh_count),
+            (valuation_price, agree_count, fresh_count, peg_agree_count),
         );
         if fresh_count < 2 {
             return (result, 1);
         }
         if agree_count < 2 {
             return (result, 2);
+        }
+        if peg_agree_count < 2 {
+            return (result, 3);
         }
         (result, 0)
     }

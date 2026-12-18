@@ -82,6 +82,8 @@ const quorumId = deployments.contracts.quorum || (await deploy("quorum", "scrub_
     // Chainlink Stellar feeds: 24h heartbeat, 25h staleness bound.
     chainlink_max_staleness_secs: scU64(90000),
     max_deviation_bps: scU32(50),
+    peg_band_bps: scU32(100),
+    peg_max_staleness_secs: scU64(43200),
   }),
 ]));
 const mockRailsId = deployments.contracts.mockRails || (await deploy("mockRails", "scrub_mock_rails.wasm", []));

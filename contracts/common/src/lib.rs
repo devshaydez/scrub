@@ -29,6 +29,7 @@ pub enum ScrubError {
     PythNotConfigured = 16,
     AlreadyInitialized = 17,
     InvalidPublicSignals = 18,
+    PegBroken = 19,
 }
 // Note: there is deliberately no BadSignature error. CAP-87
 // env.crypto().ml_dsa_65_verify panics/traps on an invalid signature.
@@ -37,8 +38,10 @@ pub enum ScrubError {
 #[contracttype]
 pub struct Report {
     pub epoch: u64,
-    /// Valuation price (USDC/USD) scaled by 1e7. Oracles verify this price,
-    /// not fund NAV directly.
+    /// Valuation price the attestor used to value the reserve balances in
+    /// USD terms (BTC/USD on testnet, the volatile collateral pair all
+    /// three free feeds serve), scaled by 1e7. The oracle quorum verifies
+    /// this price independently; it does not verify fund NAV directly.
     pub valuation_price: i128,
     pub commitment: BytesN<32>,
     pub min_ratio_bps: u32,
@@ -55,7 +58,9 @@ pub struct RouteRequest {
     pub vault: BytesN<32>,
     pub nonce: u64,
     pub expiry: u64,
-    /// 0 = Circle CCTP (real), 1 = Axelar MOCKED, 2 = LayerZero MOCKED.
+    /// 0 = Circle CCTP (settles USDC). 1/2 = in-router message-dispatch
+    /// stubs that move no funds; live Axelar/LayerZero dispatch runs
+    /// through the separate adapter contracts (see deployments.json).
     pub rail: u32,
 }
 
@@ -94,6 +99,9 @@ pub struct QuorumResult {
     pub agree_count: u32,
     pub fresh_count: u32,
     pub readings: Vec<OracleReading>,
+    /// USDC/USD peg gate: fresh in-band readings (Reflector + RedStone).
+    pub peg_agree_count: u32,
+    pub peg_readings: Vec<OracleReading>,
 }
 
 /// REPORT message: "ROUTER:REPORT:V1" || epoch u64BE || valuation i128BE ||

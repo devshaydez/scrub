@@ -13,15 +13,22 @@ use soroban_sdk::{
 pub struct MockReflector;
 #[contractimpl]
 impl MockReflector {
-    pub fn __constructor(env: Env, price: i128, timestamp: u64) {
-        env.storage().instance().set(&0u32, &(price, timestamp));
+    pub fn __constructor(env: Env, price: i128, timestamp: u64, peg_price: i128) {
+        env.storage()
+            .instance()
+            .set(&0u32, &(price, timestamp, peg_price));
     }
     pub fn decimals(_env: Env) -> u32 {
         14
     }
-    pub fn lastprice(env: Env, _asset: Sep40Asset) -> Option<Sep40PriceData> {
-        let (price, timestamp): (i128, u64) = env.storage().instance().get(&0u32).unwrap();
-        Some(Sep40PriceData { price, timestamp })
+    pub fn lastprice(env: Env, asset: Sep40Asset) -> Option<Sep40PriceData> {
+        let (price, timestamp, peg_price): (i128, u64, i128) =
+            env.storage().instance().get(&0u32).unwrap();
+        let is_usdc = matches!(asset, Sep40Asset::Other(ref sym) if *sym == soroban_sdk::Symbol::new(&env, "USDC"));
+        Some(Sep40PriceData {
+            price: if is_usdc { peg_price } else { price },
+            timestamp,
+        })
     }
 }
 
@@ -29,11 +36,19 @@ impl MockReflector {
 pub struct MockRedStone;
 #[contractimpl]
 impl MockRedStone {
-    pub fn __constructor(env: Env, price: u128, write_ms: u64) {
-        env.storage().instance().set(&0u32, &(price, write_ms));
+    pub fn __constructor(env: Env, price: u128, write_ms: u64, peg_price: u128) {
+        env.storage()
+            .instance()
+            .set(&0u32, &(price, write_ms, peg_price));
     }
-    pub fn read_price_data(env: Env, _feed_ids: Vec<String>) -> Vec<RedStonePriceData> {
-        let (price, write_ms): (u128, u64) = env.storage().instance().get(&0u32).unwrap();
+    pub fn read_price_data(env: Env, feed_ids: Vec<String>) -> Vec<RedStonePriceData> {
+        let (price, write_ms, peg_price): (u128, u64, u128) =
+            env.storage().instance().get(&0u32).unwrap();
+        let price = if feed_ids.get(0) == Some(String::from_str(&env, "USDC")) {
+            peg_price
+        } else {
+            price
+        };
         vec![
             &env,
             RedStonePriceData {
@@ -76,9 +91,28 @@ fn setup(
     redstone: (u128, u64),
     chainlink: (i128, u64),
 ) -> QuorumClient<'_> {
+    // Default peg: Reflector USDC 0.9999 (14 dec), RedStone USDC 0.9998 (8 dec)
+    setup_peg(
+        env,
+        reflector,
+        redstone,
+        chainlink,
+        99_990_000_000_000,
+        99_980_000,
+    )
+}
+
+fn setup_peg(
+    env: &Env,
+    reflector: (i128, u64),
+    redstone: (u128, u64),
+    chainlink: (i128, u64),
+    reflector_peg: i128,
+    redstone_peg: u128,
+) -> QuorumClient<'_> {
     env.ledger().set_timestamp(NOW);
-    let r = env.register(MockReflector, reflector);
-    let rs = env.register(MockRedStone, redstone);
+    let r = env.register(MockReflector, (reflector.0, reflector.1, reflector_peg));
+    let rs = env.register(MockRedStone, (redstone.0, redstone.1, redstone_peg));
     let d = env.register(MockChainlink, chainlink);
     let admin = Address::generate(env);
     let cfg = QuorumConfig {
@@ -91,6 +125,8 @@ fn setup(
         max_staleness_secs: 10_800,
         chainlink_max_staleness_secs: 90_000,
         max_deviation_bps: 50,
+        peg_band_bps: 100,
+        peg_max_staleness_secs: 43_200,
     };
     let id = env.register(Quorum, (&admin, &cfg));
     QuorumClient::new(env, &id)
@@ -167,4 +203,38 @@ fn pyth_unconfigured_is_honest_error() {
         client.try_read_pyth(&payload),
         Err(Ok(ScrubError::PythNotConfigured))
     );
+}
+
+#[test]
+fn peg_gate_blocks_depeg() {
+    let env = Env::default();
+    // Valuation quorum fine, but USDC at 0.95 on both peg readers.
+    let client = setup_peg(
+        &env,
+        (4_569_000_000_000_000_000, NOW - 60),
+        (4_571_000_000_000, (NOW - 120) * 1000),
+        (45_705_000_000_000_000_000_000, NOW - 30),
+        95_000_000_000_000,
+        95_000_000,
+    );
+    let (result, status) = client.read_quorum(&VALUATION);
+    assert_eq!(status, 3);
+    assert_eq!(result.peg_agree_count, 0);
+}
+
+#[test]
+fn peg_gate_blocks_single_reader_depeg() {
+    let env = Env::default();
+    // One peg reader at 0.98 (outside 0.99 band): fail closed.
+    let client = setup_peg(
+        &env,
+        (4_569_000_000_000_000_000, NOW - 60),
+        (4_571_000_000_000, (NOW - 120) * 1000),
+        (45_705_000_000_000_000_000_000, NOW - 30),
+        98_000_000_000_000,
+        99_980_000,
+    );
+    let (result, status) = client.read_quorum(&VALUATION);
+    assert_eq!(status, 3);
+    assert_eq!(result.peg_agree_count, 1);
 }

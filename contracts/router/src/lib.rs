@@ -8,8 +8,9 @@
 //! report by its Poseidon commitment.
 //! Transaction 2 (route): attestation fresh + treasurer ML-DSA-65 route
 //! signature + nonce/expiry + policy limits + 2-of-3 oracle quorum on the
-//! valuation price, only then the rail (real CCTP, or MOCKED Axelar /
-//! LayerZero) is called.
+//! valuation price, only then the rail is called. CCTP settles the USDC;
+//! Axelar and LayerZero message dispatch runs through separate adapter
+//! contracts, and rails 1/2 here are no-funds dispatch stubs.
 //!
 //! Bad ML-DSA signatures trap in the host verifier (CAP-87); there is no
 //! error code for them. Distinct errors cover contract-controlled checks.
@@ -298,12 +299,13 @@ impl Router {
         env.events()
             .publish((symbol_short!("gate"), symbol_short!("policy")), true);
 
-        // Gate: 2-of-3 oracle quorum on the valuation price.
+        // Gate: 2-of-3 oracle quorum on the valuation price, plus USDC/USD peg gate.
         let quorum = QuorumClient::new(&env, &cfg.quorum);
         let (quorum_result, quorum_status) = quorum.read_quorum(&attestation.valuation_price);
         match quorum_status {
             0 => {}
             1 => return Err(ScrubError::StaleOracle),
+            3 => return Err(ScrubError::PegBroken),
             _ => return Err(ScrubError::QuorumFailed),
         }
         env.events().publish(
@@ -357,7 +359,8 @@ impl Router {
                 route_id.clone()
             }
             1 | 2 => {
-                // MOCKED Axelar / LayerZero. Moves no funds, labeled MOCKED.
+                // In-router dispatch stub for rails 1/2. Moves no funds;
+                // live Axelar/LayerZero messages go through the adapters.
                 let mocks = MockRailsClient::new(&env, &cfg.mock_rails);
                 mocks.send_mock(
                     &req.rail,
