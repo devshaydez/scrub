@@ -74,14 +74,11 @@ jobs:
           test -f cli/README.md
           test -f dashboard/README.md
           test -f evm/README.md
-      # The actual README quick start, no keys: decode the base64 binary
-      # artifacts (hash-verified), install CLI deps from the lockfile, then
+      # The actual README quick start, no keys: binary artifacts are
+      # committed directly, install CLI deps from the lockfile, then
       # verify the deployed router/route against public Stellar testnet
       # RPC + Horizon using only deployments.json. Note this step depends
       # on public testnet data retention for the recorded route tx.
-      - name: Decode binary artifacts
-        timeout-minutes: 2
-        run: node scripts/decode-artifacts.mjs
       - name: Install CLI dependencies
         timeout-minutes: 5
         working-directory: cli
