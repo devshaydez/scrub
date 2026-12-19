@@ -13,9 +13,12 @@ Router (Stellar testnet):    CBAVHOA3ZDQKNSBQBLTM3UPLXKGNEWZXXFWQY6CF4YPSHCITGB4
 Quorum (Stellar testnet):    CDOBMDWF4CC3VHHEW77VHYDO5ZHIBPZ7LDFRYLIL4XMXMT4XFRJJMSUG
 Attestor registry:           CD7EVZI2R5TH7LCCB4XJIWUP52VQGR3GPJZBPX5XJKKSA52CTK3V7CEH
 Vault (Base Sepolia):        0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A
-Attest tx:  https://stellar.expert/explorer/testnet/tx/7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2
-Route tx:   https://stellar.expert/explorer/testnet/tx/8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7
-Mint tx:    https://sepolia.basescan.org/tx/0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b
+Attest tx:  https://stellar.expert/explorer/testnet/tx/be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006
+Route tx:   https://stellar.expert/explorer/testnet/tx/b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db
+Mint tx:    https://sepolia.basescan.org/tx/0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644
+Credit tx:  https://sepolia.basescan.org/tx/0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f
+Supply tx:  https://sepolia.basescan.org/tx/0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9
+Route ID:   0x93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d (same ID for burn, mint, credit, supply)
 Verify:     git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
 ```
 
@@ -35,12 +38,12 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 
 | Step | Result | Evidence |
 |---|---|---|
-| Attest | 2-of-3 distinct attestors sign the report with ML-DSA-65, Groth16 reserves proof verified on-chain, 38.1M of 100M CPU | [tx](https://stellar.expert/explorer/testnet/tx/7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2) |
-| Oracle quorum + peg gate | 3 of 3 fresh and agreeing on BTC/USD valuation, plus USDC/USD peg gate 2 of 2 in band (Reflector 0.99992, RedStone 0.99980) | read inside the route transaction below |
-| Burn | 1 USDC burned on Stellar after every gate passed, peg gate and 2-of-3 attestor threshold included | [tx](https://stellar.expert/explorer/testnet/tx/8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7) |
-| Mint | 0.94 USDC minted by Circle directly into the vault (forwarding fee taken from the amount) | [tx](https://sepolia.basescan.org/tx/0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b) |
-| Credit | Headline route minted directly into the production vault; its route ID was already credited there for the peg-gate route (same attestation and nonce on the redeployed router, so the same route ID), and `creditRoute` reverts on reuse, so no second share credit was minted for it | [credit tx](https://sepolia.basescan.org/tx/0x43159f2ca739b319af4f3027c5a18cbbf4e27e8170561735e79601e68d8a2254) |
-| Yield | Vault USDC supplied to Aave v3 (1.247% supply APR at supply). Read back 2026-12-19 06:28 UTC, block 73699129: totalAssets 7,820,099 vs totalShares 7,819,997 USDC base units, aToken balance 8,760,099 vs Aave principal 8,760,024. Aave liquidity index 1.0345112855 at 1.247% APR; totalAssets ticked 7,820,099 to 7,820,100 between reads five minutes apart, matching about 299 base units/day on the 8.76 USDC supplied. Interest is accruing and visible; amounts are small only because the testnet position is small. Accounting gap explained: aToken 8,760,099 minus totalAssets 7,820,099 is 940,000 because the vault holds 9.70 USDC backing (0.94 liquid plus 8.76 aToken) against 7.82 totalAssets, the 1.88 USDC difference being two later 0.94 USDC mints supplied to Aave but not credited (route ID already credited, see Credit row), offset in that subtraction by the 0.94 liquid reserve counted in totalAssets; no shares exist against the uncredited 1.88, so it is excess backing, not missing shares | [tx](https://sepolia.basescan.org/tx/0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428) |
+| Attest | 2-of-3 distinct attestors sign the report with ML-DSA-65, Groth16 reserves proof verified on-chain, 38.1M of 100M CPU | [tx](https://stellar.expert/explorer/testnet/tx/be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006) |
+| Oracle quorum + peg gate | 3 of 3 fresh and agreeing on BTC/USD valuation, plus USDC/USD peg gate 2 of 2 in band (Reflector 0.99973, RedStone 0.99977) | read inside the route transaction below |
+| Burn | 1 USDC burned on Stellar after every gate passed, peg gate and 2-of-3 attestor threshold included | [tx](https://stellar.expert/explorer/testnet/tx/b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db) |
+| Mint | 0.94 USDC minted by Circle directly into the vault (forwarding fee taken from the amount) | [tx](https://sepolia.basescan.org/tx/0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644) |
+| Credit | 0.94 USDC credited in the headline vault under the same route ID as the burn and mint (`0x93bbfdd1…`, nonce 3): position principal 940,000, shares 939,988, active; totalAssets 7,820,109 -> 8,760,109, totalShares 7,819,997 -> 8,759,985 | [credit tx](https://sepolia.basescan.org/tx/0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f) |
+| Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID. Read back 2026-12-19 07:14 UTC, block 73713136: totalAssets 8,760,109 vs totalShares 8,759,985 USDC base units, aToken balance 9,700,109, liquid 940,000, liquidity index 1.0345212811 at 1.247% APR. Interest accrues: totalAssets ticked 7,820,099 -> 7,820,100 in five minutes earlier that morning, and exceeds totalShares by 124 base units after the headline credit synced yield. Backing is 10,640,109 (0.94 liquid + 9.70 aToken); the 1,880,000 excess over totalAssets is two earlier 0.94 mints supplied but not credited (their route ID was already credited), recorded in `deployments.json` as prior uncredited excess with no shares against it | [supply tx](https://sepolia.basescan.org/tx/0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9) |
 | Attack lab | 13 bad routes blocked, each by a named gate | [table below](#attack-lab) |
 | Tests | 115 passing: 24 contract, 19 CLI, 43 circuit, 29 EVM, run locally by `make test`; CI runs the same suites on every push | `make test` |
 
@@ -118,7 +121,7 @@ Oracle-only pricing never proves reserves. Signature-only authorization trusts w
 
 Every pass and blocked scenario below was executed on testnet and recorded with its transaction hash in `deployments.json`. Blocked rows are submitted transactions that failed on-chain, except reserves-below-liabilities, where no valid proof and therefore no transaction can exist. Rerun the Stellar rows with `node scripts/evidence-matrix.mjs`, the EVM rows with `node evm/scripts/evidence-matrix-evm.mjs`, and the depeg row with `node scripts/depeg-test-reader.mjs`.
 
-Credit and withdraw rows run on the matrix vault, a test deployment of the same ScrubVaultV2 contract, so destructive nullifier and wrong-proof cases do not disturb the headline vault, where the production mint, Aave supply and yield accrual are proven.
+Withdraw and nullifier rows run on the matrix vault, a test deployment of the same ScrubVaultV2 contract, so destructive nullifier and wrong-proof cases do not disturb the headline vault, where the headline mint, credit, Aave supply and yield accrual are proven under one route ID.
 
 | Scenario | Result | Tx | Detail |
 |---|---|---|---|
@@ -148,12 +151,13 @@ Credit and withdraw rows run on the matrix vault, a test deployment of the same 
 | vault withdraw wrong proof | BLOCKED | [0x3a78fc37…](https://sepolia.basescan.org/tx/0x3a78fc37d121cd2879cfedfb19e4019bd17fe130c1a1ff54a61b11239517b245) | Groth16 verifier rejects; status=0 |
 | vault withdraw with proof | PASS | [0xdb14c0cc…](https://sepolia.basescan.org/tx/0xdb14c0cc01800da106717b6c7a66588826880046e78190559877988b393769cc) | payout 200000 USDC base units to deployer |
 | vault nullifier reuse | BLOCKED | [0x6fa99d84…](https://sepolia.basescan.org/tx/0x6fa99d841f7bb50d86efa722818e093d822585cc3af13000b4247613980729b7) | nullifier already consumed; status=0 |
-| yield accrual read-back | PASS | no tx exists (see detail) | totalAssets 7,820,099 -> 7,820,100 in five minutes on 2026-12-19, aToken 8,760,099 vs principal 8,760,024, liquidity index 1.0345112855, 1.247% APR |
-| attest valid 2-of-3 | PASS | [7889366ef9…](https://stellar.expert/explorer/testnet/tx/7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2) | 2 distinct ML-DSA-65 attestor signatures + Groth16 proof, CPU 38.1M |
-| valuation quorum + peg gate pass | PASS | [8681e0f3c2…](https://stellar.expert/explorer/testnet/tx/8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7) | 3-of-3 BTC/USD agreeing, USDC/USD peg 2-of-2 in band, read inside route |
-| route CCTP burn | PASS | [8681e0f3c2…](https://stellar.expert/explorer/testnet/tx/8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7) | 1 USDC burned on Stellar after all gates |
-| CCTP mint into vault | PASS | [0x9e7baecf…](https://sepolia.basescan.org/tx/0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b) | 0.94 USDC minted directly into ScrubVaultV2 |
-| Aave supply | PASS | [0xe43e8fc8…](https://sepolia.basescan.org/tx/0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428) | 0.94 USDC supplied to Aave v3 legacy market |
+| yield accrual read-back | PASS | no tx exists (see detail) | totalAssets 8,760,109 vs totalShares 8,759,985 after headline credit+supply on 2026-12-19, aToken 9,700,109, liquidity index 1.0345212811, 1.247% APR; earlier tick 7,820,099 -> 7,820,100 in five minutes |
+| attest valid 2-of-3 | PASS | [be0e8ca9f5…](https://stellar.expert/explorer/testnet/tx/be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006) | 2 distinct ML-DSA-65 attestor signatures + Groth16 proof, epoch 8, CPU 38.1M |
+| valuation quorum + peg gate pass | PASS | [b388578cb7…](https://stellar.expert/explorer/testnet/tx/b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db) | 3-of-3 BTC/USD agreeing, USDC/USD peg 2-of-2 in band, read inside route |
+| route CCTP burn | PASS | [b388578cb7…](https://stellar.expert/explorer/testnet/tx/b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db) | 1 USDC burned on Stellar after all gates, nonce 3, route ID 93bbfdd1… |
+| CCTP mint into vault | PASS | [0xefeeeb2e…](https://sepolia.basescan.org/tx/0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644) | 0.94 USDC minted directly into headline ScrubVaultV2 |
+| vault credit headline route | PASS | [0x86e68c24…](https://sepolia.basescan.org/tx/0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f) | 0.94 USDC credited in headline vault, same route ID as burn/mint, principal 940000 shares 939988 active |
+| Aave supply | PASS | [0xfc96e8f1…](https://sepolia.basescan.org/tx/0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9) | 0.94 USDC supplied to Aave v3 legacy market, same route ID |
 | axelar send | PASS | [67fba8d977…](https://stellar.expert/explorer/testnet/tx/67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9) | GMP message from Stellar adapter |
 | axelar approve | PASS | [0x8da1dbbe…](https://sepolia.basescan.org/tx/0x8da1dbbef4861d51be93fae45b4abbb8bba65528ab2f1cd8755a79393bda0d80) | approved on Base Sepolia gateway |
 | axelar execute | PASS | [0xe38f3eb6…](https://sepolia.basescan.org/tx/0xe38f3eb609bc256540a1bdae451917d82af41dc1f34eaaa979586142226d99db) | executed on receiver, executedCount=2 |

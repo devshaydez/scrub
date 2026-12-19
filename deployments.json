@@ -18,15 +18,15 @@
     "add_attestor": "6b6506f8f0e882be7e7c4900de8def78604803887c7de8758e5334a1756df6c6",
     "allow_destination": "9d1f94bd8fcabb8eb52731b86c7b87d2df2fc1c301ef05729165964835857d28",
     "allow_vault": "9a464db0672c6cfca8dcccc57d46c1afe36b983b108e14efe19d5f1661fa8c0d",
-    "attest": "7ab2a162fb66b48ad0360c425dcb4e309296ad6f143a3704af3375ce65e97180",
+    "attest": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
     "route_mock": "1dc86e049e4af77982b5cef390196addc88c640f9519a4ec415022fe331f2d2f",
     "usdc_trustline": "86d80d495d8b3af1433a8b4553279167b1e97c99200fc013e135ee31d40c3955",
     "usdc_swap": "e7fb34f953897ac1ac5ec28eec990c782159f54ca03b105325a7a4f3610497a3",
     "fund_router_usdc": "f4076de142d4e492398fccb53d5e7bee1a4ffdd5ed4eae11bb5429135ccf0ed9",
-    "cctpBurn": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
+    "cctpBurn": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
     "cctpMintBaseSepolia": "0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0",
-    "route": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
-    "cctpMint": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
+    "route": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+    "cctpMint": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
     "deploy_axelarAdapter": "a5edbbc816237b988fc84a1a1b4198299fa0f2b5d7b76201e7b8898385967159",
     "axelarSend": "999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077",
     "deploy_quorum_peg_gate": "59b489323ef69ba84567a8f653d6aa4e9ab384bcdf637e71bed02480cb2f5510",
@@ -137,7 +137,7 @@
   },
   "evmVault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
   "evmVaultNote": "deployed vault contract",
-  "nextNonce": 3,
+  "nextNonce": 4,
   "mockRouteId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
   "history": [
     {
@@ -181,8 +181,8 @@
       "chainlink": "no USDC/USD testnet feed found 2026-12-18"
     }
   },
-  "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
-  "routeId": "064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+  "attestationId": "5fe820f93eeaf16fb7de6b6968209d04072ca43f3f13c48912136a2475cce54f",
+  "routeId": "93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d",
   "cctp": {
     "burnTx": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
     "attestationStatus": "complete",
@@ -376,17 +376,18 @@
     },
     "simulatedYieldInV2": "disabled (accrueSimulatedYield reverts in ScrubVaultV2)",
     "readBack20261219": {
-      "readAtUtc": "2026-12-19T06:28:13Z",
-      "block": 73699129,
+      "readAtUtc": "2026-12-19T07:14:55.365Z",
+      "block": 73713136,
       "vault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
-      "totalAssets": "7820099",
-      "totalShares": "7819997",
-      "aToken": "0xf53B60F4006cab2b3C4688ce41fD5362427A2A66",
-      "aTokenBalance": "8760099",
-      "aavePrincipal": "8760024",
-      "totalRealYieldAccrued": "24",
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "aTokenBalance": "9700109",
+      "aavePrincipal": "9700109",
       "liquidUsdc": "940000",
-      "note": "Read via public Base Sepolia RPC. totalAssets exceeds totalShares by 102 USDC base units and aToken balance exceeds Aave principal by 75 base units: interest has accrued on the Aave supply. Earlier recorded state 2026-12-18T22:01Z: totalAssets 6880002, totalShares 6879999 (before the 0.94 USDC peg-gate route was credited and supplied)."
+      "backing": "10640109",
+      "liquidityIndex": "1.0345212811",
+      "supplyAprPct": "1.2470",
+      "note": "After fresh headline route credit+supply. totalAssets exceeds totalShares by 124 base units (accrued interest synced at credit). Backing 10,640,109 = 940,000 liquid + 9,700,109 aToken; excess over totalAssets is 1,880,000 from two earlier uncredited 0.94 mints (see accountingReconciliation20261219.priorUncreditedExcess)."
     },
     "accrualVerification20261219": {
       "readAtUtc": "2026-12-19T06:33:20Z",
@@ -406,30 +407,82 @@
       "expected": "1.247% APR on 8.760024 USDC principal is about 299 base units/day (about 12.5/hour); observed aToken balance exceeds principal by 76 base units and totalAssets ticked 7820099 -> 7820100 between reads at 06:28 and 06:33 UTC, matching the rate. Accrual is real and visible, small only because the testnet position is 8.76 USDC."
     },
     "accountingReconciliation20261219": {
-      "routeId": "0xb63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
-      "routeIdNote": "route_id = sha256(SCRUB:ROUTE: || attestation_id || nonce); the peg-gate route and the later 2-of-3 threshold headline route reused the same attestation_id and nonce on a redeployed router, so both burns returned the same route_id",
-      "creditedTx": "0x43159f2ca739b319af4f3027c5a18cbbf4e27e8170561735e79601e68d8a2254",
-      "creditedAmountUsdc6dec": "940000",
-      "creditedRoutesRouteId": true,
-      "uncreditedMints": [
-        {
-          "mintTx": "0x36349a0f866b977f536b0d493a287a50f3a3b828461e2ce60959203b8d14424b",
-          "amountUsdc6dec": "940000",
-          "supplyTx": "0xd977eff06a7252e096abc88df9f5af9aa918eb81d6a1c5cf4b52d3e6f1581602"
+      "headlineRoute": {
+        "routeId": "0x93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d",
+        "nonce": 3,
+        "attestTx": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+        "burnTx": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+        "mintTx": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
+        "creditTx": "0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f",
+        "supplyTx": "0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9",
+        "creditedRoutesRouteId": true,
+        "position": {
+          "principal": "940000",
+          "shares": "939988",
+          "active": true
         },
-        {
-          "mintTx": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
-          "amountUsdc6dec": "940000",
-          "supplyTx": "0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428",
-          "note": "headline 2-of-3 threshold route mint"
+        "stateBefore": {
+          "readAtUtc": "2026-12-19T07:14:17.299Z",
+          "block": 73712946,
+          "totalAssets": "7820109",
+          "totalShares": "7819997",
+          "accountedAssets": "7820024",
+          "aavePrincipal": "8760024",
+          "liquidUsdc": "940000",
+          "aTokenBalance": "8760109",
+          "unsyncedYield": "85",
+          "backing": "9700109",
+          "liquidityIndex": "1.0345112855",
+          "supplyAprPct": "1.2470"
+        },
+        "stateAfterCredit": {
+          "readAtUtc": "2026-12-19T07:14:49.390Z",
+          "block": 73713106,
+          "totalAssets": "8760109",
+          "totalShares": "8759985",
+          "accountedAssets": "8760109",
+          "aavePrincipal": "8760109",
+          "liquidUsdc": "1880000",
+          "aTokenBalance": "8760109",
+          "unsyncedYield": "0",
+          "backing": "10640109",
+          "liquidityIndex": "1.0345112855",
+          "supplyAprPct": "1.2470"
+        },
+        "stateFinal": {
+          "readAtUtc": "2026-12-19T07:14:55.365Z",
+          "block": 73713136,
+          "totalAssets": "8760109",
+          "totalShares": "8759985",
+          "accountedAssets": "8760109",
+          "aavePrincipal": "9700109",
+          "liquidUsdc": "940000",
+          "aTokenBalance": "9700109",
+          "unsyncedYield": "0",
+          "backing": "10640109",
+          "liquidityIndex": "1.0345212811",
+          "supplyAprPct": "1.2470"
         }
-      ],
-      "explanation": "The vault holds 0.94 USDC liquid plus an 8.76 USDC aToken balance (9.70 USDC backing) against 7.82 USDC totalAssets: 1.88 USDC is two later 0.94 USDC CCTP mints that were supplied to Aave but deliberately not credited, because their route_id was already credited for the peg-gate route and creditRoute reverts RouteAlreadyCredited on reuse. The aToken minus totalAssets gap a reader sees is 0.94 USDC because the other 0.94 USDC of uncredited backing is offset by the 0.94 USDC liquid reserve counted in totalAssets. No shares were minted against the uncredited 1.88 USDC, so share price is not diluted; it sits as excess backing in the vault.",
-      "readBack": {
-        "totalAssets": "7820107",
-        "totalShares": "7819997",
-        "liquidUsdc": "940000",
-        "aTokenBalance": "8760107"
+      },
+      "explanation": "Fresh headline route (epoch 8, nonce 3) completes its own accounting: 1 USDC burned, 0.94 minted into headline vault, credited for 939,988 shares against 940,000 principal, supplied to Aave, all under route ID 0x93bbfdd1... totalAssets rose 7,820,109 -> 8,760,109 and totalShares 7,819,997 -> 8,759,985.",
+      "priorUncreditedExcess": {
+        "amountUsdc6dec": "1880000",
+        "note": "Two earlier 0.94 mints supplied to Aave but not credited because their route ID was already credited for the peg-gate route; remains excess backing with no shares against it, no dilution.",
+        "uncreditedMints": [
+          {
+            "mintTx": "0x36349a0f866b977f536b0d493a287a50f3a3b828461e2ce60959203b8d14424b",
+            "amountUsdc6dec": "940000",
+            "supplyTx": "0xd977eff06a7252e096abc88df9f5af9aa918eb81d6a1c5cf4b52d3e6f1581602"
+          },
+          {
+            "mintTx": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
+            "amountUsdc6dec": "940000",
+            "supplyTx": "0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428",
+            "note": "headline 2-of-3 threshold route mint"
+          }
+        ],
+        "previouslyCreditedRouteId": "0xb63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
+        "previouslyCreditedTx": "0x43159f2ca739b319af4f3027c5a18cbbf4e27e8170561735e79601e68d8a2254"
       }
     }
   },
@@ -1355,37 +1408,37 @@
         "name": "yield accrual read-back",
         "result": "PASS",
         "hash": null,
-        "detail": "totalAssets 7,820,099 -> 7,820,100 in five minutes on 2026-12-19, aToken 8,760,099 vs principal 8,760,024, liquidity index 1.0345112855, 1.247% APR"
+        "detail": "totalAssets 8760109 vs totalShares 8759985 after headline credit+supply 2026-12-19, aToken 9700109, liquidity index 1.0345212811, 1.247% APR; earlier tick 7,820,099 -> 7,820,100 in five minutes"
       },
       {
         "name": "attest valid 2-of-3",
         "result": "PASS",
-        "hash": "7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2",
-        "detail": "2 distinct ML-DSA-65 attestor signatures + Groth16 proof, CPU 38.1M"
+        "hash": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+        "detail": "2 distinct ML-DSA-65 attestor signatures + Groth16 proof, epoch 8, CPU 38.1M"
       },
       {
         "name": "valuation quorum + peg gate pass",
         "result": "PASS",
-        "hash": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
+        "hash": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
         "detail": "3-of-3 BTC/USD agreeing, USDC/USD peg 2-of-2 in band, read inside route"
       },
       {
         "name": "route CCTP burn",
         "result": "PASS",
-        "hash": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
-        "detail": "1 USDC burned on Stellar after all gates"
+        "hash": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+        "detail": "1 USDC burned on Stellar after all gates, nonce 3, route ID 93bbfdd1..."
       },
       {
         "name": "CCTP mint into vault",
         "result": "PASS",
-        "hash": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
-        "detail": "0.94 USDC minted directly into ScrubVaultV2"
+        "hash": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
+        "detail": "0.94 USDC minted directly into headline ScrubVaultV2"
       },
       {
         "name": "Aave supply",
         "result": "PASS",
-        "hash": "0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428",
-        "detail": "0.94 USDC supplied to Aave v3 legacy market"
+        "hash": "0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9",
+        "detail": "0.94 USDC supplied to Aave v3 legacy market, same route ID"
       },
       {
         "name": "axelar send",
@@ -1416,8 +1469,17 @@
         "result": "PASS",
         "hash": "0x0a85f84ecc251ff7d1a7639bc2870d0086177121f249ebb21ca5831a927ddcce",
         "detail": "delivered to Arbitrum Sepolia receiver, scan SUCCEEDED"
+      },
+      {
+        "name": "vault credit headline route",
+        "result": "PASS",
+        "hash": "0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f",
+        "detail": "0.94 USDC credited in headline vault, same route ID as burn/mint, position principal 940000 shares 939988 active"
       }
-    ]
+    ],
+    "total": 38,
+    "pass": 17,
+    "blocked": 21
   },
   "testPegReader": {
     "note": "TEST ONLY reader, not a live oracle; USDC fixed at 0.95 for depeg evidence",
@@ -1436,7 +1498,102 @@
       2,
       3
     ],
-    "attestTx": "7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2",
-    "routeTx": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7"
+    "attestTx": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+    "routeTx": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db"
+  },
+  "headlineRoute": {
+    "funding": {
+      "swapTx": "7ce7698e7333ce0f94870033b05308933ac21a3bfd4d3ecea5e1e06ea2cfc488",
+      "transferTx": "d073b039eb78a27ecdf9915bc17c282a0b591837efa20fd2013b9d914792f3e6",
+      "amountUsdc": "2",
+      "source": "SDEX path payment XLM -> USDC, SAC transfer deployer -> router"
+    },
+    "note": "Fresh headline route 2026-12-19: new epoch 8 attestation and new nonce, so burn/mint/credit/supply share one route ID credited in the headline vault.",
+    "vault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+    "amountBurnedUsdc": "1",
+    "stateBefore": {
+      "readAtUtc": "2026-12-19T07:14:17.299Z",
+      "block": 73712946,
+      "totalAssets": "7820109",
+      "totalShares": "7819997",
+      "accountedAssets": "7820024",
+      "aavePrincipal": "8760024",
+      "liquidUsdc": "940000",
+      "aTokenBalance": "8760109",
+      "unsyncedYield": "85",
+      "backing": "9700109",
+      "liquidityIndex": "1.0345112855",
+      "supplyAprPct": "1.2470"
+    },
+    "attestTx": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+    "attestCpu": 38070261,
+    "attestationId": "5fe820f93eeaf16fb7de6b6968209d04072ca43f3f13c48912136a2475cce54f",
+    "epoch": 8,
+    "reportCommitment": "0262a1b7d63282efc8299714ba7a4fd38d726c3bb1ce8e02cb9659ef1cadaedc",
+    "valuationBtcUsd1e7": "470481913517",
+    "evmBlockBeforeBurn": 73712997,
+    "liquidBeforeMint": "940000",
+    "burnTx": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+    "burnCpu": 12646501,
+    "routeId": "93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d",
+    "nonce": 3,
+    "mintedUsdc6dec": "940000",
+    "mintTx": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
+    "mintBlock": 73713036,
+    "irisStatus": "complete",
+    "eventNonce": "0x35e6224547b1d515ef18764c1176b6c6db32d3a41f56cc87b386af34f21a50c0",
+    "creditTx": "0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f",
+    "creditBlock": 73713105,
+    "positionCommitment": "0x0db60c174d95b4ff20a4762b6eef280a55ab9cf1794d31ec281981dea9ef4ebc",
+    "position": {
+      "principal": "940000",
+      "shares": "939988",
+      "active": true
+    },
+    "stateAfterCredit": {
+      "readAtUtc": "2026-12-19T07:14:49.390Z",
+      "block": 73713106,
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "accountedAssets": "8760109",
+      "aavePrincipal": "8760109",
+      "liquidUsdc": "1880000",
+      "aTokenBalance": "8760109",
+      "unsyncedYield": "0",
+      "backing": "10640109",
+      "liquidityIndex": "1.0345112855",
+      "supplyAprPct": "1.2470"
+    },
+    "supplyTx": "0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9",
+    "supplyBlock": 73713113,
+    "stateAfterSupply": {
+      "readAtUtc": "2026-12-19T07:14:54.931Z",
+      "block": 73713133,
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "accountedAssets": "8760109",
+      "aavePrincipal": "9700109",
+      "liquidUsdc": "940000",
+      "aTokenBalance": "9700109",
+      "unsyncedYield": "0",
+      "backing": "10640109",
+      "liquidityIndex": "1.0345212811",
+      "supplyAprPct": "1.2470"
+    },
+    "creditedRoutesRouteId": true,
+    "stateFinal": {
+      "readAtUtc": "2026-12-19T07:14:55.365Z",
+      "block": 73713136,
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "accountedAssets": "8760109",
+      "aavePrincipal": "9700109",
+      "liquidUsdc": "940000",
+      "aTokenBalance": "9700109",
+      "unsyncedYield": "0",
+      "backing": "10640109",
+      "liquidityIndex": "1.0345212811",
+      "supplyAprPct": "1.2470"
+    }
   }
 }
