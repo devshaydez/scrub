@@ -6,7 +6,7 @@ Scrub is a CCTP-settled, proof-gated cross-chain treasury router on Stellar, bui
 
 Live dashboard: https://devshaydez.github.io/scrub/dashboard/ (four gates, headline route with explorer links, attack lab; reads `deployments.json`).
 
-Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar. Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
+Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar (launched May 2026). Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
 
 ## 30-second judge path
 
