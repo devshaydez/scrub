@@ -6,6 +6,8 @@ Scrub is a CCTP-settled, proof-gated cross-chain treasury router on Stellar, bui
 
 Live dashboard: https://devshaydez.github.io/scrub/dashboard/ (four gates, headline route with explorer links, attack lab; reads `deployments.json`).
 
+Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar. Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
+
 ## 30-second judge path
 
 Copy-paste evidence, no keys and no env overrides needed:
@@ -52,6 +54,18 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Tests | 115 passing: 24 contract, 19 CLI, 43 circuit, 29 EVM, run locally by `make test`; CI runs the same suites on every push | `make test` |
 
 Note: backing at that read-back was 10,640,109 base units (0.94 USDC liquid + 9.70 aToken). The 1,880,000 excess over totalAssets is two earlier 0.94 mints supplied to Aave but not credited, because their route ID was already credited; no shares exist against it. Recorded in `deployments.json` as prior uncredited excess.
+
+### Measured
+
+Headline route timestamps from Horizon (Stellar) and Base Sepolia block timestamps, 19 Dec 2026 UTC. No estimates.
+
+| Leg | From | To | Time |
+|---|---|---|---|
+| Attest to burn | 07:14:25Z, ledger 6328162 | 07:14:30Z, ledger 6328163 | 5 seconds |
+| Burn to mint | 07:14:30Z | 07:14:36Z, Base Sepolia block 73713036 | 6 seconds |
+| Mint to credit | 07:14:36Z | 07:14:49Z, block 73713105 | 13 seconds |
+| Credit to supply | 07:14:49Z | 07:14:51Z, block 73713113 | 2 seconds |
+| Attest to supply, end to end | 07:14:25Z | 07:14:51Z | 26 seconds |
 
 ### Audit-trail extras
 
