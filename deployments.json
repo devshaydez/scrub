@@ -1463,32 +1463,32 @@
       {
         "name": "axelar send",
         "result": "PASS",
-        "hash": "67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9",
-        "detail": "GMP message from Stellar adapter"
+        "hash": "1d477e709d72c6bf08a69e76297d065a5ed45edd0aeda978f5cdc421af03c9bd",
+        "detail": "headline route ID GMP message from Stellar adapter"
       },
       {
         "name": "axelar approve",
         "result": "PASS",
-        "hash": "0x8da1dbbef4861d51be93fae45b4abbb8bba65528ab2f1cd8755a79393bda0d80",
-        "detail": "approved on Base Sepolia gateway"
+        "hash": "0x620edab260a8f67c8c08d1b03f4b9b4b7be94212abd1754b45c6b3f946a8536d",
+        "detail": "headline route approved on Base Sepolia gateway"
       },
       {
         "name": "axelar execute",
         "result": "PASS",
-        "hash": "0xe38f3eb609bc256540a1bdae451917d82af41dc1f34eaaa979586142226d99db",
-        "detail": "executed on receiver, executedCount=2"
+        "hash": "0x618f0cdb141c51eb0f4757335c49e4a5c40341dd3259f2c96b0d90c415a95730",
+        "detail": "executed on receiver, executedCount=3, lastRouteId=0x93bbfdd1\u2026"
       },
       {
         "name": "layerzero send",
         "result": "PASS",
-        "hash": "e4d096452b208a22d54bb499fa67901cee0bca814190ac110288016be47a101a",
-        "detail": "EndpointV2 send, nonce 2, GUID 0xc39abdca838b40824c0b2523247f483c251b3d437d4a24f13942fb0189b0156a"
+        "hash": "dafd0009c488295d8c7f97ba7c22cf20cf25f178b2c5b358419130343703c092",
+        "detail": "headline route ID EndpointV2 send, nonce 3"
       },
       {
         "name": "layerzero deliver",
         "result": "PASS",
-        "hash": "0x0a85f84ecc251ff7d1a7639bc2870d0086177121f249ebb21ca5831a927ddcce",
-        "detail": "delivered to Arbitrum Sepolia receiver, scan SUCCEEDED"
+        "hash": "0xf6ac400dd6a0dc2787dda5c8a52ca2aebe391a497e4538bf3d1b8d51d24c0cc0",
+        "detail": "delivered to Arbitrum Sepolia receiver, receivedCount=3"
       },
       {
         "name": "vault credit headline route",

@@ -170,6 +170,21 @@ for (const o of occurrences) {
 }
 for (const [value, at] of proseOnly) infos.push(`not in deployments.json: ${value} (${[...new Set(at)].join(", ")})`);
 
+
+// Matrix vs audit-extras consistency: rail rows must match extras hashes/counts.
+{
+  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+  const extras = (readme.split("### Audit-trail extras")[1] || "").split("\n## ")[0];
+  for (const name of ["axelar send","axelar approve","axelar execute","layerzero send","layerzero deliver"]) {
+    const row = readme.split("\n").find(l => l.startsWith(`| ${name} |`));
+    const hash = row && (row.match(/tx\/(0x[0-9a-f]{64}|[0-9a-f]{64})/) || [])[1];
+    if (!hash) errors.push(`matrix row missing hash: ${name}`);
+    else if (!extras.includes(hash)) errors.push(`matrix/extras mismatch ${name}: ${hash} not in audit extras`);
+  }
+  for (const c of ["executedCount=3","receivedCount=3"])
+    if ((readme.match(new RegExp(c, "g")) || []).length < 2) errors.push(`count ${c} not consistent in matrix and extras`);
+}
+
 const counts = {};
 for (const o of occurrences) counts[o.kind] = (counts[o.kind] || 0) + 1;
 console.log(`checked ${FILES.length} files: ${FILES.join(", ")}`);
