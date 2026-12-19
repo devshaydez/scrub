@@ -14,7 +14,6 @@ const field = (n) => ethers.zeroPadValue(ethers.toBeHex(n), 32); // bytes32 fiel
 const routeId = (label) => ethers.keccak256(ethers.toUtf8Bytes(label));
 
 let shared;
-let snapshotId;
 
 before(async () => {
   const server = ganache.server({ logging: { quiet: true } });
@@ -30,13 +29,7 @@ before(async () => {
     await contract.waitForDeployment();
     return contract;
   };
-  const usdc = await deployContract("MockUSDC", owner);
-  const verifier = await deployContract("MockPositionVerifier", owner);
-  const vault = await deployContract(
-    "ScrubVault", owner, await usdc.getAddress(), relayer.address, await verifier.getAddress(),
-  );
-  shared = { server, provider, owner, relayer, alice, recipient, attacker, victim, usdc, verifier, vault, deployContract };
-  snapshotId = await provider.send("evm_snapshot", []);
+  shared = { server, provider, owner, relayer, alice, recipient, attacker, victim, deployContract };
 });
 
 after(async () => {
@@ -44,11 +37,19 @@ after(async () => {
   await shared.server.close();
 });
 
-/** Reset chain state to just after deployment; returns the shared context. */
+/** Fresh contracts per test; returns the shared signers plus new contracts. */
 async function fresh() {
-  await shared.provider.send("evm_revert", [snapshotId]);
-  snapshotId = await shared.provider.send("evm_snapshot", []);
-  return shared;
+  // Deploy fresh contracts per test instead of evm_snapshot/evm_revert:
+  // snapshot revert intermittently failed to reset state on CI (a prior
+  // test's creditRoute survived, so the next credit reverted), while
+  // fresh deployments are deterministic.
+  const { owner, relayer, deployContract } = shared;
+  const usdc = await deployContract("MockUSDC", owner);
+  const verifier = await deployContract("MockPositionVerifier", owner);
+  const vault = await deployContract(
+    "ScrubVault", owner, await usdc.getAddress(), relayer.address, await verifier.getAddress(),
+  );
+  return { ...shared, usdc, verifier, vault };
 }
 
 /**

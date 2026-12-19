@@ -19,7 +19,6 @@ const field = (n) => ethers.zeroPadValue(ethers.toBeHex(n), 32);
 const routeId = (label) => ethers.keccak256(ethers.toUtf8Bytes(label));
 
 let shared;
-let snapshotId;
 
 before(async () => {
   const server = ganache.server({ logging: { quiet: true } });
@@ -35,6 +34,20 @@ before(async () => {
     await contract.waitForDeployment();
     return contract;
   };
+  shared = { server, provider, owner, relayer, alice, recipient, deployContract };
+});
+
+after(async () => {
+  shared.provider.destroy();
+  await shared.server.close();
+});
+
+async function fresh() {
+  // Deploy fresh contracts per test instead of evm_snapshot/evm_revert:
+  // snapshot revert intermittently failed to reset state on CI in
+  // vault.test.mjs (a prior test's creditRoute survived), while fresh
+  // deployments are deterministic.
+  const { provider, owner, relayer, deployContract } = shared;
   const usdc = await deployContract("MockUSDC", owner);
   const pool = await deployContract("MockAavePool", owner, await usdc.getAddress());
   const verifier = await deployContract("MockPositionVerifier", owner);
@@ -47,19 +60,7 @@ before(async () => {
     ["function balanceOf(address) view returns (uint256)"],
     provider,
   );
-  shared = { server, provider, owner, relayer, alice, recipient, usdc, pool, verifier, vault, aToken, deployContract };
-  snapshotId = await provider.send("evm_snapshot", []);
-});
-
-after(async () => {
-  shared.provider.destroy();
-  await shared.server.close();
-});
-
-async function fresh() {
-  await shared.provider.send("evm_revert", [snapshotId]);
-  snapshotId = await shared.provider.send("evm_snapshot", []);
-  return shared;
+  return { ...shared, usdc, pool, verifier, vault, aToken };
 }
 
 async function expectRevert(method, args, errorName) {
