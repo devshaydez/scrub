@@ -118,6 +118,8 @@ Oracle-only pricing never proves reserves. Signature-only authorization trusts w
 
 Every pass and blocked scenario below was executed on testnet and recorded with its transaction hash in `deployments.json`. Blocked rows are submitted transactions that failed on-chain, except reserves-below-liabilities, where no valid proof and therefore no transaction can exist. Rerun the Stellar rows with `node scripts/evidence-matrix.mjs`, the EVM rows with `node evm/scripts/evidence-matrix-evm.mjs`, and the depeg row with `node scripts/depeg-test-reader.mjs`.
 
+Credit and withdraw rows run on the matrix vault, a test deployment of the same ScrubVaultV2 contract, so destructive nullifier and wrong-proof cases do not disturb the headline vault, where the production mint, Aave supply and yield accrual are proven.
+
 | Scenario | Result | Tx | Detail |
 |---|---|---|---|
 | reserves below liabilities | BLOCKED | no tx exists (see detail) | ZK circuit assertion at proving time, no tx can exist: Error: Assert Failed. Error in template Num2Bits_5 line: 38 |
@@ -146,7 +148,7 @@ Every pass and blocked scenario below was executed on testnet and recorded with 
 | vault withdraw wrong proof | BLOCKED | [0x3a78fc37…](https://sepolia.basescan.org/tx/0x3a78fc37d121cd2879cfedfb19e4019bd17fe130c1a1ff54a61b11239517b245) | Groth16 verifier rejects; status=0 |
 | vault withdraw with proof | PASS | [0xdb14c0cc…](https://sepolia.basescan.org/tx/0xdb14c0cc01800da106717b6c7a66588826880046e78190559877988b393769cc) | payout 200000 USDC base units to deployer |
 | vault nullifier reuse | BLOCKED | [0x6fa99d84…](https://sepolia.basescan.org/tx/0x6fa99d841f7bb50d86efa722818e093d822585cc3af13000b4247613980729b7) | nullifier already consumed; status=0 |
-| yield accrual read-back | PASS | no tx exists (see detail) | totalAssets 7820023 -> 7820023 over 20s, supplyRateRay 12469497269846766481194557 |
+| yield accrual read-back | PASS | no tx exists (see detail) | totalAssets 7,820,099 -> 7,820,100 in five minutes on 2026-12-19, aToken 8,760,099 vs principal 8,760,024, liquidity index 1.0345112855, 1.247% APR |
 | attest valid 2-of-3 | PASS | [7889366ef9…](https://stellar.expert/explorer/testnet/tx/7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2) | 2 distinct ML-DSA-65 attestor signatures + Groth16 proof, CPU 38.1M |
 | valuation quorum + peg gate pass | PASS | [8681e0f3c2…](https://stellar.expert/explorer/testnet/tx/8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7) | 3-of-3 BTC/USD agreeing, USDC/USD peg 2-of-2 in band, read inside route |
 | route CCTP burn | PASS | [8681e0f3c2…](https://stellar.expert/explorer/testnet/tx/8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7) | 1 USDC burned on Stellar after all gates |

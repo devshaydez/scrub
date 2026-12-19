@@ -1328,7 +1328,7 @@
         "name": "yield accrual read-back",
         "result": "PASS",
         "hash": null,
-        "detail": "totalAssets 7820023 -> 7820023 over 20s, supplyRateRay 12469497269846766481194557"
+        "detail": "totalAssets 7,820,099 -> 7,820,100 in five minutes on 2026-12-19, aToken 8,760,099 vs principal 8,760,024, liquidity index 1.0345112855, 1.247% APR"
       },
       {
         "name": "attest valid 2-of-3",
