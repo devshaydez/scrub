@@ -2,6 +2,7 @@
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sx=h=>'https://stellar.expert/explorer/testnet/tx/'+h;
 const bx=h=>'https://sepolia.basescan.org/tx/'+h;
+const ba=h=>'https://sepolia.basescan.org/address/'+h;
 async function load(){for(const p of['../deployments.json','./deployments.json','/deployments.json']){try{const r=await fetch(p);if(r.ok)return r.json()}catch(e){}}throw new Error('deployments.json not found')}
 load().then(d=>{
  const h=d.headlineRoute,g=d.gates;
@@ -20,6 +21,12 @@ load().then(d=>{
   ['Credit',`Credited under the same route ID: principal ${h.position.principal}, shares ${h.position.shares}`,bx(h.creditTx),h.creditTx],
   ['Supply','Supplied to Aave v3 on Base Sepolia; interest accrues (see README read-back)',bx(h.supplyTx),h.supplyTx]];
  document.getElementById('steps').innerHTML=steps.map(s=>`<li><strong>${esc(s[0])}</strong> — ${esc(s[1])}<br><a href="${s[2]}" target="_blank" rel="noopener">${esc(s[3])}</a></li>`).join('');
- document.getElementById('attacknote').textContent=`${d.attacks.length} bad routes, each blocked by a named gate.`;
- document.getElementById('attacks').innerHTML=d.attacks.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.gate)}</td><td><span class="badge">${esc(a.result)}</span></td></tr>`).join('');
+ const dup=(d.evidenceMatrix.rows||[]).find(r=>r.name==='duplicate attestor signer');
+ const attacks=dup?[...d.attacks,{name:dup.name,gate:'attestor threshold (DuplicateSigner #21)',result:dup.result}]:d.attacks;
+ document.getElementById('attacknote').textContent=`${attacks.length} bad routes, each blocked by a named gate (13 run by make attack, plus duplicate attestor signer from the evidence matrix).`;
+ document.getElementById('attacks').innerHTML=attacks.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.gate)}</td><td><span class="badge">${esc(a.result)}</span></td></tr>`).join('');
+const sf=h.stateFinal||{};
+ document.getElementById('vault').innerHTML=`<p>Vault <a href="${ba(h.vault)}" target="_blank" rel="noopener">${esc(h.vault)}</a> · read back ${esc(sf.readAtUtc||'unavailable')} at Base Sepolia block ${esc(sf.block??'unavailable')}: totalAssets ${esc(sf.totalAssets??'unavailable')}, totalShares ${esc(sf.totalShares??'unavailable')}, aToken balance ${esc(sf.aTokenBalance??'unavailable')}, liquid USDC ${esc(sf.liquidUsdc??'unavailable')} (USDC base units, from deployments.json).</p>`;
+ const rows=[['Router (Stellar testnet)',d.contracts.router],['Quorum (Stellar testnet)',d.contracts.quorum],['Attestor registry (Stellar testnet)',d.contracts.attestorRegistry],['Axelar adapter (Stellar testnet)',d.contracts.axelarAdapter],['Vault (Base Sepolia)',h.vault]];
+ document.getElementById('contracts').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td></tr>`).join('');
 }).catch(e=>{document.getElementById('status').textContent='Could not load deployments.json: '+e.message});
