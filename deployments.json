@@ -374,7 +374,20 @@
       "supplyAprPct": "1.2470",
       "deployerEthAfter": "0.033800465576180401"
     },
-    "simulatedYieldInV2": "disabled (accrueSimulatedYield reverts in ScrubVaultV2)"
+    "simulatedYieldInV2": "disabled (accrueSimulatedYield reverts in ScrubVaultV2)",
+    "readBack20261219": {
+      "readAtUtc": "2026-12-19T06:28:13Z",
+      "block": 73699129,
+      "vault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+      "totalAssets": "7820099",
+      "totalShares": "7819997",
+      "aToken": "0xf53B60F4006cab2b3C4688ce41fD5362427A2A66",
+      "aTokenBalance": "8760099",
+      "aavePrincipal": "8760024",
+      "totalRealYieldAccrued": "24",
+      "liquidUsdc": "940000",
+      "note": "Read via public Base Sepolia RPC. totalAssets exceeds totalShares by 102 USDC base units and aToken balance exceeds Aave principal by 75 base units: interest has accrued on the Aave supply. Earlier recorded state 2026-12-18T22:01Z: totalAssets 6880002, totalShares 6879999 (before the 0.94 USDC peg-gate route was credited and supplied)."
+    }
   },
   "e2eRun20261218": {
     "startedAtUtc": "2026-12-18T21:48:55Z",

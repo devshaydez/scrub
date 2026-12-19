@@ -3,8 +3,7 @@
 //! Oracle quorum: 2-of-3 fresh readings (Reflector, RedStone, Chainlink)
 //! must agree with the attestor report's valuation price (BTC/USD, 1e7
 //! scale) within a deviation band. All three are free to read on Stellar
-//! testnet; no paid subscription anywhere. DIA and Pyth readers sit behind
-//! the same interface, labeled honestly: DIA's testnet instance was
+//! testnet; no paid subscription anywhere. DIA and Pyth are interface-only readers, not deployed and not in the live quorum, labeled honestly: DIA's testnet instance was
 //! archived/unavailable when checked 18 Dec 2026, and Pyth feed access
 //! needs a paid subscription, so neither is in the live quorum. Band's
 //! testnet instance was also archived when checked the same day.

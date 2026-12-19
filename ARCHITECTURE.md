@@ -5,7 +5,7 @@
 Stellar testnet (Soroban, soroban-sdk v30):
 
 - `router` — the gatekeeper. Transaction 1 stores an attestation, transaction 2 routes. Policy limits, destination/vault allowlists, pause circuit breaker, nonce replay protection, distinct error per failed gate.
-- `quorum` — oracle reads. Valuation quorum: Reflector, RedStone and Chainlink on BTC/USD, 2-of-3 fresh and agreeing. Peg gate: Reflector and RedStone on USDC/USD, both fresh and inside 0.99 to 1.01, fail closed. Pyth, DIA and Band readers sit behind the same interface, labeled unverified/archived, never counted as agreement.
+- `quorum` — oracle reads. Valuation quorum: Reflector, RedStone and Chainlink on BTC/USD, 2-of-3 fresh and agreeing. Peg gate: Reflector and RedStone on USDC/USD, both fresh and inside 0.99 to 1.01, fail closed. Pyth, DIA and Band are interface-only readers, not deployed, never counted as agreement. The live quorum is exactly the five readings above.
 - `attestor-registry` — attestor ML-DSA-65 public keys with rotation and deactivation. The router requires a 2-of-3 threshold of distinct active attestors signing the same report.
 - `axelar-adapter`, `layerzero-adapter` — message dispatch through the real Axelar gateway and LayerZero EndpointV2.
 - `mock-rails` — local rail-selection stub for tests; moves no funds.

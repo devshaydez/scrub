@@ -4,7 +4,7 @@
     "ganache": "^7.9.2",
     "solc": "^0.8.24"
   },
-  "description": "Scrub destination EVM vault (Base Sepolia). Yield is simulated and labelled simulated.",
+  "description": "Scrub destination EVM vault (Base Sepolia). ScrubVaultV2 supplies USDC to Aave v3; simulated yield is disabled in V2.",
   "name": "scrub-evm-vault",
   "private": true,
   "scripts": {

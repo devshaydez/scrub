@@ -282,7 +282,7 @@ pub trait ChainlinkDataFeeds {
 }
 
 /// DIA oracle: read_oracle_value("BTC/USD") -> (price 8 decimals, timestamp).
-/// Reader kept behind the shared interface; DIA testnet instance was
+/// Interface-only reader, not deployed; DIA testnet instance was
 /// archived/unavailable when checked 18 Dec 2026, so DIA is not in the
 /// live quorum.
 #[contractclient(name = "DiaClient")]

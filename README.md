@@ -2,7 +2,7 @@
 
 **No stablecoin leaves the treasury unless reserves are proven and oracles agree.**
 
-Scrub is a CCTP-settled, proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit, with live Axelar and LayerZero message dispatch. On-chain gates must pass before USDC burns through Circle CCTP on Stellar and mints into a vault on Base Sepolia, where it is supplied to Aave and earns testnet yield.
+Scrub is a CCTP-settled, proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit. On-chain gates must pass before USDC burns through Circle CCTP on Stellar and mints into a vault on Base Sepolia, where it is supplied to Aave v3 and interest accrues (read-back below).
 
 ## 30-second judge path
 
@@ -23,9 +23,11 @@ Verify:     git clone https://github.com/devshaydez/scrub.git && cd scrub/cli &&
 
 ## Who it is for
 
-The treasurer of a tokenized fund, who must show that reserves cover liabilities before capital moves. Funds already run this control today as a manual workflow: an auditor or administrator attests reserves, someone checks prices, someone signs off, often as a PDF. Scrub is cryptographic enforcement of that existing workflow. The attestor still attests, but the transfer itself refuses to run unless the reserves proof, the oracle quorum, the peg check, the signatures and the treasury policy all check out on-chain. It does not claim trustless solvency: it makes the existing attestation enforceable and auditable.
+One concrete buyer: the treasurer of a tokenized fund who wants to move USDC from Stellar, where the fund issues and settles, into a yield venue on Base, and who today cannot move it until a manual sign-off chain completes. An administrator emails a reserves attestation as a PDF, someone checks prices by hand, someone else signs off, and only then does operations send the transfer. Nothing in that chain is enforceable at the moment money moves, and none of it can be verified afterwards.
 
-Who pays: the fund treasurer or administrator, per route or a basis-point fee on routed volume. What they buy is a compliance-grade audit trail where every gate decision is an on-chain event, instead of a sign-off chain nobody can verify after the fact. No customers or traction are claimed; this is a hackathon build.
+Scrub replaces the PDF sign-off with gates the transfer itself must pass. Attestors threshold-sign the reserves report, a ZK proof shows reserves cover liabilities for that exact report without revealing balances, oracles must agree on the valuation and on USDC holding its peg, and the treasurer signs the exact route. If any check fails, the burn does not happen. Stellar is the home chain because that is where the fund's USDC and attestors already are; Base is the destination because that is where the Aave yield venue is, and Circle CCTP settles USDC between them at par.
+
+Who pays: the fund, per route or a basis-point fee on routed volume, for a compliance-grade audit trail where every gate decision is an on-chain event instead of an email thread. It does not claim trustless solvency: the attestor still attests, Scrub makes that attestation enforceable and auditable. No customers or traction are claimed; this is a hackathon build.
 
 ## It works: live on testnet
 
@@ -37,12 +39,19 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Oracle quorum + peg gate | 3 of 3 fresh and agreeing on BTC/USD valuation, plus USDC/USD peg gate 2 of 2 in band (Reflector 0.99992, RedStone 0.99980) | read inside the route transaction below |
 | Burn | 1 USDC burned on Stellar after every gate passed, peg gate and 2-of-3 attestor threshold included | [tx](https://stellar.expert/explorer/testnet/tx/8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7) |
 | Mint | 0.94 USDC minted by Circle directly into the vault (forwarding fee taken from the amount) | [tx](https://sepolia.basescan.org/tx/0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b) |
-| Credit | Route credited in the vault, shares issued (matrix vault credit; production route share accounting proven on earlier routes) | [tx](https://sepolia.basescan.org/tx/0x6f6f0f732a2af37dba33f456f4c0f661d152861f6cd11c800ebacd83b1f894fe) |
-| Yield | Vault USDC supplied to Aave v3, 1.247% supply APR at supply, aToken balance and accrual read back | [tx](https://sepolia.basescan.org/tx/0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428) |
-| Axelar | Real GMP messages sent from Stellar, approved AND executed on the Base Sepolia receiver (`executedCount=2`, route ID recorded) | [send](https://stellar.expert/explorer/testnet/tx/67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9), [approve](https://sepolia.basescan.org/tx/0x8da1dbbef4861d51be93fae45b4abbb8bba65528ab2f1cd8755a79393bda0d80), [execute](https://sepolia.basescan.org/tx/0xe38f3eb609bc256540a1bdae451917d82af41dc1f34eaaa979586142226d99db) |
-| LayerZero | Real messages sent from Stellar through EndpointV2 and delivered to the Arbitrum Sepolia receiver (scan status SUCCEEDED) | [send](https://stellar.expert/explorer/testnet/tx/e4d096452b208a22d54bb499fa67901cee0bca814190ac110288016be47a101a), [delivery](https://sepolia.arbiscan.io/tx/0x0a85f84ecc251ff7d1a7639bc2870d0086177121f249ebb21ca5831a927ddcce) |
+| Credit | Production route minted directly into the production vault above; share credit proven in the labeled matrix vault (test deployment, same contract) and on earlier production routes in `deployments.json` | [tx](https://sepolia.basescan.org/tx/0x6f6f0f732a2af37dba33f456f4c0f661d152861f6cd11c800ebacd83b1f894fe) |
+| Yield | Vault USDC supplied to Aave v3 (1.247% supply APR at supply). Read back 2026-12-19 06:28 UTC, block 73699129: totalAssets 7,820,099 vs totalShares 7,819,997 USDC base units, aToken balance 8,760,099 vs Aave principal 8,760,024. Interest has accrued; the amounts are small because the testnet position is small | [tx](https://sepolia.basescan.org/tx/0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428) |
 | Attack lab | 13 bad routes blocked, each by a named gate | [table below](#attack-lab) |
 | Tests | 115 passing: 24 contract, 19 CLI, 43 circuit, 29 EVM, run locally by `make test`; CI runs the same suites on every push | `make test` |
+
+### Audit-trail extras
+
+Not part of the settlement claim. The same route ID is also dispatched over two messaging rails so an auditor can follow it cross-chain; no tokens move over either rail, CCTP settles the money.
+
+| Extra | Result | Evidence |
+|---|---|---|
+| Axelar | Real GMP messages sent from Stellar, approved AND executed on the Base Sepolia receiver (`executedCount=2`, route ID recorded) | [send](https://stellar.expert/explorer/testnet/tx/67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9), [approve](https://sepolia.basescan.org/tx/0x8da1dbbef4861d51be93fae45b4abbb8bba65528ab2f1cd8755a79393bda0d80), [execute](https://sepolia.basescan.org/tx/0xe38f3eb609bc256540a1bdae451917d82af41dc1f34eaaa979586142226d99db) |
+| LayerZero | Real messages sent from Stellar through EndpointV2 and delivered to the Arbitrum Sepolia receiver (scan status SUCCEEDED) | [send](https://stellar.expert/explorer/testnet/tx/e4d096452b208a22d54bb499fa67901cee0bca814190ac110288016be47a101a), [delivery](https://sepolia.arbiscan.io/tx/0x0a85f84ecc251ff7d1a7639bc2870d0086177121f249ebb21ca5831a927ddcce) |
 
 Earlier routes through the pre-peg-gate router (attest, 2 USDC burn [tx](https://stellar.expert/explorer/testnet/tx/1fc6d42cba6a0e5a65904f5aa4a0de5b644ab71df898f07973ca12ff1dc969fe), 1.94 USDC mint into the vault, Aave supply) and the first CCTP route (5 USDC burned, [tx](https://stellar.expert/explorer/testnet/tx/745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de), 10.7M CPU) and its mint ([tx](https://sepolia.basescan.org/tx/0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0)) are recorded in [`deployments.json`](deployments.json) too.
 
@@ -86,7 +95,7 @@ Oracle-only pricing never proves reserves. Signature-only authorization trusts w
 
 ## Attack lab
 
-`make attack` runs thirteen bad routes against the live testnet contracts. BTC/USD valuation disagreement blocks the route by design because the report valuation is untrusted until the quorum agrees; USDC redemption at par is Circle CCTP, and the peg gate guards the depeg.
+`make attack` runs thirteen bad routes against the live testnet contracts. The production peg gate passing on live Reflector and RedStone readings is proven inside the production route transaction above; the depeg row below uses a clearly labeled test reader, because live USDC did not depeg. BTC/USD valuation disagreement blocks the route by design because the report valuation is untrusted until the quorum agrees; USDC redemption at par is Circle CCTP, and the peg gate guards the depeg.
 
 | Bad route | Blocked by | Result |
 |---|---|---|
@@ -162,9 +171,9 @@ Every pass and blocked scenario below was executed on testnet and recorded with 
 ## Scope: what is real and what is not claimed
 
 **Real, proven by the transactions above:**
-the ZK reserves proof, the 2-of-3 attestor threshold, the 2-of-3 valuation quorum, the USDC/USD peg gate, ML-DSA-65 authorization, policy limits and circuit breaker, the CCTP burn and direct mint into the vault, share accounting, commitment positions with nullifier withdrawal, Aave v3 supply and interest, Axelar GMP approval and execution on the destination receiver, and LayerZero delivery to the Arbitrum Sepolia receiver.
+the ZK reserves proof, the 2-of-3 attestor threshold, the 2-of-3 valuation quorum, the USDC/USD peg gate, ML-DSA-65 authorization, policy limits and circuit breaker, the CCTP burn and direct mint into the vault, share accounting, commitment positions with nullifier withdrawal, Aave v3 supply with interest accruing (read-back above). Axelar and LayerZero messaging are audit-trail extras, proven in their section above, not settlement.
 
-Notes that are facts, not caveats on the above: Aave yield comes from its legacy Base Sepolia market because that is the market listing Circle USDC; its current market lists a faucet token and cannot take CCTP-minted USDC. LayerZero delivery lands on Arbitrum Sepolia because Base Sepolia has no receive library for Stellar testnet EID 40600 (verified by the `LZ_UnsupportedEid` revert); Arbitrum Sepolia, Ethereum Sepolia and BSC testnet do. Pyth, DIA and Band readers exist behind the quorum interface but are not in the live quorum: Pyth needs a paid subscription, and the DIA and Band testnet instances no longer exist ([details](STATUS.md)). An unavailable oracle counts as no reading, never as agreement. The first CCTP mint landed in a placeholder address before the vault existed and was moved in afterwards; later routes minted directly into the vault.
+Notes that are facts, not caveats on the above: Aave yield comes from its legacy Base Sepolia market because that is the market listing Circle USDC; its current market lists a faucet token and cannot take CCTP-minted USDC. LayerZero delivery lands on Arbitrum Sepolia because Base Sepolia has no receive library for Stellar testnet EID 40600 (verified by the `LZ_UnsupportedEid` revert); Arbitrum Sepolia, Ethereum Sepolia and BSC testnet do. Pyth, DIA and Band are interface-only readers, not deployed and not in the live quorum: Pyth needs a paid subscription, and the DIA and Band testnet instances no longer exist ([details](STATUS.md)). The live quorum is exactly Reflector, RedStone and Chainlink for valuation, plus Reflector and RedStone for the peg gate. An unavailable oracle counts as no reading, never as agreement. The first CCTP mint landed in a placeholder address before the vault existed and was moved in afterwards; later routes minted directly into the vault.
 
 **Not claimed:**
 - Quantum-private. ML-DSA-65 gives post-quantum authentication, but Groth16 on BN254 is not post-quantum, so balance privacy would not survive a large quantum computer.
@@ -206,4 +215,4 @@ The evidence table above points at the recorded deployment, which stays in git h
 - `STATUS.md` Full status record with IDs and hashes.
 - `deployments.json` Machine-readable record of every contract, transaction and result.
 
-This repo was created during the Stellar Hacks: Full Orbit window (submissions close 29 Dec 2026). Test keys only; no private keys are committed.
+MIT licensed, see [LICENSE](LICENSE). This repo was created during the Stellar Hacks: Full Orbit window (submissions close 29 Dec 2026). Test keys only; no private keys are committed.
