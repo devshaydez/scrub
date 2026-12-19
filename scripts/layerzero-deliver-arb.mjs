@@ -132,6 +132,8 @@ try {
   console.log("getConfig receive ULN failed:", e.shortMessage ?? e.message);
 }
 
+const baselineCount = await receiver.receivedCount();
+console.log(`receiver receivedCount baseline=${baselineCount}, dispatching routeId=${deployments.routeId}`);
 if (arb.sendTx && !process.argv.includes("--force-send")) {
   console.log("send already recorded", arb.sendTx);
 } else {
@@ -143,8 +145,12 @@ if (arb.sendTx && !process.argv.includes("--force-send")) {
   const { hash, value } = await invoke(deployer, lz.adapter, "send_message",
     [scAddress(deployerAddr), scU32(DST_EID), scBytes(message), scBytes(options), scI128(nativeFee * 2n)],
     "adapter send_message -> Arbitrum Sepolia");
+  if (arb.sendTx) {
+    arb.previousDispatches = [...(arb.previousDispatches ?? []),
+      { sendTx: arb.sendTx, guid: arb.guid ?? null, nonce: arb.nonce ?? null, deliveryTx: arb.deliveryTx ?? null, receivedCount: arb.receivedCount ?? null }];
+  }
   Object.assign(arb, {
-    dstEid: DST_EID, sendTx: hash,
+    dstEid: DST_EID, sendTx: hash, routeId: deployments.routeId,
     guid: "0x" + Buffer.from(value.guid).toString("hex"),
     nonce: Number(value.nonce),
     nativeFeeStroops: Number(value.fee.native_fee),
@@ -158,7 +164,7 @@ const waitSeconds = Number(process.env.LZ_WAIT_SECS || 900);
 for (let waited = 0; waited <= waitSeconds; waited += 20) {
   const count = await receiver.receivedCount();
   console.log(`+${waited}s receivedCount=${count}`);
-  if (count > 0n) {
+  if (count > baselineCount) {
     const guid = await receiver.lastGuid();
     const msgHash = await receiver.lastMessageHash();
     console.log("DELIVERED guid", guid, "messageHash", msgHash);

@@ -107,6 +107,8 @@ if (process.argv.includes("--status")) {
   process.exit(0);
 }
 
+const baseline = (await readReceiver()).executedCount ?? 0;
+console.log(`receiver executedCount baseline=${baseline}, dispatching routeId=${routeId}`);
 const deployer = await getDeployer();
 const estimate = await estimateGasStroops();
 const gasPaid = estimate * 5n;
@@ -123,7 +125,16 @@ console.log("axelar send tx", sent.hash, "cpu", sent.cpu);
 const rpcTx = await server.getTransaction(sent.hash);
 console.log("stellar RPC", rpcTx.status, "ledger", rpcTx.ledger);
 write((d) => {
-  d.axelar = { ...d.axelar, executeSendTx: sent.hash, executeDestination: receiver, executeGasPaidStroops: gasPaid.toString() };
+  const prev = d.axelar.executeSendTx
+    ? [{ sendTx: d.axelar.executeSendTx, approveTx: d.axelar.approveTx ?? null, executeTx: d.axelar.executeTx ?? null, routeId: d.axelar.executeRouteId ?? null, executedCount: d.axelar.executedCount ?? null }]
+    : [];
+  d.axelar = {
+    ...d.axelar,
+    previousDispatches: [...(d.axelar.previousDispatches ?? []), ...prev],
+    executeSendTx: sent.hash, executeDestination: receiver,
+    executeGasPaidStroops: gasPaid.toString(), executePayloadRouteId: routeId,
+    approveTx: null, executeTx: null,
+  };
 });
 
 const pollSecs = Number(process.env.AXELAR_POLL_SECS || 600);
@@ -131,7 +142,7 @@ for (let waited = 0; waited <= pollSecs; waited += 20) {
   const row = await axelarscan(sent.hash);
   const state = await readReceiver();
   console.log(`+${waited}s axelarscan status=${row?.status} simplified=${row?.simplified_status} executedCount=${state.executedCount}`);
-  if (state.executedCount > 0) {
+  if (state.executedCount > baseline) {
     console.log("EXECUTED on Base Sepolia", JSON.stringify(state));
     console.log("axelarscan row", JSON.stringify(row)?.slice(0, 2000));
     write((d) => {
@@ -143,6 +154,8 @@ for (let waited = 0; waited <= pollSecs; waited += 20) {
         executeRouteId: state.lastRouteId,
         axelarscanExecuteStatus: row?.status ?? null,
         axelarscanExecuteTx: row?.executed?.transactionHash ?? row?.executed?.tx_hash ?? null,
+        approveTx: row?.approved?.transactionHash ?? row?.approved?.tx_hash ?? null,
+        executeTx: row?.executed?.transactionHash ?? row?.executed?.tx_hash ?? null,
       };
       d.gates = { ...d.gates, axelarRail: "real GMP message approved and executed on Base Sepolia receiver, no tokens moved" };
     });
