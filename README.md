@@ -4,6 +4,8 @@
 
 Scrub is a CCTP-settled, proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit. On-chain gates must pass before USDC burns through Circle CCTP on Stellar and mints into a vault on Base Sepolia, where it is supplied to Aave v3 and interest accrues (read-back below).
 
+Live dashboard: https://devshaydez.github.io/scrub/dashboard/ (four gates, headline route with explorer links, attack lab; reads `deployments.json`).
+
 ## 30-second judge path
 
 Copy-paste evidence, no keys and no env overrides needed:
