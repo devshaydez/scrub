@@ -47,4 +47,4 @@ Circle CCTP settles the USDC: burn on Stellar (domain 27), mint on Base Sepolia 
 
 ## Toolchain (pinned)
 
-Rust 1.100.1 (`rust-toolchain.toml`, wasm32v1-none, clippy, rustfmt), stellar-cli 30.1.0, Node 24 (`.nvmrc`), circom 2.2.3 (only for rebuilding circuits). CI runs `make test` on every push, plus format, clippy, wasm build, and a fresh-clone verify.
+Rust 1.100.1 (`rust-toolchain.toml`, wasm32v1-none, clippy, rustfmt), stellar-cli 30.1.0, Node 24 (`.nvmrc`), circom 2.2.3 (only for rebuilding circuits). CI runs format, clippy, contract/CLI/circuit/EVM tests, wasm build, and a fresh-clone verify on every push (`make test` runs the full suite locally).

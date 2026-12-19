@@ -42,7 +42,7 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Axelar | Real GMP messages sent from Stellar, approved AND executed on the Base Sepolia receiver (`executedCount=2`, route ID recorded) | [send](https://stellar.expert/explorer/testnet/tx/67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9), [approve](https://sepolia.basescan.org/tx/0x8da1dbbef4861d51be93fae45b4abbb8bba65528ab2f1cd8755a79393bda0d80), [execute](https://sepolia.basescan.org/tx/0xe38f3eb609bc256540a1bdae451917d82af41dc1f34eaaa979586142226d99db) |
 | LayerZero | Real messages sent from Stellar through EndpointV2 and delivered to the Arbitrum Sepolia receiver (scan status SUCCEEDED) | [send](https://stellar.expert/explorer/testnet/tx/e4d096452b208a22d54bb499fa67901cee0bca814190ac110288016be47a101a), [delivery](https://sepolia.arbiscan.io/tx/0x0a85f84ecc251ff7d1a7639bc2870d0086177121f249ebb21ca5831a927ddcce) |
 | Attack lab | 13 bad routes blocked, each by a named gate | [table below](#attack-lab) |
-| Tests | 115 passing: 24 contract, 19 CLI, 43 circuit, 29 EVM, run by CI `make test` on every push | `make test` |
+| Tests | 115 passing: 24 contract, 19 CLI, 43 circuit, 29 EVM, run locally by `make test`; CI runs the same suites on every push | `make test` |
 
 Earlier routes through the pre-peg-gate router (attest, 2 USDC burn [tx](https://stellar.expert/explorer/testnet/tx/1fc6d42cba6a0e5a65904f5aa4a0de5b644ab71df898f07973ca12ff1dc969fe), 1.94 USDC mint into the vault, Aave supply) and the first CCTP route (5 USDC burned, [tx](https://stellar.expert/explorer/testnet/tx/745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de), 10.7M CPU) and its mint ([tx](https://sepolia.basescan.org/tx/0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0)) are recorded in [`deployments.json`](deployments.json) too.
 
@@ -176,7 +176,7 @@ Everything runs on free resources: friendbot XLM, testnet USDC bought on SDEX, f
 
 ## Run your own deployment
 
-Prerequisites, pinned: Rust 1.100.1 (`rust-toolchain.toml`, wasm32v1-none), stellar-cli 30.1.0, Node 24 (`.nvmrc`), circom 2.2.3 (only to rebuild circuits). Proving keys, witness wasm files and the design PDF are committed as real binaries; clone and run, no decode step. CI runs `make test` on every push.
+Prerequisites, pinned: Rust 1.100.1 (`rust-toolchain.toml`, wasm32v1-none), stellar-cli 30.1.0, Node 24 (`.nvmrc`), circom 2.2.3 (only to rebuild circuits). Proving keys, witness wasm files and the design PDF are committed as real binaries; clone and run, no decode step. CI runs the same suites on every push.
 
 ```sh
 cd cli && npm ci && cd ../circuits && npm ci && cd ../evm && npm ci && cd ../scripts && npm ci && cd ..
