@@ -3,8 +3,8 @@
 //! Scrub router. No stablecoin leaves the treasury unless reserves are
 //! proven and oracles agree.
 //!
-//! Transaction 1 (submit_attestation): attestor active in registry +
-//! ML-DSA-65 report signature + Groth16 reserves proof bound to the signed
+//! Transaction 1 (submit_attestation): M-of-N distinct active attestors
+//! sign the report with ML-DSA-65 + Groth16 reserves proof bound to the signed
 //! report by its Poseidon commitment.
 //! Transaction 2 (route): attestation fresh + treasurer ML-DSA-65 route
 //! signature + nonce/expiry + policy limits + 2-of-3 oracle quorum on the
@@ -15,8 +15,8 @@
 //! Bad ML-DSA signatures trap in the host verifier (CAP-87); there is no
 //! error code for them. Distinct errors cover contract-controlled checks.
 use scrub_common::{
-    report_message, route_message, verify_groth16, verify_ml_dsa_65, CctpClient, Groth16Proof,
-    MockRailsClient, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError,
+    report_message, route_message, verify_groth16, verify_ml_dsa_65, AttestorSig, CctpClient,
+    Groth16Proof, MockRailsClient, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError,
     VerificationKey,
 };
 use soroban_sdk::{
@@ -40,6 +40,9 @@ pub struct RouterConfig {
     /// fee so nobody needs gas on the destination chain. Quote via
     /// GET iris-api-sandbox.circle.com/v2/burn/USDC/fees/27/<domain>?forward=true
     pub cctp_max_fee: i128,
+    /// M-of-N attestor threshold: distinct active attestors that must sign
+    /// the same report before an attestation is stored (2-of-3 deployed).
+    pub attestor_threshold: u32,
 }
 
 #[derive(Clone)]
@@ -161,10 +164,8 @@ impl Router {
 
     pub fn submit_attestation(
         env: Env,
-        attestor_id: u32,
-        attestor_pk: BytesN<1952>,
+        signers: Vec<AttestorSig>,
         report: Report,
-        report_sig: BytesN<3309>,
         proof: Groth16Proof,
         public_signals: Vec<BytesN<32>>,
     ) -> Result<BytesN<32>, ScrubError> {
@@ -172,18 +173,30 @@ impl Router {
             return Err(ScrubError::Paused);
         }
         let cfg = Self::config(&env);
-        // Gate: attestor must be active with exactly this key.
-        let registry = RegistryClient::new(&env, &cfg.registry);
-        if !registry.is_active(&attestor_id, &attestor_pk) {
-            env.events()
-                .publish((symbol_short!("gate"), symbol_short!("attestor")), false);
-            return Err(ScrubError::AttestorInactive);
+        // Gate: M-of-N distinct active attestors sign the same report.
+        if signers.len() < cfg.attestor_threshold {
+            return Err(ScrubError::ThresholdNotMet);
         }
-        // Gate: ML-DSA-65 report signature. Traps on bad signature (CAP-87).
-        let msg = report_message(&env, &report, attestor_id);
-        verify_ml_dsa_65(&env, &attestor_pk, &msg, &report_sig);
+        let registry = RegistryClient::new(&env, &cfg.registry);
+        for i in 0..signers.len() {
+            let signer = signers.get(i).unwrap();
+            for j in 0..i {
+                if signers.get(j).unwrap().attestor_id == signer.attestor_id {
+                    return Err(ScrubError::DuplicateSigner);
+                }
+            }
+            if !registry.is_active(&signer.attestor_id, &signer.public_key) {
+                env.events()
+                    .publish((symbol_short!("gate"), symbol_short!("attestor")), false);
+                return Err(ScrubError::AttestorInactive);
+            }
+            // ML-DSA-65 report signature. Traps on bad signature (CAP-87).
+            let msg = report_message(&env, &report, signer.attestor_id);
+            verify_ml_dsa_65(&env, &signer.public_key, &msg, &signer.signature);
+        }
         env.events()
             .publish((symbol_short!("gate"), symbol_short!("rep_sig")), true);
+        let attestor_id = signers.get(0).unwrap().attestor_id;
 
         // Public signals: [commitment, epoch, min_ratio_bps]
         if public_signals.len() != 3 {

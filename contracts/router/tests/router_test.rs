@@ -1,5 +1,5 @@
 use scrub_attestor_registry::{AttestorRegistry, AttestorRegistryClient};
-use scrub_common::{Groth16Proof, Report, ScrubError, VerificationKey};
+use scrub_common::{AttestorSig, Groth16Proof, Report, ScrubError, VerificationKey};
 use scrub_router::{Router, RouterClient, RouterConfig};
 use soroban_sdk::{testutils::Address as _, vec, Address, BytesN, Env, Vec};
 
@@ -43,6 +43,10 @@ struct Harness<'a> {
 }
 
 fn setup(env: &Env) -> Harness<'_> {
+    setup_threshold(env, 1)
+}
+
+fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
     env.mock_all_auths();
     let admin = Address::generate(env);
     let registry_id = env.register(AttestorRegistry, (&admin,));
@@ -58,6 +62,7 @@ fn setup(env: &Env) -> Harness<'_> {
         max_route_amount: 1_000_000_000,
         attestation_ttl_secs: 3600,
         cctp_max_fee: 600_000,
+        attestor_threshold,
     };
     let router_id = env.register(Router, (&cfg,));
     Harness {
@@ -79,6 +84,17 @@ fn sig(env: &Env) -> BytesN<3309> {
     let mut arr = [0u8; 3309];
     b.copy_into_slice(&mut arr);
     BytesN::from_array(env, &arr)
+}
+fn signers(env: &Env, count: u32) -> Vec<AttestorSig> {
+    let mut v = vec![env];
+    for _ in 0..count {
+        v.push_back(AttestorSig {
+            attestor_id: 1,
+            public_key: pk(env, "attestor_pk"),
+            signature: sig(env),
+        });
+    }
+    v
 }
 fn dummy_proof(env: &Env) -> Groth16Proof {
     Groth16Proof {
@@ -106,10 +122,8 @@ fn inactive_attestor_rejected() {
     let env = Env::default();
     let h = setup(&env);
     let res = h.router.try_submit_attestation(
-        &1,
-        &pk(&env, "attestor_pk"),
+        &signers(&env, 1),
         &report(&env),
-        &sig(&env),
         &dummy_proof(&env),
         &signals(&env, [0xab; 32]),
     );
@@ -123,10 +137,8 @@ fn commitment_mismatch_rejected_after_valid_signature() {
     h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
     // Valid ML-DSA report signature, but proof public signal commitment differs.
     let res = h.router.try_submit_attestation(
-        &1,
-        &pk(&env, "attestor_pk"),
+        &signers(&env, 1),
         &report(&env),
-        &sig(&env),
         &dummy_proof(&env),
         &signals(&env, [0xcd; 32]),
     );
@@ -139,10 +151,8 @@ fn bad_proof_rejected_after_valid_signature_and_commitment() {
     let h = setup(&env);
     h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
     let res = h.router.try_submit_attestation(
-        &1,
-        &pk(&env, "attestor_pk"),
+        &signers(&env, 1),
         &report(&env),
-        &sig(&env),
         &dummy_proof(&env),
         &signals(&env, [0xab; 32]),
     );
@@ -157,14 +167,40 @@ fn paused_router_rejects_attestation() {
     h.router.pause();
     assert!(h.router.paused());
     let res = h.router.try_submit_attestation(
-        &1,
-        &pk(&env, "attestor_pk"),
+        &signers(&env, 1),
         &report(&env),
-        &sig(&env),
         &dummy_proof(&env),
         &signals(&env, [0xab; 32]),
     );
     assert_eq!(res, Err(Ok(ScrubError::Paused)));
     h.router.unpause();
     assert!(!h.router.paused());
+}
+
+#[test]
+fn threshold_not_met_with_single_signer() {
+    let env = Env::default();
+    let h = setup_threshold(&env, 2);
+    h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
+    let res = h.router.try_submit_attestation(
+        &signers(&env, 1),
+        &report(&env),
+        &dummy_proof(&env),
+        &signals(&env, [0xab; 32]),
+    );
+    assert_eq!(res, Err(Ok(ScrubError::ThresholdNotMet)));
+}
+
+#[test]
+fn duplicate_signer_rejected() {
+    let env = Env::default();
+    let h = setup_threshold(&env, 2);
+    h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
+    let res = h.router.try_submit_attestation(
+        &signers(&env, 2),
+        &report(&env),
+        &dummy_proof(&env),
+        &signals(&env, [0xab; 32]),
+    );
+    assert_eq!(res, Err(Ok(ScrubError::DuplicateSigner)));
 }

@@ -18,9 +18,10 @@ const admin = deployer.publicKey();
 console.log("deployer", admin);
 
 deployments.previousContracts = {
-  ...(deployments.previousContracts || {}),
-  quorumPrePegGate: deployments.contracts.quorum,
-  routerPrePegGate: deployments.contracts.router,
+  quorumPrePegGate: deployments.previousContracts?.quorumPrePegGate ?? deployments.contracts.quorum,
+  routerPrePegGate: deployments.previousContracts?.routerPrePegGate ?? deployments.contracts.router,
+  quorumBeforeMatrix: deployments.contracts.quorum,
+  routerBeforeMatrix: deployments.contracts.router,
 };
 
 async function deploy(wasmFile, args, label) {
@@ -64,7 +65,7 @@ const router = await deploy("scrub_router.wasm", [
     vk: vkToScVal(vk),
     max_route_amount: scI128(1_000_000_000),
     attestation_ttl_secs: scU64(3600),
-    cctp_max_fee: scI128(600_000),
+    cctp_max_fee: scI128(600_000), attestor_threshold: scU32(2),
   }),
 ], "router-peg-gate");
 deployments.contracts.router = router.contractId;

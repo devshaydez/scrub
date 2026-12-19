@@ -30,6 +30,8 @@ pub enum ScrubError {
     AlreadyInitialized = 17,
     InvalidPublicSignals = 18,
     PegBroken = 19,
+    ThresholdNotMet = 20,
+    DuplicateSigner = 21,
 }
 // Note: there is deliberately no BadSignature error. CAP-87
 // env.crypto().ml_dsa_65_verify panics/traps on an invalid signature.
@@ -91,6 +93,14 @@ pub struct OracleReading {
     pub timestamp: u64,
     pub fresh: bool,
     pub agrees: bool,
+}
+
+#[derive(Clone)]
+#[contracttype]
+pub struct AttestorSig {
+    pub attestor_id: u32,
+    pub public_key: BytesN<1952>,
+    pub signature: BytesN<3309>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

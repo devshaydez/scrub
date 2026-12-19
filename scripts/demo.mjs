@@ -7,7 +7,7 @@ import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { ethers } from "ethers";
 import {
   ROOT, getDeployer, invoke, simulate,
-  scAddress, scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal,
+  scAddress, scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal, signersScVal,
 } from "./lib.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
 
@@ -56,6 +56,12 @@ async function setup() {
   let r = await invoke(deployer, C.attestorRegistry, "add_attestor",
     [scU32(1), scBytes(Buffer.from(attestor.publicKey, "hex"))], "registry add_attestor(1)");
   deployments.txs.add_attestor = r.hash;
+  for (const id of [2, 3]) {
+    const key = cliKey(`attestor${id}`);
+    r = await invoke(deployer, C.attestorRegistry, "add_attestor",
+      [scU32(id), scBytes(Buffer.from(key.publicKey, "hex"))], `registry add_attestor(${id})`);
+    deployments.txs[`add_attestor_${id}`] = r.hash;
+  }
   r = await invoke(deployer, C.router, "allow_destination", [scU32(6), scBool(true)], "router allow_destination(6 Base Sepolia)");
   deployments.txs.allow_destination = r.hash;
   r = await invoke(deployer, C.router, "allow_vault", [scBytes(vault32), scBool(true)], `router allow_vault(${vaultEvm})`);
@@ -110,11 +116,14 @@ async function attest() {
   console.log("commitment", commitmentBuf.toString("hex"));
   const { proof, publicSignals } = await generateReservesProof(REPORT);
   console.log("proof generated, publicSignals", publicSignals);
-  const attestor = cliKey("attestor");
   const valuation = await fetchValuation();
-  const msg = reportMessage(7, valuation, commitmentBuf, 1);
-  const sig = ml_dsa65.sign(msg, Buffer.from(attestor.secretKey, "hex"));
-  console.log("report signed ML-DSA-65, local verify", ml_dsa65.verify(sig, msg, Buffer.from(attestor.publicKey, "hex")));
+  const signers = [1, 2].map((id) => {
+    const key = cliKey(id === 1 ? "attestor" : `attestor${id}`);
+    const msg = reportMessage(7, valuation, commitmentBuf, id);
+    const signature = ml_dsa65.sign(msg, Buffer.from(key.secretKey, "hex"));
+    console.log(`attestor ${id} signed ML-DSA-65, local verify`, ml_dsa65.verify(signature, msg, Buffer.from(key.publicKey, "hex")));
+    return { id, publicKeyHex: key.publicKey, signature };
+  });
   const report = scStruct({
     epoch: scU64(7),
     valuation_price: scI128(valuation),
@@ -123,15 +132,13 @@ async function attest() {
   });
   const signals = scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex"))));
   const sim = await simulate(C.router, "submit_attestation", [
-    scU32(1), scBytes(Buffer.from(attestor.publicKey, "hex")), report,
-    scBytes(Buffer.from(sig)), proofToScVal(proof), signals,
+    signersScVal(signers), report, proofToScVal(proof), signals,
   ], deployer.publicKey());
   console.log("submit_attestation simulate:", JSON.stringify(sim, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
   if (sim.error) throw new Error("attest simulation failed: " + sim.error);
   const r = await invoke(deployer, C.router, "submit_attestation", [
-    scU32(1), scBytes(Buffer.from(attestor.publicKey, "hex")), report,
-    scBytes(Buffer.from(sig)), proofToScVal(proof), signals,
-  ], "[1/5] submit_attestation (ZK proof + ML-DSA report)");
+    signersScVal(signers), report, proofToScVal(proof), signals,
+  ], "[1/5] submit_attestation (2-of-3 attestors + ZK proof)");
   const attestationId = Buffer.from(r.value).toString("hex");
   console.log("attestation_id", attestationId, "cpu", r.cpu);
   deployments.txs.attest = r.hash;

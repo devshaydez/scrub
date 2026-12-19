@@ -111,7 +111,7 @@ const routerId = deployments.contracts.router || (await deploy("router", "scrub_
     vk: vkToScVal(vk),
     max_route_amount: scI128(1_000_000_000), // 100 USDC at 7 decimals
     attestation_ttl_secs: scU64(3600),
-    cctp_max_fee: scI128(600_000), // 0.06 USDC, covers forwarding quote ~0.0525
+    cctp_max_fee: scI128(600_000), attestor_threshold: scU32(2),
   }),
 ]));
 

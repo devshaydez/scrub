@@ -1535,6 +1535,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "scrub-test-peg-reader"
+version = "0.1.0"
+dependencies = [
+ "scrub-common",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "sec1"
 version = "0.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

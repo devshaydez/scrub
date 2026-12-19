@@ -28,7 +28,7 @@ Plain Node ESM, no TypeScript, no build step. Node 20+ (developed on Node 24).
 - **Real**: proven by a contract id or transaction hash in
   `../deployments.json` that you can open in an explorer or re-check with
   `scrub verify`.
-- **Axelar and LayerZero**: real testnet sends recorded in deployments.json. Axelar GMP message approved for Base Sepolia; LayerZero message sent from Stellar testnet, delivery on Base Sepolia blocked by LayerZero pathway config (LZ_UnsupportedEid).
+- **Axelar and LayerZero**: real testnet sends recorded in deployments.json. Axelar GMP message executed on the Base Sepolia receiver; LayerZero message delivered to the Arbitrum Sepolia receiver (Base Sepolia has no receive library for Stellar EID 40600).
 - **Yield**: ScrubVaultV2 supplies USDC to Aave v3 on Base Sepolia (real testnet yield, hashes in deployments.json). Simulated yield exists only in the v1 vault.
 - **UNVERIFIED**: not deployed or not recorded yet. Commands that cannot
   submit or check on-chain say so plainly and exit non-zero. No hash, price,

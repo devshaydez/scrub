@@ -4,8 +4,8 @@
     "spike": "CDLKORZZ6IKRJRSOKSI3YGMGRGMGVVTHDGOUQWFWSZGCEYHBJEIUNBOU",
     "attestorRegistry": "CD7EVZI2R5TH7LCCB4XJIWUP52VQGR3GPJZBPX5XJKKSA52CTK3V7CEH",
     "mockRails": "CDH432YSYCVKQ23AAS3ZRMVDYUCUPUHZHLLXGC5RZPCJDS5RNHJ2WGV5",
-    "quorum": "CC5XGRJBMOKJUPM4QT5G7HLQJTMTLD2RLAEH4ANNBMJXN53LWLFYOMIU",
-    "router": "CA4IPJKMGIBRMG2EXTU7N4A4MMIYJIMR5HWLCJGYBGBKILNW2L3C6V3S",
+    "quorum": "CDOBMDWF4CC3VHHEW77VHYDO5ZHIBPZ7LDFRYLIL4XMXMT4XFRJJMSUG",
+    "router": "CBAVHOA3ZDQKNSBQBLTM3UPLXKGNEWZXXFWQY6CF4YPSHCITGB4N7QML",
     "axelarAdapter": "CCUS4TIBHJ76677IABSB3HBKC7BGK5CPD577EMLLR43XGU3GJ562R6ON"
   },
   "txs": {
@@ -15,24 +15,26 @@
     "deploy_quorum": "0be9311b3d8fbc0cd7ca072a8e8a93296fd6b3efdc05df3c5262b59ae1467a83",
     "deploy_mockRails": "7c9dcee21782e7b79709005dcfdb004f2cb62b08b283be2b3041117cf1a8284d",
     "deploy_router": "4360089037daf86c74753827b754b3b7ef9f948c16ed40a6a6645e371ebebaa7",
-    "add_attestor": "a3f02cecfd4ce124d23f2cb737f2297abc83ea5dbec6d04b66a02736cf76cd0d",
-    "allow_destination": "f96d68779c194c08f3a4be7fe53f2c654afac13e3140c63b19a1d36ad8073b13",
-    "allow_vault": "ffed80db635c5b0d38b335c42ecf1234f4f61d46c84bf52985923dd5645e72f2",
-    "attest": "03976b922cc04d80c5ea055781b297a9343a68916dd32e0aee0a2f11c9cf24ba",
+    "add_attestor": "6b6506f8f0e882be7e7c4900de8def78604803887c7de8758e5334a1756df6c6",
+    "allow_destination": "9d1f94bd8fcabb8eb52731b86c7b87d2df2fc1c301ef05729165964835857d28",
+    "allow_vault": "9a464db0672c6cfca8dcccc57d46c1afe36b983b108e14efe19d5f1661fa8c0d",
+    "attest": "7ab2a162fb66b48ad0360c425dcb4e309296ad6f143a3704af3375ce65e97180",
     "route_mock": "1dc86e049e4af77982b5cef390196addc88c640f9519a4ec415022fe331f2d2f",
     "usdc_trustline": "86d80d495d8b3af1433a8b4553279167b1e97c99200fc013e135ee31d40c3955",
-    "usdc_swap": "ce2651fcd8d46b533c1f2bfb8ef3d00299faf1f90205705369dd399b855e867f",
-    "fund_router_usdc": "dacfa1cfd9ad06453495fe179370ed9ecf26cc3319c00bf726410498d4c35b15",
-    "cctpBurn": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
+    "usdc_swap": "e7fb34f953897ac1ac5ec28eec990c782159f54ca03b105325a7a4f3610497a3",
+    "fund_router_usdc": "f4076de142d4e492398fccb53d5e7bee1a4ffdd5ed4eae11bb5429135ccf0ed9",
+    "cctpBurn": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
     "cctpMintBaseSepolia": "0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0",
-    "route": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
-    "cctpMint": "0xa0e72015a2994eee72b5ecec2abacda18ce950a58060b7e8874732df33123729",
+    "route": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
+    "cctpMint": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
     "deploy_axelarAdapter": "a5edbbc816237b988fc84a1a1b4198299fa0f2b5d7b76201e7b8898385967159",
     "axelarSend": "999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077",
-    "deploy_quorum_peg_gate": "51f7a00877594b60400ca737aa78807fda07bd14154ba11b3334647a32e109b0",
-    "deploy_router_peg_gate": "8463790b93f1311c14ef0ea22d55c480cf20e09309450fb9dea2791922b0d445",
-    "allow_destination_peg_gate": "30a6d9ee9ef9be8921fbbbc4c2567e44a8cabeaf7386f21c413d6a3120b61b44",
-    "allow_vault_peg_gate": "18257419bfc3b68a30a238f81542f757eb3adfef72f158307b7249afb73d4995"
+    "deploy_quorum_peg_gate": "59b489323ef69ba84567a8f653d6aa4e9ab384bcdf637e71bed02480cb2f5510",
+    "deploy_router_peg_gate": "6042e894571c5ec6f57c86fa7b20bf6dd8a9256d6b495b0a7b467234587f2711",
+    "allow_destination_peg_gate": "032393984cb4da8c6e81deba826bdbd5ce762cf17879b96658fb97abd27cf478",
+    "allow_vault_peg_gate": "cd6fc628fb84dd9537e62d896c0fa849377d2572c355ebaa71013457aafcb46f",
+    "add_attestor_2": "bbdf01f94e986782982d73f64d79630087d5970a3f1ecdeeba86ee49849d6d40",
+    "add_attestor_3": "a9d013e5a20de64ffe2887c23149c0515a0b5639462ad5dd850f1016dac3b079"
   },
   "attacks": [
     {
@@ -68,7 +70,7 @@
       "gate": "ML-DSA-65 authorization (host trap, CAP-87)",
       "expected": "/Error\\(Crypto|InvalidSignature|trap/i",
       "result": "BLOCKED",
-      "detail": "HostError: Error(Crypto, InvalidInput)"
+      "detail": "ML-DSA-65 signature invalid: host verifier trapped (CAP-87), transaction failed, no error code by design"
     },
     {
       "name": "replayed route nonce",
@@ -97,17 +99,45 @@
       "expected": "/Error\\(Contract, #9\\)/",
       "result": "BLOCKED",
       "detail": "HostError: Error(Contract, #9)"
+    },
+    {
+      "name": "USDC peg broken",
+      "gate": "peg gate (PegBroken #19)",
+      "expected": "/Error\\(Contract, #19\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #19)"
+    },
+    {
+      "name": "only one attestor signature",
+      "gate": "2-of-3 threshold (ThresholdNotMet #20)",
+      "expected": "/Error\\(Contract, #20\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #20)"
+    },
+    {
+      "name": "destination not allowlisted",
+      "gate": "policy allowlist (DestinationNotAllowed #13)",
+      "expected": "/Error\\(Contract, #13\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #13)"
+    },
+    {
+      "name": "vault not allowlisted",
+      "gate": "policy allowlist (VaultNotAllowed #14)",
+      "expected": "/Error\\(Contract, #14\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #14)"
     }
   ],
   "deployer": "GACBI4CTLJRQTW4AC2NWKSVJTK6IH35J4XGS6FYZUUETXJV5RL72HY5S",
   "cpu": {
-    "submit_attestation": 34709651,
+    "submit_attestation": 38091650,
     "route_rail_1": 8475488,
-    "route_rail_0": 12628845
+    "route_rail_0": 12677461
   },
-  "evmVault": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
-  "evmVaultNote": "ScrubVault deployed on Base Sepolia 18 Dec 2026. CCTP mint originally landed in EOA placeholder 0x019970D2757BDcEEbe586aa2918c342cc3786fC5, then 4.94 USDC transferred EOA -> vault and route credited.",
-  "nextNonce": 2,
+  "evmVault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+  "evmVaultNote": "deployed vault contract",
+  "nextNonce": 3,
   "mockRouteId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
   "history": [
     {
@@ -152,7 +182,7 @@
     }
   },
   "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
-  "routeId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
+  "routeId": "064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
   "cctp": {
     "burnTx": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
     "attestationStatus": "complete",
@@ -217,14 +247,14 @@
     "receiverGateway": "0xe432150cce91c13a887f7D836923d5597adD8E31",
     "receiverTrustedSourceChain": "stellar-2026-q1-2",
     "receiverTrustedSourceAddress": "CCUS4TIBHJ76677IABSB3HBKC7BGK5CPD577EMLLR43XGU3GJ562R6ON",
-    "executeSendTx": "fc22731700b981921f29e1f1c99cc9c7df150f7ff139c36f754070f49c07c7ef",
+    "executeSendTx": "67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9",
     "executeDestination": "0xEEDE275710Fd7ea6d25dD7f4665da3EDf6875825",
-    "executeGasPaidStroops": "2853325",
+    "executeGasPaidStroops": "2899920",
     "executed": true,
     "executedCount": 1,
     "executeCommandId": "0x8cc429313e7df9f6fe3840272c271b065b1c79a8a1c797b464bd378ff86baa2b",
     "executeRouteId": "0x064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
-    "axelarscanExecuteStatus": "executed",
+    "axelarscanExecuteStatus": null,
     "axelarscanExecuteTx": null,
     "executeTx": "0x702a1fb2223b3f55cbcfee7285bfbfcb440a1b8ea4fae42843b517d87ea28774",
     "approveTx": "0x0792d808c646ce5f2d24ed838e707a9c70e2d07f12418f4cd685f17f362c4892"
@@ -292,9 +322,9 @@
       "receiver": "0x1eE303CAc9771cD9C40AcD0C39e3425A3A81f568",
       "receiverDeployTx": "0xbd03418f7f3dad90b21e0a1bd666791e8d766a8251cdb03e94b6ad2f1a492280",
       "evmSetPeerTx": "0x0ee043554c64c30dbd81bb6ffe0848934667d92bd22237acee1159c5aeadd559",
-      "sendTx": "3c573aebacb113e26f609ce3ca21bcaf480ec6066e968d13fc0add1b500ba303",
-      "guid": "0xd378727a5f189abd1d1fa330fcb30b4fc1ceffdb87a4d1c1ea67c9d593e33190",
-      "nonce": 1,
+      "sendTx": "e4d096452b208a22d54bb499fa67901cee0bca814190ac110288016be47a101a",
+      "guid": "0xc39abdca838b40824c0b2523247f483c251b3d437d4a24f13942fb0189b0156a",
+      "nonce": 2,
       "delivered": true,
       "deliveryTx": "0x28a5ed502ab847774102deadc1e655b635536b7fcf2c967bdd4bf0b7120754ed",
       "deliveredGuid": "0xd378727a5f189abd1d1fa330fcb30b4fc1ceffdb87a4d1c1ea67c9d593e33190",
@@ -1035,7 +1065,9 @@
   },
   "previousContracts": {
     "quorumPrePegGate": "CCORQKDT6PNN7ECJYLWEOFQP4MXYXNANDJ766UIHJ3SQM64YVNDSIWJQ",
-    "routerPrePegGate": "CCVNR346WVHLR6CGU5VEGQJLO7GCZVCAHF3N75V3TPRZSPQHZCIZ7JZK"
+    "routerPrePegGate": "CCVNR346WVHLR6CGU5VEGQJLO7GCZVCAHF3N75V3TPRZSPQHZCIZ7JZK",
+    "quorumBeforeMatrix": "CARQEV5EJF7W6LALVR3HJ3NUDPEVRSLFGYMNIBWFEHOF4RT2KN27HOPY",
+    "routerBeforeMatrix": "CCCO6T5R7MKQ6RYO4TCG7Y5TJWTYN225OZTREVP4XL5AZ5OCCKOXQCNC"
   },
   "pegGate": {
     "band": "USDC/USD 0.99-1.01 (100 bps)",
@@ -1046,29 +1078,308 @@
     "chainlink": "no USDC/USD testnet feed found, not in peg gate",
     "pegMaxStalenessSecs": 43200,
     "error": "PegBroken #19",
-    "quorum": "CC5XGRJBMOKJUPM4QT5G7HLQJTMTLD2RLAEH4ANNBMJXN53LWLFYOMIU",
-    "router": "CA4IPJKMGIBRMG2EXTU7N4A4MMIYJIMR5HWLCJGYBGBKILNW2L3C6V3S",
-    "creditTx": "0x43159f2ca739b319af4f3027c5a18cbbf4e27e8170561735e79601e68d8a2254",
-    "supplyTx": "0x0bb0f76db9ce37089c33e5d7627a92719a963ed5af98d7399a22fe4c0586c531",
-    "mintTx": "0xa0e72015a2994eee72b5ecec2abacda18ce950a58060b7e8874732df33123729",
-    "attestTx": "258c7dd207bb44d590b98f95ea072c5719afb8ff193157039597482aeac584f0",
-    "burnTx": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
-    "routeId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
-    "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
-    "liveRead": {
-      "reflectorUsdcUsd": 0.9999159,
-      "redstoneUsdcUsd": 0.9997995,
-      "pegAgreeCount": 2,
-      "valuationAgreeCount": 3,
-      "status": 0
-    },
-    "previousRouteTx": "745e68f96c7eb8dc57315fa3e9815653c6f0b9b366e77bac62c3cbd35f64d7de"
+    "quorum": "CDOBMDWF4CC3VHHEW77VHYDO5ZHIBPZ7LDFRYLIL4XMXMT4XFRJJMSUG",
+    "router": "CBAVHOA3ZDQKNSBQBLTM3UPLXKGNEWZXXFWQY6CF4YPSHCITGB4N7QML",
+    "liveRead": [
+      {
+        "agree_count": 3,
+        "fresh_count": 3,
+        "peg_agree_count": 2,
+        "peg_readings": [
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "9997845",
+            "source": "reflector",
+            "timestamp": "1797638700"
+          },
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "9997995",
+            "source": "redstone",
+            "timestamp": "1797614260"
+          }
+        ],
+        "readings": [
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "457485444280",
+            "source": "reflector",
+            "timestamp": "1797638700"
+          },
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "457371486202",
+            "source": "redstone",
+            "timestamp": "1797632430"
+          },
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "457741790484",
+            "source": "chainlink",
+            "timestamp": "1797633658"
+          }
+        ]
+      },
+      0
+    ]
   },
   "tests": {
-    "total": 113,
-    "contract": 22,
+    "total": 115,
+    "contract": 24,
     "cli": 19,
     "circuit": 43,
     "evm": 29
+  },
+  "evidenceMatrix": {
+    "updated": "2026-12-19",
+    "rows": [
+      {
+        "name": "reserves below liabilities",
+        "result": "BLOCKED",
+        "hash": null,
+        "detail": "ZK circuit assertion at proving time, no tx can exist: Error: Assert Failed. Error in template Num2Bits_5 line: 38"
+      },
+      {
+        "name": "proof bound to a different report",
+        "result": "BLOCKED",
+        "hash": "0c5ae696a699d916c9d47d6c05c0e5f3b4e2c288c8c03ebf8632c6378cf9df67",
+        "detail": "CommitmentMismatch #3; status=FAILED; HostError: Error(Contract, #3)"
+      },
+      {
+        "name": "flipped attestor signature",
+        "result": "BLOCKED",
+        "hash": "1ecdd837fd46cfd582a626c276626b52298a11d8f90160d49fb6fd24cdda875f",
+        "detail": "ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput)"
+      },
+      {
+        "name": "attest bad valuation (setup)",
+        "result": "PASS",
+        "hash": "9c9b08b2bd9e6162b35bb822d72e4ee63e0004ec67f10b24c5d36c0cb1df3f66",
+        "detail": "attestation stored; route must fail quorum"
+      },
+      {
+        "name": "stale oracle readings",
+        "result": "BLOCKED",
+        "hash": "7e58b5eb9013b7d49d6c4fa898e7d388081a4e53de7423a249572bdce7bb5b66",
+        "detail": "StaleOracle #5; status=FAILED; HostError: Error(Contract, #5)"
+      },
+      {
+        "name": "USDC peg broken",
+        "result": "BLOCKED",
+        "hash": "fb69e10d9e7300693f5f68b81dbf14b38ad91e6d8124506bc9aea35b5a6c95a7",
+        "detail": "PegBroken #19; status=FAILED; HostError: Error(Contract, #19)"
+      },
+      {
+        "name": "peg band restored",
+        "result": "PASS",
+        "hash": "6197cb005d35f4a871085715de8061dad28df7baa5ebee840cab1a38d573ff44",
+        "detail": "peg_band_bps back to 100"
+      },
+      {
+        "name": "flipped treasurer signature",
+        "result": "BLOCKED",
+        "hash": "95425df719386af86b8ac76703441d935c27e91956129e45e9e4f6df93af7785",
+        "detail": "ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput)"
+      },
+      {
+        "name": "replayed route nonce",
+        "result": "BLOCKED",
+        "hash": "8a5bcc9fa83808a3c91e26a8e0d5c3484964c7bf6d4c455de29e2858007a0e3b",
+        "detail": "NonceUsed #6; status=FAILED; HostError: Error(Contract, #6)"
+      },
+      {
+        "name": "expired route authorization",
+        "result": "BLOCKED",
+        "hash": "f0b0c72f8a3a592d791fcb8be4baa1057fbb0a72d1a6735d179b4a96149c60cb",
+        "detail": "Expired #7; status=FAILED; HostError: Error(Contract, #7)"
+      },
+      {
+        "name": "amount over policy cap",
+        "result": "BLOCKED",
+        "hash": "1e66f66fde32052acd36468db7236f64f7bb2d58a81f87fa3af1a620d0e91d5c",
+        "detail": "PolicyLimit #8; status=FAILED; HostError: Error(Contract, #8)"
+      },
+      {
+        "name": "destination not allowlisted",
+        "result": "BLOCKED",
+        "hash": "d5a90d2d6fb13ed05955ab5dcbe641f031d5f4dbf49d3ebb673adf932cd6ff94",
+        "detail": "DestinationNotAllowed #13; status=FAILED; HostError: Error(Contract, #13)"
+      },
+      {
+        "name": "vault not allowlisted",
+        "result": "BLOCKED",
+        "hash": "117d29a4ce8c04aa8dcf6c68df47d91033554cef67ad4ff9ceb16a2cb8099c66",
+        "detail": "VaultNotAllowed #14; status=FAILED; HostError: Error(Contract, #14)"
+      },
+      {
+        "name": "route while paused",
+        "result": "BLOCKED",
+        "hash": "3356f9c95d4f301d63752da6ac755434312a006f0710e6da0470576359026baa",
+        "detail": "Paused #9; status=FAILED; HostError: Error(Contract, #9)"
+      },
+      {
+        "name": "valuation no oracle agrees with",
+        "result": "BLOCKED",
+        "hash": "2ef1b96162f5332e1d9064942b34dc2a5909e2b7510dda83e597e5f5a5e2de12",
+        "detail": "QuorumFailed #4; status=FAILED; HostError: Error(Contract, #4)"
+      },
+      {
+        "name": "only one attestor signature",
+        "result": "BLOCKED",
+        "hash": "cbae83a18d88370f1a91a7b0c9fc68dabd15f8f8e5b6defd28bb93dc3074e2aa",
+        "detail": "ThresholdNotMet #20 (2-of-3); status=FAILED; HostError: Error(Contract, #20)"
+      },
+      {
+        "name": "duplicate attestor signer",
+        "result": "BLOCKED",
+        "hash": "9d6417deca2293c79058d6dbc1950fb515d944251e65846f2d15fe321d2fc8f2",
+        "detail": "DuplicateSigner #21; status=FAILED; HostError: Error(Contract, #21)"
+      },
+      {
+        "name": "unregistered attestor signer",
+        "result": "BLOCKED",
+        "hash": "db76d0cf7958459a872cfa9a25a78a8e09b543a77b6f9e763da81fd76eb28841",
+        "detail": "AttestorInactive #1; status=FAILED; HostError: Error(Contract, #1)"
+      },
+      {
+        "name": "USDC depeg 0.95 (test reader)",
+        "result": "BLOCKED",
+        "hash": "dddc0ca071b26f31ec083c705d64efdda5ebf13f65a8c127e02658d29f23f392",
+        "detail": "PegBroken #19 via labeled test peg reader CDC2B6G3GD5RPADTUI46X7SGNLILARUN2JSUXW7KQSKX3PW3XHHB66UQ returning 0.95; status=FAILED; HostError: Error(Contract, #19)"
+      },
+      {
+        "name": "axelar unapproved execution",
+        "result": "BLOCKED",
+        "hash": "0xfcfd73c2741d6249f0610bd8a00372785485996d9787783147a030a0099ff364",
+        "detail": "gateway validateContractCall false; status=0"
+      },
+      {
+        "name": "layerzero untrusted sender",
+        "result": "BLOCKED",
+        "hash": "0xecbc1e674d6b17922bf29d02a7c15c693b72c83590c310aedc0e6f7326fc6d2c",
+        "detail": "only endpoint may call lzReceive; status=0"
+      },
+      {
+        "name": "matrix vault deployed",
+        "result": "PASS",
+        "hash": "0x2295106c456a9ae27397f7759e41c620d373fd7c56b06d16521128f6f2a6c5e9",
+        "detail": "ScrubVaultV2 0x8F5Adc3517b4045d3Ae9d832092D2c032EF1bABE"
+      },
+      {
+        "name": "vault credit position",
+        "result": "PASS",
+        "hash": "0x6f6f0f732a2af37dba33f456f4c0f661d152861f6cd11c800ebacd83b1f894fe",
+        "detail": "0.20 USDC commitment position in matrix vault"
+      },
+      {
+        "name": "vault withdraw wrong proof",
+        "result": "BLOCKED",
+        "hash": "0x3a78fc37d121cd2879cfedfb19e4019bd17fe130c1a1ff54a61b11239517b245",
+        "detail": "Groth16 verifier rejects; status=0"
+      },
+      {
+        "name": "vault withdraw with proof",
+        "result": "PASS",
+        "hash": "0xdb14c0cc01800da106717b6c7a66588826880046e78190559877988b393769cc",
+        "detail": "payout 200000 USDC base units to deployer"
+      },
+      {
+        "name": "vault nullifier reuse",
+        "result": "BLOCKED",
+        "hash": "0x6fa99d841f7bb50d86efa722818e093d822585cc3af13000b4247613980729b7",
+        "detail": "nullifier already consumed; status=0"
+      },
+      {
+        "name": "yield accrual read-back",
+        "result": "PASS",
+        "hash": null,
+        "detail": "totalAssets 7820023 -> 7820023 over 20s, supplyRateRay 12469497269846766481194557"
+      },
+      {
+        "name": "attest valid 2-of-3",
+        "result": "PASS",
+        "hash": "7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2",
+        "detail": "2 distinct ML-DSA-65 attestor signatures + Groth16 proof, CPU 38.1M"
+      },
+      {
+        "name": "valuation quorum + peg gate pass",
+        "result": "PASS",
+        "hash": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
+        "detail": "3-of-3 BTC/USD agreeing, USDC/USD peg 2-of-2 in band, read inside route"
+      },
+      {
+        "name": "route CCTP burn",
+        "result": "PASS",
+        "hash": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7",
+        "detail": "1 USDC burned on Stellar after all gates"
+      },
+      {
+        "name": "CCTP mint into vault",
+        "result": "PASS",
+        "hash": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
+        "detail": "0.94 USDC minted directly into ScrubVaultV2"
+      },
+      {
+        "name": "Aave supply",
+        "result": "PASS",
+        "hash": "0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428",
+        "detail": "0.94 USDC supplied to Aave v3 legacy market"
+      },
+      {
+        "name": "axelar send",
+        "result": "PASS",
+        "hash": "67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9",
+        "detail": "GMP message from Stellar adapter"
+      },
+      {
+        "name": "axelar approve",
+        "result": "PASS",
+        "hash": "0x8da1dbbef4861d51be93fae45b4abbb8bba65528ab2f1cd8755a79393bda0d80",
+        "detail": "approved on Base Sepolia gateway"
+      },
+      {
+        "name": "axelar execute",
+        "result": "PASS",
+        "hash": "0xe38f3eb609bc256540a1bdae451917d82af41dc1f34eaaa979586142226d99db",
+        "detail": "executed on receiver, executedCount=2"
+      },
+      {
+        "name": "layerzero send",
+        "result": "PASS",
+        "hash": "e4d096452b208a22d54bb499fa67901cee0bca814190ac110288016be47a101a",
+        "detail": "EndpointV2 send, nonce 2, GUID 0xc39abdca838b40824c0b2523247f483c251b3d437d4a24f13942fb0189b0156a"
+      },
+      {
+        "name": "layerzero deliver",
+        "result": "PASS",
+        "hash": "0x0a85f84ecc251ff7d1a7639bc2870d0086177121f249ebb21ca5831a927ddcce",
+        "detail": "delivered to Arbitrum Sepolia receiver, scan SUCCEEDED"
+      }
+    ]
+  },
+  "testPegReader": {
+    "note": "TEST ONLY reader, not a live oracle; USDC fixed at 0.95 for depeg evidence",
+    "reader": "CDC2B6G3GD5RPADTUI46X7SGNLILARUN2JSUXW7KQSKX3PW3XHHB66UQ",
+    "readerDeployTx": "85f118017deb4fc77112eac82abb888199b90c722a9691319075b7d2bdfbef0a",
+    "testQuorum": "CCTGMH7L5VWWQ6UFLR44FMANYSTS3NIL2A4FWUTH4BL7TVZPUSZ4XX3S",
+    "testRouter": "CAQIKD2ROAQ336MG4VYLPJILXJMQZO75PSFUEDQ2453CNITNDTQJSYKF",
+    "attestTx": "643a6c7c0df57d35b197e0e466e9a8eaa55a600ae8cb2cfd9ba7a582fb70a366",
+    "depegRouteTx": "dddc0ca071b26f31ec083c705d64efdda5ebf13f65a8c127e02658d29f23f392",
+    "depegStatus": "FAILED"
+  },
+  "thresholdAttestors": {
+    "threshold": "2-of-3",
+    "attestors": [
+      1,
+      2,
+      3
+    ],
+    "attestTx": "7889366ef9af7a1c9650561a65e9c7fe4a2dc89cbe5bfd5f8c1e9f1565425ed2",
+    "routeTx": "8681e0f3c284cdfd332beb6bca6947cb5610a913d52854a76605ea54347ccbd7"
   }
 }

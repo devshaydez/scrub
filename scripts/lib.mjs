@@ -179,3 +179,61 @@ export function proofToScVal(proof) {
     c: scBytes(g1ToBytes(proof.pi_c)),
   });
 }
+
+// Submit a transaction expected to fail on-chain, so the failure itself is
+// recorded with a tx hash. Simulation error still carries the footprint;
+// assemble with it, sign, send, and report the recorded status.
+export async function simulateRaw(keypair, contractId, fn, args) {
+  const account = await server.getAccount(keypair.publicKey());
+  const contract = new StellarSdk.Contract(contractId);
+  const tx = new StellarSdk.TransactionBuilder(account, {
+    fee: "10000000", networkPassphrase: PASSPHRASE,
+  }).addOperation(contract.call(fn, ...args)).setTimeout(60).build();
+  return server.simulateTransaction(tx);
+}
+
+export async function invokeExpectFail(keypair, contractId, fn, args, label, footprintSim = null) {
+  const account = await server.getAccount(keypair.publicKey());
+  const contract = new StellarSdk.Contract(contractId);
+  let tx = new StellarSdk.TransactionBuilder(account, {
+    fee: "10000000",
+    networkPassphrase: PASSPHRASE,
+  })
+    .addOperation(contract.call(fn, ...args))
+    .setTimeout(120)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  const simError = StellarSdk.rpc.Api.isSimulationError(sim) ? sim.error : null;
+  // assembleTransaction rejects error simulations; build manually with the
+  // simulation footprint so the failing tx is recorded on-chain.
+  const account2 = await server.getAccount(keypair.publicKey());
+  tx = new StellarSdk.TransactionBuilder(account2, {
+    fee: String(1_000_000 + Number((footprintSim ?? sim).minResourceFee ?? 0)),
+    networkPassphrase: PASSPHRASE,
+    sorobanData: (footprintSim ?? sim).transactionData.build(),
+  })
+    .addOperation(contract.call(fn, ...args))
+    .setTimeout(120)
+    .build();
+  tx.sign(keypair);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") {
+    return { hash: sent.hash ?? null, status: "SEND_ERROR", simError, errorResult: JSON.stringify(sent.errorResult ?? null) };
+  }
+  let result = await server.getTransaction(sent.hash);
+  while (result.status === "NOT_FOUND") {
+    await new Promise((r) => setTimeout(r, 2000));
+    result = await server.getTransaction(sent.hash);
+  }
+  console.log(`${label}: tx ${sent.hash} status ${result.status} simError ${simError}`);
+  return { hash: sent.hash, status: result.status, simError };
+}
+
+// Build Vec<AttestorSig> ScVal from [{id, publicKeyHex, signature}].
+export function signersScVal(entries) {
+  return scVec(entries.map((e) => scStruct({
+    attestor_id: scU32(e.id),
+    public_key: scBytes(Buffer.from(e.publicKeyHex, "hex")),
+    signature: scBytes(Buffer.from(e.signature)),
+  })));
+}

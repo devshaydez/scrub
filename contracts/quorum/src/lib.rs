@@ -71,6 +71,15 @@ impl Quorum {
         env.storage().instance().set(&DataKey::Config, &cfg);
     }
 
+    pub fn set_peg_limits(env: Env, peg_band_bps: u32, peg_max_staleness_secs: u64) {
+        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        admin.require_auth();
+        let mut cfg = Self::config(&env);
+        cfg.peg_band_bps = peg_band_bps;
+        cfg.peg_max_staleness_secs = peg_max_staleness_secs;
+        env.storage().instance().set(&DataKey::Config, &cfg);
+    }
+
     pub fn get_config(env: Env) -> QuorumConfig {
         Self::config(&env)
     }

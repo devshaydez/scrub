@@ -98,6 +98,14 @@
                           },
                           {
                             "key": {
+                              "symbol": "attestor_threshold"
+                            },
+                            "val": {
+                              "u32": 1
+                            }
+                          },
+                          {
+                            "key": {
                               "symbol": "cctp_max_fee"
                             },
                             "val": {

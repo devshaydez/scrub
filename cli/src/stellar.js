@@ -31,15 +31,26 @@ export function baseSepoliaAddressUrl(address) {
 }
 
 async function fetchJson(url, options = {}) {
-  const res = await fetch(url, { ...options, signal: AbortSignal.timeout(20_000) });
-  const text = await res.text();
-  let body = null;
-  try {
-    body = JSON.parse(text);
-  } catch {
-    /* leave body null; caller reports status + snippet */
+  // Public RPC rate limits are transient: retry 429/5xx and network errors
+  // with backoff, then surface the final status clearly to the caller.
+  let lastError = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const res = await fetch(url, { ...options, signal: AbortSignal.timeout(20_000) });
+      const text = await res.text();
+      let body = null;
+      try { body = JSON.parse(text); } catch { /* caller reports snippet */ }
+      if ((res.status === 429 || res.status >= 500) && attempt < 3) {
+        await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+        continue;
+      }
+      return { status: res.status, ok: res.ok, body, text };
+    } catch (err) {
+      lastError = err;
+      if (attempt < 3) await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
+    }
   }
-  return { status: res.status, ok: res.ok, body, text };
+  throw new Error(`request to ${url} failed after 4 attempts: ${lastError?.message ?? lastError}`);
 }
 
 export async function rpcCall(method, params = {}) {
