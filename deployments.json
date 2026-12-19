@@ -404,6 +404,33 @@
       "totalAssets": "7820100",
       "totalShares": "7819997",
       "expected": "1.247% APR on 8.760024 USDC principal is about 299 base units/day (about 12.5/hour); observed aToken balance exceeds principal by 76 base units and totalAssets ticked 7820099 -> 7820100 between reads at 06:28 and 06:33 UTC, matching the rate. Accrual is real and visible, small only because the testnet position is 8.76 USDC."
+    },
+    "accountingReconciliation20261219": {
+      "routeId": "0xb63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
+      "routeIdNote": "route_id = sha256(SCRUB:ROUTE: || attestation_id || nonce); the peg-gate route and the later 2-of-3 threshold headline route reused the same attestation_id and nonce on a redeployed router, so both burns returned the same route_id",
+      "creditedTx": "0x43159f2ca739b319af4f3027c5a18cbbf4e27e8170561735e79601e68d8a2254",
+      "creditedAmountUsdc6dec": "940000",
+      "creditedRoutesRouteId": true,
+      "uncreditedMints": [
+        {
+          "mintTx": "0x36349a0f866b977f536b0d493a287a50f3a3b828461e2ce60959203b8d14424b",
+          "amountUsdc6dec": "940000",
+          "supplyTx": "0xd977eff06a7252e096abc88df9f5af9aa918eb81d6a1c5cf4b52d3e6f1581602"
+        },
+        {
+          "mintTx": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
+          "amountUsdc6dec": "940000",
+          "supplyTx": "0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428",
+          "note": "headline 2-of-3 threshold route mint"
+        }
+      ],
+      "explanation": "The vault holds 0.94 USDC liquid plus an 8.76 USDC aToken balance (9.70 USDC backing) against 7.82 USDC totalAssets: 1.88 USDC is two later 0.94 USDC CCTP mints that were supplied to Aave but deliberately not credited, because their route_id was already credited for the peg-gate route and creditRoute reverts RouteAlreadyCredited on reuse. The aToken minus totalAssets gap a reader sees is 0.94 USDC because the other 0.94 USDC of uncredited backing is offset by the 0.94 USDC liquid reserve counted in totalAssets. No shares were minted against the uncredited 1.88 USDC, so share price is not diluted; it sits as excess backing in the vault.",
+      "readBack": {
+        "totalAssets": "7820107",
+        "totalShares": "7819997",
+        "liquidUsdc": "940000",
+        "aTokenBalance": "8760107"
+      }
     }
   },
   "e2eRun20261218": {
