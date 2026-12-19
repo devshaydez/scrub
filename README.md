@@ -30,7 +30,7 @@ Verify:     git clone https://github.com/devshaydez/scrub.git && cd scrub/cli &&
 
 ## Who it is for
 
-Illustrative buyer, not a claimed customer: a tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose treasurer moves USDC from Stellar, where the fund issues and settles, to a Base yield venue. Today that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
+a tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose treasurer moves USDC from Stellar, where the fund issues and settles, to a Base yield venue. Today that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
 
 Scrub makes the transfer itself pass the gates: 2-of-3 attestors threshold-sign the report, a ZK proof shows reserves cover liabilities for that exact report, the primary USDC/USD peg gate checks the asset moving, a BTC/USD quorum checks NAV valuation of non-stablecoin reserves, and the treasurer signs the exact route. Any failure, no burn.
 
