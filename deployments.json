@@ -387,6 +387,23 @@
       "totalRealYieldAccrued": "24",
       "liquidUsdc": "940000",
       "note": "Read via public Base Sepolia RPC. totalAssets exceeds totalShares by 102 USDC base units and aToken balance exceeds Aave principal by 75 base units: interest has accrued on the Aave supply. Earlier recorded state 2026-12-18T22:01Z: totalAssets 6880002, totalShares 6879999 (before the 0.94 USDC peg-gate route was credited and supplied)."
+    },
+    "accrualVerification20261219": {
+      "readAtUtc": "2026-12-19T06:33:20Z",
+      "block": 73700664,
+      "pool": "0x07eA79F68B2B3df564D0A34F8e19D9B1e339814b",
+      "liquidityIndexRay": "1034511285466001955584346878",
+      "liquidityIndex": 1.034511285466002,
+      "currentLiquidityRateRay": "12469517611383041119858307",
+      "supplyAprPct": 1.246951761138304,
+      "reserveLastUpdateUtc": "2026-12-19T00:27:35Z",
+      "scaledBalance": "8467790",
+      "aTokenBalance": "8760100",
+      "aavePrincipal": "8760024",
+      "accruedBaseUnits": 76,
+      "totalAssets": "7820100",
+      "totalShares": "7819997",
+      "expected": "1.247% APR on 8.760024 USDC principal is about 299 base units/day (about 12.5/hour); observed aToken balance exceeds principal by 76 base units and totalAssets ticked 7820099 -> 7820100 between reads at 06:28 and 06:33 UTC, matching the rate. Accrual is real and visible, small only because the testnet position is 8.76 USDC."
     }
   },
   "e2eRun20261218": {
