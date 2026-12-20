@@ -16,9 +16,8 @@ Usage:
 
 Notes:
   - Test keys only. Keys live in cli/keys/ (gitignored); never commit them.
-  - attest/route sign with ML-DSA-65 and submit via stellar-cli only when
-    ../deployments.json contains contracts.router. Otherwise they print the
-    signed payload, say UNVERIFIED, and exit non-zero.
+  - attest/route are legacy: they sign locally and refuse submission
+    against the current threshold ABI. Use scripts/demo.mjs to submit.
   - Axelar GMP message approved on testnet; LayerZero message sent from Stellar testnet (Base Sepolia delivery pathway not configured by LayerZero). Vault yield is real Aave v3 testnet supply.
   - Env: SCRUB_DEPLOYMENTS, SCRUB_SOURCE_ACCOUNT, STELLAR_BIN,
     SCRUB_RPC_URL, SCRUB_HORIZON_URL.

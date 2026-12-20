@@ -55,12 +55,11 @@ verifier). Submission shells out to `stellar` (stellar-cli 30.1.0, expected at
 node bin/scrub.js keygen --role attestor
 node bin/scrub.js keygen --role treasurer
 
-# Sign an attestor report (see examples/report.json) with ML-DSA-65.
-# Submits via stellar-cli only if ../deployments.json has contracts.router;
-# otherwise prints the signed payload, says UNVERIFIED, exits non-zero.
+# LEGACY: signs locally only, refuses submission against the current
+# threshold ABI. Proven submission path is ../scripts/demo.mjs.
 node bin/scrub.js attest --report examples/report.json
 
-# Sign a treasurer route authorization. --amount is a decimal (scaled 1e7).
+# LEGACY: signs locally only, refuses submission (see above).
 node bin/scrub.js route --amount 10.5 --dest base-sepolia \
   --vault 0x<evm-vault-address> --nonce 1 \
   [--expiry <unix-seconds>] [--attestation-id <64-hex>]
@@ -78,9 +77,9 @@ node bin/scrub.js demo
 # it exits non-zero saying unverified.
 node bin/scrub.js verify --router C... --route <tx-hash-or-route-id>
 
-# Attack lab: the 9 scenarios with expected outcomes. Prints recorded
-# results from deployments.json when present; otherwise UNVERIFIED per
-# scenario and exit non-zero.
+# Attack lab: prints the 14 recorded bad routes from deployments.json
+# (13 from make attack plus duplicate attestor signer); without a
+# deployment, 9 base scenarios UNVERIFIED and exit non-zero.
 node bin/scrub.js attack
 
 npm test   # node --test suite

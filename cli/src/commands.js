@@ -118,6 +118,8 @@ export async function cmdAttest({ reportPath, keyPath = null, deploymentsPath = 
     io.log(`  UNVERIFIED: no router deployment found (${path} ${data ? 'has no contracts.router' : 'does not exist'}); signed payload printed above, NOT submitted on-chain.`);
     return 1;
   }
+  io.error('  LEGACY: cli attest targets the pre-threshold router ABI and does not submit against the current deployment. Use scripts/demo.mjs (Node SDK) for the proven path.');
+  return 1;
   const result = await invokeContract({
     contractId: routerId(data),
     functionName: data.cli?.attestFunction || 'attest',
@@ -201,6 +203,8 @@ export async function cmdRoute(
     io.log(`  UNVERIFIED: no router deployment found (${path} ${data ? 'has no contracts.router' : 'does not exist'}); signed payload printed above, NOT submitted on-chain.`);
     return 1;
   }
+  io.error('  LEGACY: cli route targets the pre-threshold router ABI and does not submit against the current deployment. Use scripts/demo.mjs (Node SDK) for the proven path.');
+  return 1;
   const result = await invokeContract({
     contractId: routerId(data),
     functionName: data.cli?.routeFunction || 'route',
@@ -451,39 +455,30 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
 export async function cmdAttack({ deploymentsPath = undefined } = {}, io = defaultIo) {
   const { path, data } = loadDeployments(deploymentsPath);
   const recorded = Array.isArray(data?.attacks) ? data.attacks : [];
-  const deployed = isDeployed(data);
-
+  const dup = (data?.evidenceMatrix?.rows || []).find((r) => r.name === 'duplicate attestor signer');
+  const rows = recorded.length ? [...recorded, ...(dup ? [{ name: dup.name, gate: 'attestor threshold (DuplicateSigner #21)', expected: dup.detail, result: dup.result, detail: dup.hash }] : [])] : null;
+  if (rows) {
+    io.log(`Scrub attack lab: ${rows.length} bad routes, each blocked by a named gate (${recorded.length} run by make attack, plus duplicate attestor signer in the evidence matrix)`);
+    let failures = 0;
+    rows.forEach((a, i) => {
+      const ok = a.result === 'BLOCKED' || a.result === 'pass';
+      if (!ok) failures++;
+      io.log(`[${i + 1}/${rows.length}] ${a.name} (${a.gate || 'gate'})`);
+      io.log(`      result: ${a.result} (recorded in deployments.json${a.detail ? `; ${String(a.detail).slice(0, 160)}` : ''})`);
+    });
+    io.log(failures ? `RESULT: UNVERIFIED/FAILED - ${failures} of ${rows.length} scenarios have no passing recorded result.` : `RESULT: all ${rows.length} attack scenarios have a passing recorded result in deployments.json.`);
+    return failures ? 1 : 0;
+  }
   io.log('Scrub attack lab: 9 bad routes, each blocked by a named gate');
   io.log('Note: a bad ML-DSA-65 signature traps in the Soroban host; it is NOT an error code.');
-  io.log('');
-
   let failures = 0;
   for (const scenario of ATTACK_SCENARIOS) {
     io.log(`[${scenario.id}/9] ${scenario.name} (${scenario.gate})`);
     io.log(`      expected: ${scenario.expected}`);
     io.log(`      ${scenario.detail}`);
-    const match = recorded.find(
-      (a) => a && typeof a.name === 'string' && a.name.toLowerCase() === scenario.name.toLowerCase(),
-    );
-    if (match && (match.result === 'pass' || match.result === 'fail')) {
-      io.log(`      result: ${match.result.toUpperCase()} (recorded in deployments.json${match.detail ? `; ${match.detail}` : ''})`);
-      if (match.result !== 'pass') failures++;
-    } else if (deployed) {
-      io.log('      result: UNVERIFIED - router is deployed but no recorded result for this scenario in deployments.json.');
-      io.log('      Live attack execution needs the contract ABI, funded test accounts, and proof fixtures');
-      io.log('      from the contract side; this CLI does not fake an attack outcome.');
-      failures++;
-    } else {
-      io.log(`      result: UNVERIFIED - not deployed (${path} ${data ? 'has no contracts.router' : 'does not exist'}); scenario not run.`);
-      failures++;
-    }
+    io.log(`      result: UNVERIFIED - not deployed (${path} ${data ? 'has no contracts.router' : 'does not exist'}); scenario not run.`);
+    failures++;
   }
-  io.log('');
-  io.log('Axelar execution and LayerZero delivery recorded in deployments.json. Vault yield: real Aave v3 testnet supply.');
-  if (failures > 0) {
-    io.log(`RESULT: UNVERIFIED/FAILED - ${failures} of 9 scenarios have no passing recorded result.`);
-    return 1;
-  }
-  io.log('RESULT: all 9 attack scenarios have a passing recorded result in deployments.json.');
-  return 0;
+  io.log(`RESULT: UNVERIFIED/FAILED - ${failures} of 9 scenarios have no passing recorded result.`);
+  return 1;
 }

@@ -234,7 +234,7 @@ The evidence table above points at the recorded deployment, which stays in git h
 - `contracts/` Soroban workspace: router, quorum, attestor-registry, axelar-adapter, layerzero-adapter, mock-rails (local rail-selection adapter for tests), test-peg-reader (test only), spike, common.
 - `ARCHITECTURE.md` Contracts, gate flow, rails, trust boundaries, data contract.
 - `circuits/` Circom reserves and position circuits, setup, proof helpers.
-- `cli/` Scrub CLI: keygen, attest, route, demo, verify, attack.
+- `cli/` Scrub CLI: keygen, verify, attack. Legacy `attest`/`route` sign locally only and refuse submission against the current threshold ABI; the proven submission path is `scripts/demo.mjs`.
 - `dashboard/` Static dashboard over `deployments.json`: gate matrix, route history, attack lab results.
 - `evm/` ScrubVaultV2 on Base Sepolia with Aave v3 supply, Groth16 position verifier, Axelar and LayerZero receivers.
 - `scripts/` Deploy, demo, attack, Axelar and LayerZero send, link audit.
