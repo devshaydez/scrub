@@ -1,6 +1,6 @@
 # Scrub status
 
-Updated: 18 Dec 2026, build day 1. Honest labels only: a component is Real only when a test, deploy or tx hash below proves it. Product name: Scrub. Repo: https://github.com/devshaydez/scrub (public).
+Updated: 20 Dec 2026. Current state is the headline route and 19 Dec sections at the end; earlier dated sections are history and their IDs/counts are superseded where later sections differ (dashboard is now hosted, Axelar execution and LayerZero delivery are proven, depeg block is proven via labeled test reader, CI no longer has a decode step). Honest labels only: a component is Real only when a test, deploy or tx hash below proves it. Product name: Scrub. Repo: https://github.com/devshaydez/scrub (public).
 
 Deadline: Tue 29 Dec 2026 21:00 WAT. One line: no stablecoin leaves the treasury unless reserves are proven and oracles agree.
 

@@ -3,10 +3,10 @@
 //! Oracle quorum: 2-of-3 fresh readings (Reflector, RedStone, Chainlink)
 //! must agree with the attestor report's valuation price (BTC/USD, 1e7
 //! scale) within a deviation band. All three are free to read on Stellar
-//! testnet; no paid subscription anywhere. DIA and Pyth are interface-only readers, not deployed and not in the live quorum, labeled honestly: DIA's testnet instance was
-//! archived/unavailable when checked 18 Dec 2026, and Pyth feed access
-//! needs a paid subscription, so neither is in the live quorum. Band's
-//! testnet instance was also archived when checked the same day.
+//! testnet; no paid subscription anywhere. DIA reader code exists but is
+//! never called by read_quorum and its configured instance is archived/gone;
+//! Pyth is a stub that always errors (no client, paid subscription); Band
+//! has no contract code. None is in the live quorum.
 use scrub_common::{
     ChainlinkClient, DiaClient, OracleReading, QuorumResult, RedStoneClient, ScrubError,
     Sep40Asset, Sep40Client,

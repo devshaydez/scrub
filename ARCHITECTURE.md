@@ -5,7 +5,7 @@
 Stellar testnet (Soroban, soroban-sdk v30):
 
 - `router` — the gatekeeper. Transaction 1 stores an attestation, transaction 2 routes. Policy limits, destination/vault allowlists, pause circuit breaker, nonce replay protection, distinct error per failed gate.
-- `quorum` — oracle reads. Valuation quorum: Reflector, RedStone and Chainlink on BTC/USD, 2-of-3 fresh and agreeing. Peg gate: Reflector and RedStone on USDC/USD, both fresh and inside 0.99 to 1.01, fail closed. Pyth, DIA and Band are interface-only readers, not deployed, never counted as agreement. The live quorum is exactly the five readings above.
+- `quorum` — oracle reads. Valuation quorum: Reflector, RedStone and Chainlink on BTC/USD, 2-of-3 fresh and agreeing. Peg gate: Reflector and RedStone on USDC/USD, both fresh and inside 0.99 to 1.01, fail closed. DIA reader code exists but is never called by `read_quorum` and its configured testnet instance is archived/gone; Pyth is a stub that always errors (no client, paid subscription required); Band has no contract code at all. None is in the live quorum, never counted as agreement. The live quorum is exactly the five readings above.
 - `attestor-registry` — attestor ML-DSA-65 public keys with rotation and deactivation. The router requires a 2-of-3 threshold of distinct active attestors signing the same report.
 - `axelar-adapter`, `layerzero-adapter` — message dispatch through the real Axelar gateway and LayerZero EndpointV2.
 - `mock-rails` — local rail-selection stub for tests; moves no funds.
@@ -43,7 +43,7 @@ Circle CCTP settles the USDC: burn on Stellar (domain 27), mint on Base Sepolia 
 
 ## Data contract
 
-`deployments.json` is the machine-readable record and the UI data contract: contract IDs, every transaction hash, oracle configuration, gate labels, the evidence matrix (pass and blocked rows with hashes), and previous contract generations. `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router and route against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
+`deployments.json` is the machine-readable record and the UI data contract: contract IDs, headline and evidence transaction hashes (some early historical hashes are STATUS-only), oracle configuration, gate labels, the evidence matrix (pass and blocked rows with hashes), and previous contract generations. `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router and route against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
 
 ## Toolchain (pinned)
 
