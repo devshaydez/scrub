@@ -207,6 +207,8 @@ Notes that are facts, not caveats on the above: Aave yield comes from its legacy
 - That balances are true on any chain. The proof shows the attestors' stated balances cover liabilities, which is why attestors are registered, threshold-sign the report, and one compromised attestor cannot move funds alone.
 - Mainnet readiness, an audit, or a production trusted setup. The setup ceremony is hackathon-grade, disclosed with a production multi-party ceremony plan in [circuits/README.md](circuits/README.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
 
+Known limits in the deployed contracts, stated plainly: the treasurer signature does not bind the rail choice and the attestor signature does not bind `min_ratio_bps`; distinct attestors are admin-registered, so distinctness is an admin-trust assumption (one operator could hold multiple IDs); the admin can change quorum limits without on-chain bounds; core contracts do not extend their own TTL; Groth16 G2/IC points are not fully checked on-chain; mock-rails remains wired as a local rail option and the spike contract is deployed by the deploy script. Fixing these needs a redeploy, which would rewrite every recorded hash, so they are disclosed here instead of silently changed. The run-your-own deploy path is incomplete and `make demo` ends at the mock rail; the proven path is the recorded headline route and `scripts/demo.mjs`.
+
 Everything runs on free resources: friendbot XLM, testnet USDC bought on SDEX, free oracle reads and testnet ETH.
 
 ## Run your own deployment
