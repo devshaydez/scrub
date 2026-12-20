@@ -427,6 +427,22 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
     }
   }
 
+  // 3b. Headline attestation tx and vault read-back.
+  const attestTx = data?.headlineRoute?.attestTx || data?.txs?.attest;
+  if (attestTx) {
+    try { const tx = await getTransactionRpc(attestTx); check(tx?.status === 'SUCCESS', 'Attestation transaction succeeded (RPC)', `status=${tx?.status}`); }
+    catch (err) { check(false, 'Attestation transaction succeeded (RPC)', err.message); }
+  } else check(false, 'Attestation transaction', 'UNVERIFIED: none recorded');
+  const vault = data?.headlineRoute?.vault || data?.evmVault;
+  if (vault) {
+    try {
+      const res = await fetch(process.env.SCRUB_BASE_RPC_URL || 'https://sepolia.base.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: vault, data: '0x01e1d114' }, 'latest'] }) });
+      const body = await res.json();
+      const val = body?.result ? BigInt(body.result) : null;
+      check(val !== null && val > 0n, 'Vault totalAssets read-back (Base Sepolia eth_call)', `vault=${vault}, totalAssets=${val}`);
+    } catch (err) { check(false, 'Vault totalAssets read-back (Base Sepolia eth_call)', err.message); }
+  } else check(false, 'Vault read-back', 'UNVERIFIED: no vault recorded');
+
   // 4. Recorded CCTP legs, when deployments.json carries them.
   if (data?.txs?.cctpBurn) {
     io.log(`INFO  Recorded CCTP burn tx (deployments.json): ${data.txs.cctpBurn} ${stellarExpertTxUrl(data.txs.cctpBurn)}`);
