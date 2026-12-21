@@ -231,6 +231,10 @@ make dashboard       # gate status, route history, attack lab results
 
 The evidence table above points at the recorded deployment, which stays in git history after you redeploy.
 
+## Roadmap
+
+Production path, ordered by what blocks a real treasury pilot: signer console with hardware/KMS signing, multi-party trusted-setup ceremony and audit, guardrails change management, a verified indexer, route recovery, alerting and a compliance packet. Full list in [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). Nothing there is claimed as built.
+
 ## Layout
 
 - `contracts/` Soroban workspace: router, quorum, attestor-registry, axelar-adapter, layerzero-adapter, mock-rails (local rail-selection adapter for tests), test-peg-reader (test only), spike, common.
