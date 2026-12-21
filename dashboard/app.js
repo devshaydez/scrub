@@ -36,7 +36,7 @@ const sf=h.stateFinal||{};
  <tr><td>Burned on Stellar</td><td>${burned.toFixed(2)} USDC</td></tr>
  <tr><td>CCTP fee (burned minus minted, from deployments.json)</td><td>${fee.toFixed(2)} USDC</td></tr>
  <tr><td>Minted into vault</td><td>${minted.toFixed(2)} USDC</td></tr>
- <tr><td>Gas payer for mint</td><td>not recorded in deployments.json (unavailable, not guessed)</td></tr>
+ <tr><td>Gas payer for mint</td><td>${esc(h.mintGasPayer||'unavailable')} (from deployments.json)</td></tr>
  <tr><td>Vault liquid USDC (final read-back)</td><td>${esc(sf.liquidUsdc)} base units</td></tr>
  <tr><td>Supplied to Aave (aToken balance)</td><td>${esc(sf.aTokenBalance)} base units at ${esc(sf.supplyAprPct)}% APR recorded</td></tr>
  <tr><td>Withdrawal</td><td>Groth16 ownership proof + nullifier; position commitment hides owner, amounts public. No cooldown is recorded in deployments.json.</td></tr>
