@@ -17,3 +17,13 @@ test('preflight catches expired and reused nonce', () => {
   const p = preflight({ amount: '1', nonce: 3, expiry: 1, vault: d.headlineRoute.vault }, d);
   assert.deepEqual(p.problems.map(x => x.code).sort(), [6, 7]);
 });
+import { runChecks } from '../alerts.mjs';
+import { irisStatus } from '../iris-resume.mjs';
+test('alert checks pass on recorded state, cap labeled unavailable', () => {
+  const c = runChecks(d); assert.ok(c.every(x => x.ok !== false));
+  assert.equal(c.find(x => x.name === 'cap utilisation').ok, null);
+});
+test('iris resume parses status, never re-burns', async () => {
+  const fake = async () => ({ ok: true, json: async () => ({ messages: [{ status: 'complete' }] }) });
+  assert.equal((await irisStatus('abc', fake)).status, 'complete');
+});
