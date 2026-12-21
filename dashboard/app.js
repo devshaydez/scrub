@@ -23,7 +23,7 @@ load().then(d=>{
  document.getElementById('steps').innerHTML=steps.map(s=>`<li><strong>${esc(s[0])}</strong> — ${esc(s[1])}<br><a href="${s[2]}" target="_blank" rel="noopener">${esc(s[3])}</a></li>`).join('');
  const dup=(d.evidenceMatrix.rows||[]).find(r=>r.name==='duplicate attestor signer');
  const attacks=dup?[...d.attacks,{name:dup.name,gate:'attestor threshold (DuplicateSigner #21)',result:dup.result}]:d.attacks;
- document.getElementById('attacknote').textContent=`${attacks.length} bad routes, each blocked by a named gate (13 run by make attack, plus duplicate attestor signer from the evidence matrix).`;
+ document.getElementById('attacknote').textContent=`${attacks.length} bad routes, each blocked by a named gate (${d.attacks.length} run by make attack, plus duplicate attestor signer from the evidence matrix).`;
  document.getElementById('attacks').innerHTML=attacks.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.gate)}</td><td><span class="badge">${esc(a.result)}</span></td></tr>`).join('');
 const sf=h.stateFinal||{};
  document.getElementById('vault').innerHTML=`<p>Vault <a href="${ba(h.vault)}" target="_blank" rel="noopener">${esc(h.vault)}</a> · read back ${esc(sf.readAtUtc||'unavailable')} at Base Sepolia block ${esc(sf.block??'unavailable')}: totalAssets ${esc(sf.totalAssets??'unavailable')}, totalShares ${esc(sf.totalShares??'unavailable')}, aToken balance ${esc(sf.aTokenBalance??'unavailable')}, liquid USDC ${esc(sf.liquidUsdc??'unavailable')} (USDC base units, from deployments.json).</p>`;

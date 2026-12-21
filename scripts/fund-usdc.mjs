@@ -11,7 +11,7 @@ const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const horizon = new StellarSdk.Horizon.Server("https://horizon-testnet.stellar.org");
 const deployer = await getDeployer();
 const deployments = JSON.parse(fs.readFileSync(path.join(ROOT, "deployments.json"), "utf8"));
-const router = deployments.contracts.router;
+const router = process.env.TARGET_CONTRACT || deployments.contracts.router;
 const usdc = new StellarSdk.Asset("USDC", USDC_ISSUER);
 
 async function classicTx(ops, label) {
@@ -39,7 +39,8 @@ if (!hasTrust) {
   console.log("USDC trustline already present");
 }
 
-const wantUsdc = process.env.USDC_AMOUNT || "10";
+const wantUsdc = process.env.USDC_AMOUNT || "5";
+const transferUsdc = process.env.TRANSFER_USDC || wantUsdc;
 deployments.txs.usdc_swap = await classicTx(
   [
     StellarSdk.Operation.pathPaymentStrictReceive({
@@ -57,12 +58,20 @@ deployments.txs.usdc_swap = await classicTx(
 const after = await horizon.loadAccount(deployer.publicKey());
 console.log("balances", after.balances.map((b) => `${b.asset_code || "XLM"} ${b.balance}`));
 
-const transferStroops = BigInt(Math.round(Number(wantUsdc) * 1e7));
+const transferStroops = BigInt(Math.round(Number(transferUsdc) * 1e7));
 const r = await invoke(
   deployer, USDC_SAC, "transfer",
   [scAddress(deployer.publicKey()), scAddress(router), scI128(transferStroops)],
-  `SAC transfer ${wantUsdc} USDC deployer -> router`
+  `SAC transfer ${transferUsdc} USDC deployer -> ${router}`
 );
 deployments.txs.fund_router_usdc = r.hash;
-fs.writeFileSync(path.join(ROOT, "deployments.json"), JSON.stringify(deployments, null, 2));
-console.log("router funded with", wantUsdc, "USDC");
+if (router === deployments.contracts.router) {
+  deployments.headlineRoute ??= {};
+  deployments.headlineRoute.funding = {
+    swapTx: deployments.txs.usdc_swap, transferTx: r.hash,
+    amountUsdc: transferUsdc,
+    source: "SDEX path payment XLM -> USDC, SAC transfer deployer -> router",
+  };
+}
+fs.writeFileSync(path.join(ROOT, "deployments.json"), JSON.stringify(deployments, null, 2) + "\n");
+console.log("funded", router, "with", transferUsdc, "USDC");

@@ -89,10 +89,14 @@ Hackathon-grade, **not production**:
 
 - Powers of tau: BN254, power 13 (supports up to 8192 constraints;
   reserves needs 2199), generated locally by `build.sh`.
-- Exactly **one contribution** to the powers of tau and **one
-  contribution** to each circuit-specific zkey, both made on the build
-  machine that ran `build.sh`, with entropy from `/dev/urandom`. There
-  was no multi-party ceremony and no independent contributor.
+- One contribution to the powers of tau on the build machine, then on
+  21 Dec 2026 **three sequential phase-2 contributions** to each
+  circuit-specific zkey (`snarkjs zkey contribute`, contributors named
+  contributor-1/2/3-not-independent), verified with `snarkjs zkey verify`
+  for both circuits; transcript and hashes in
+  `docs/CEREMONY_TRANSCRIPT.md`. Contributors were **not independent**
+  (same operator and machine), so this is still not a production
+  multi-party ceremony.
 - Consequence: whoever ran that build, if they kept their toxic waste,
   could forge proofs for both circuits. These are test keys for a
   hackathon demo. Never use them where real funds depend on proof
@@ -194,4 +198,4 @@ checks the byte layout explicitly.
 - `recipient` is a field element. The vault and the prover must agree on
   the encoding (e.g. a hash of the destination address); the circuit
   binds whatever value is used, but cannot check it is a real address.
-- Single-contribution trusted setup, as disclosed above.
+- Non-independent-contributor trusted setup, as disclosed above.

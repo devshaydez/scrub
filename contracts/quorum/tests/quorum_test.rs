@@ -238,3 +238,32 @@ fn peg_gate_blocks_single_reader_depeg() {
     assert_eq!(status, 3);
     assert_eq!(result.peg_agree_count, 1);
 }
+
+#[test]
+fn admin_limits_bounded_and_two_step_transfer() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let client = setup(
+        &env,
+        (4_569_000_000_000_000_000, NOW - 60),
+        (4_571_000_000_000, (NOW - 120) * 1000),
+        (45_705_000_000_000_000_000_000, NOW - 30),
+    );
+    assert_eq!(
+        client.try_set_limits(&1, &50),
+        Err(Ok(ScrubError::LimitOutOfBounds))
+    );
+    assert_eq!(
+        client.try_set_limits(&10800, &501),
+        Err(Ok(ScrubError::LimitOutOfBounds))
+    );
+    assert_eq!(
+        client.try_set_peg_limits(&0, &43200),
+        Err(Ok(ScrubError::LimitOutOfBounds))
+    );
+    client.set_limits(&10800, &50);
+    let new_admin = Address::generate(&env);
+    client.propose_admin(&new_admin);
+    client.accept_admin();
+    client.set_peg_limits(&100, &43200);
+}

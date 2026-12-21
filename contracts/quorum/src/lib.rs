@@ -44,6 +44,7 @@ pub struct QuorumConfig {
 #[contracttype]
 enum DataKey {
     Admin,
+    PendingAdmin,
     Config,
 }
 
@@ -61,22 +62,72 @@ impl Quorum {
         env.storage().instance().get(&DataKey::Config).unwrap()
     }
 
-    pub fn set_limits(env: Env, max_staleness_secs: u64, max_deviation_bps: u32) {
+    pub fn set_limits(
+        env: Env,
+        max_staleness_secs: u64,
+        max_deviation_bps: u32,
+    ) -> Result<(), ScrubError> {
         let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
         admin.require_auth();
+        if !(60..=86_400).contains(&max_staleness_secs) || !(1..=500).contains(&max_deviation_bps) {
+            return Err(ScrubError::LimitOutOfBounds);
+        }
         let mut cfg = Self::config(&env);
         cfg.max_staleness_secs = max_staleness_secs;
         cfg.max_deviation_bps = max_deviation_bps;
         env.storage().instance().set(&DataKey::Config, &cfg);
+        env.storage().instance().extend_ttl(100_000, 535_679);
+        env.events().publish(
+            (symbol_short!("quorum"), symbol_short!("limits")),
+            (max_staleness_secs, max_deviation_bps),
+        );
+        Ok(())
     }
-
-    pub fn set_peg_limits(env: Env, peg_band_bps: u32, peg_max_staleness_secs: u64) {
+    pub fn propose_admin(env: Env, new_admin: Address) {
         let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
         admin.require_auth();
+        env.storage()
+            .instance()
+            .set(&DataKey::PendingAdmin, &new_admin);
+        env.events().publish(
+            (symbol_short!("admin"), symbol_short!("proposed")),
+            new_admin,
+        );
+    }
+    pub fn accept_admin(env: Env) {
+        let pending: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingAdmin)
+            .expect("no pending admin");
+        pending.require_auth();
+        env.storage().instance().set(&DataKey::Admin, &pending);
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+        env.storage().instance().extend_ttl(100_000, 535_679);
+        env.events()
+            .publish((symbol_short!("admin"), symbol_short!("accepted")), pending);
+    }
+
+    pub fn set_peg_limits(
+        env: Env,
+        peg_band_bps: u32,
+        peg_max_staleness_secs: u64,
+    ) -> Result<(), ScrubError> {
+        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        admin.require_auth();
+        if !(1..=500).contains(&peg_band_bps) || !(60..=172_800).contains(&peg_max_staleness_secs) {
+            return Err(ScrubError::LimitOutOfBounds);
+        }
         let mut cfg = Self::config(&env);
         cfg.peg_band_bps = peg_band_bps;
         cfg.peg_max_staleness_secs = peg_max_staleness_secs;
         env.storage().instance().set(&DataKey::Config, &cfg);
+        env.storage().instance().extend_ttl(100_000, 535_679);
+        env.events().publish(
+            (symbol_short!("quorum"), symbol_short!("peglimits")),
+            (peg_band_bps, peg_max_staleness_secs),
+        );
+        Ok(())
     }
 
     pub fn get_config(env: Env) -> QuorumConfig {
@@ -216,6 +267,7 @@ impl Quorum {
     }
 
     pub fn read_quorum(env: Env, valuation_price: i128) -> (QuorumResult, u32) {
+        env.storage().instance().extend_ttl(100_000, 535_679);
         let cfg = Self::config(&env);
         let readings: Vec<OracleReading> = vec![
             &env,

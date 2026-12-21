@@ -163,3 +163,25 @@ export function sourceAccount(deployments) {
     'scrub'
   );
 }
+
+/**
+ * On-chain wasm hash of a contract instance (executable), via RPC
+ * getLedgerEntries. Returns lowercase hex or null.
+ */
+export async function contractWasmHash(contractId) {
+  const sdk = await import('@stellar/stellar-sdk');
+  const contract = new sdk.Contract(contractId);
+  const key = sdk.xdr.LedgerKey.contractData(
+    new sdk.xdr.LedgerKeyContractData({
+      contract: contract.address().toScAddress(),
+      key: sdk.xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: sdk.xdr.ContractDataDurability.persistent,
+    }),
+  );
+  const server = new sdk.rpc.Server(RPC_URL);
+  const result = await server.getLedgerEntries(key);
+  const entry = result?.entries?.[0];
+  const obj = entry?.val?.toXdrObject ? entry.val.toXdrObject() : entry?.val;
+  const wasmHash = obj?.contractData?.val?.instance?.executable?.wasmHash;
+  return wasmHash ? Buffer.from(Object.values(wasmHash)).toString('hex') : null;
+}

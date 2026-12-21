@@ -6,12 +6,11 @@ Stellar testnet (Soroban, soroban-sdk v30):
 
 - `router` — the gatekeeper. Transaction 1 stores an attestation, transaction 2 routes. Policy limits, destination/vault allowlists, pause circuit breaker, nonce replay protection, distinct error per failed gate.
 - `quorum` — oracle reads. Valuation quorum: Reflector, RedStone and Chainlink on BTC/USD, 2-of-3 fresh and agreeing. Peg gate: Reflector and RedStone on USDC/USD, both fresh and inside 0.99 to 1.01, fail closed. DIA reader code exists but is never called by `read_quorum` and its configured testnet instance is archived/gone; Pyth is a stub that always errors (no client, paid subscription required); Band has no contract code at all. None is in the live quorum, never counted as agreement. The live quorum is exactly the five readings above.
-- `attestor-registry` — attestor ML-DSA-65 public keys with rotation and deactivation. The router requires a 2-of-3 threshold of distinct active attestors signing the same report.
+- `attestor-registry` — attestor ML-DSA-65 public keys with rotation and deactivation; registration requires a proof-of-possession signature. The router requires a 2-of-3 threshold of distinct active attestors signing the same report.
 - `axelar-adapter`, `layerzero-adapter` — message dispatch through the real Axelar gateway and LayerZero EndpointV2.
-- `mock-rails` — local rail-selection stub for tests; moves no funds.
+- `mock-rails`, `spike` — test-only contracts kept in the repo; not deployed and not wired into the router. Non-CCTP rails revert `RailNotAllowed` #22.
 - `test-peg-reader` — TEST ONLY configurable price reader used to prove the depeg gate on-chain; never wired into the production quorum.
-- `spike` — ML-DSA-65 and BN254 host-function proof.
-- `common` — shared types, errors, message layouts, Groth16 BN254 verification (rejects infinity and off-curve points).
+- `common` — shared types, errors, message layouts (report binds `min_ratio_bps`, route binds `rail`), Groth16 BN254 verification (rejects infinity, off-curve G1 and IC points; G2 validation is whatever the pairing host function enforces, soroban-sdk 30 exposes no G2 check).
 
 Base Sepolia / Arbitrum Sepolia (EVM):
 
@@ -24,7 +23,7 @@ Base Sepolia / Arbitrum Sepolia (EVM):
 
 Transaction 1, attest: 2-of-3 distinct active attestors sign the report (epoch, valuation price, Poseidon commitment, minimum coverage ratio) with ML-DSA-65; the router verifies each signature natively (CAP-87), checks the Groth16 reserves proof public signals match the signed commitment, verifies the proof on-chain, and stores the attestation with an expiry.
 
-Transaction 2, route: attestation fresh, nonce unused, request unexpired, treasurer ML-DSA-65 signature over the domain-separated route, policy cap and allowlists, valuation quorum, peg gate, then the rail. Every gate decision emits an event. Splitting the flow keeps each transaction inside Soroban's 100M CPU budget (attest about 38M with two attestor signatures, route about 13M).
+Transaction 2, route: attestation fresh, nonce unused, request unexpired, treasurer ML-DSA-65 signature over the domain-separated route including the rail, rail must be 0 (CCTP), policy cap and allowlists, valuation quorum, peg gate, then the burn. Every gate decision emits an event. Splitting the flow keeps each transaction inside Soroban's 100M CPU budget (attest 38.3M with two attestor signatures, route 12.7M on the 21 Dec 2026 headline route). Contracts self-extend TTL on use; quorum limit changes are bounded on-chain (`LimitOutOfBounds` #23), emit events, and admin transfer is two-step.
 
 Bad ML-DSA signatures trap in the host verifier; there is deliberately no error code for them, distinct from the numbered contract errors.
 
@@ -38,12 +37,12 @@ Circle CCTP settles the USDC: burn on Stellar (domain 27), mint on Base Sepolia 
 - Oracles: one stale, wrong or manipulated feed is outvoted on valuation; the peg gate fails closed if either USDC reader is stale or out of band.
 - Treasurer: authorizes the exact route; nonce and expiry stop replay and parameter swaps.
 - Circle CCTP: USDC redemption at par is Circle's; the peg gate guards the market price before burning.
-- Trusted setup: the Groth16 setup is a single-contribution hackathon-grade ceremony, disclosed in `circuits/README.md`. Production plan, not done: a multi-party ceremony with independent contributors, public transcript, and verification keys regenerated and redeployed from that ceremony before any mainnet use.
+- Trusted setup: three phase-2 contributions by non-independent contributors (same operator/machine) on 21 Dec 2026, transcript in `docs/CEREMONY_TRANSCRIPT.md`, still hackathon-grade. Production plan, not done: a multi-party ceremony with independent contributors, public transcript, and verification keys regenerated and redeployed from that ceremony before any mainnet use.
 - Test keys only, testnets only, no real funds.
 
 ## Data contract
 
-`deployments.json` is the machine-readable record and the UI data contract: contract IDs, headline and evidence transaction hashes (some early historical hashes are STATUS-only), oracle configuration, gate labels, the evidence matrix (pass and blocked rows with hashes), and previous contract generations. `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router and route against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
+`deployments.json` is the machine-readable record and the UI data contract: headlineRoute first, then contract IDs, wasm and EVM bytecode/runtime hashes, headline and evidence transaction hashes, oracle configuration and prices, gate labels, and the evidence matrix (39 rows: 17 PASS, 22 BLOCKED). `deployments.v1.json` records the previous deployment (tag `v1-final`). `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router, route, vault and every recorded artifact hash against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
 
 ## Toolchain (pinned)
 

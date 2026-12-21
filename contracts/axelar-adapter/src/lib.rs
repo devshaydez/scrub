@@ -154,6 +154,7 @@ impl AxelarAdapter {
         payload: Bytes,
         gas_amount: i128,
     ) -> Result<(), AxelarAdapterError> {
+        env.storage().instance().extend_ttl(100_000, 535_679);
         sender.require_auth();
         if gas_amount <= 0 {
             return Err(AxelarAdapterError::InvalidGasAmount);

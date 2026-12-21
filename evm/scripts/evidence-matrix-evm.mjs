@@ -18,6 +18,10 @@ function row(name, result, hash, detail) {
   const i = rows.findIndex((x) => x.name === name);
   if (i >= 0) rows[i] = r; else rows.push(r);
   console.log(`${result}  ${name}  ${hash ?? ""}  ${r.detail.slice(0, 140)}`);
+  d.evidenceMatrix.total = rows.length;
+  d.evidenceMatrix.pass = rows.filter((r) => r.result === "PASS").length;
+  d.evidenceMatrix.blocked = rows.filter((r) => r.result === "BLOCKED").length;
+  d.evidenceMatrix.updated = new Date().toISOString().slice(0, 10);
   writeFileSync(deploymentsPath, JSON.stringify(d, null, 2) + "\n");
 }
 const key = process.env.DEPLOYER_PRIVATE_KEY
@@ -78,6 +82,8 @@ async function expectRevert(name, gate, contract, fn, args) {
   await vault.waitForDeployment();
   const vaultAddr = await vault.getAddress();
   row("matrix vault deployed", "PASS", vault.deploymentTransaction().hash, `ScrubVaultV2 ${vaultAddr}`);
+  d.matrixVault = { address: vaultAddr, deployTx: vault.deploymentTransaction().hash, positionVerifier: verifier, pool };
+  writeFileSync(deploymentsPath, JSON.stringify(d, null, 2) + "\n");
   const amount = 200_000n; // 0.20 USDC
   const bal = await usdc.balanceOf(wallet.address);
   console.log("deployer Base USDC", bal.toString());
@@ -122,10 +128,18 @@ async function expectRevert(name, gate, contract, fn, args) {
     "function totalAssets() view returns (uint256)",
     "function supplyRateRay() view returns (uint256)",
   ], base);
+  const block1 = await base.getBlockNumber();
+  const time1 = new Date().toISOString();
   const total1 = await vault.totalAssets();
   await new Promise((r) => setTimeout(r, 20000));
   const total2 = await vault.totalAssets();
+  const block2 = await base.getBlockNumber();
+  const time2 = new Date().toISOString();
+  d.yieldReadBack = { vault: d.evmVaultV2, blockBefore: block1, readAtBeforeUtc: time1, totalAssetsBefore: total1.toString(),
+    blockAfter: block2, readAtAfterUtc: time2, totalAssetsAfter: total2.toString(),
+    supplyRateRay: (await vault.supplyRateRay()).toString() };
+  if (d.headlineRoute) d.headlineRoute.yieldReadBack = d.yieldReadBack;
   row("yield accrual read-back", total2 >= total1 ? "PASS" : "NOT BLOCKED", null,
-    `totalAssets ${total1} -> ${total2} over 20s, supplyRateRay ${await vault.supplyRateRay()}`);
+    `totalAssets ${total1} -> ${total2} blocks ${block1}->${block2} ${time1} -> ${time2}, supplyRateRay ${await vault.supplyRateRay()}`);
 }
 console.log("evm matrix rows done");

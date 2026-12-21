@@ -211,6 +211,7 @@ impl LayerZeroAdapter {
     /// Register (or clear, with `None`) the trusted peer for a remote EID.
     /// For an EVM peer this is the 20-byte address left-padded to bytes32.
     pub fn set_peer(env: Env, eid: u32, peer: Option<BytesN<32>>) {
+        env.storage().instance().extend_ttl(100_000, 535_679);
         Self::require_admin(&env);
         match peer {
             Some(peer) => {
@@ -229,6 +230,7 @@ impl LayerZeroAdapter {
     /// it can call `endpoint.set_config` / `set_send_library` on our behalf.
     /// The endpoint authorizes this because the adapter itself is the caller.
     pub fn set_delegate(env: Env, delegate: Address) {
+        env.storage().instance().extend_ttl(100_000, 535_679);
         Self::require_admin(&env);
         let this = env.current_contract_address();
         Self::endpoint_client(&env).set_delegate(&this, &Some(delegate));
@@ -278,6 +280,7 @@ impl LayerZeroAdapter {
         options: Bytes,
         max_native_fee: i128,
     ) -> Result<MessagingReceipt, LayerZeroAdapterError> {
+        env.storage().instance().extend_ttl(100_000, 535_679);
         payer.require_auth();
         env.storage().instance().extend_ttl(100_000, 200_000);
         let params = Self::params(&env, dst_eid, message, options)?;
@@ -334,6 +337,7 @@ impl LayerZeroAdapter {
         executor: Address,
         _extra_data: Bytes,
     ) -> Result<(), LayerZeroAdapterError> {
+        env.storage().instance().extend_ttl(100_000, 535_679);
         executor.require_auth();
         if Self::peer(env.clone(), origin.src_eid) != Some(origin.sender.clone()) {
             return Err(LayerZeroAdapterError::UntrustedPeer);

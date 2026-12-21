@@ -16,8 +16,7 @@
 //! error code for them. Distinct errors cover contract-controlled checks.
 use scrub_common::{
     report_message, route_message, verify_groth16, verify_ml_dsa_65, AttestorSig, CctpClient,
-    Groth16Proof, MockRailsClient, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError,
-    VerificationKey,
+    Groth16Proof, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError, VerificationKey,
 };
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short, token, Address, Bytes, BytesN, Env, Vec,
@@ -32,7 +31,6 @@ pub struct RouterConfig {
     pub treasurer_pk: BytesN<1952>,
     pub usdc_sac: Address,
     pub cctp_messenger: Address,
-    pub mock_rails: Address,
     pub vk: VerificationKey,
     pub max_route_amount: i128,
     pub attestation_ttl_secs: u64,
@@ -88,12 +86,16 @@ impl Router {
         env.storage().instance().set(&DataKey::Paused, &false);
     }
 
+    fn extend_ttl(env: &Env) {
+        env.storage().instance().extend_ttl(100_000, 535_679);
+    }
     fn config(env: &Env) -> RouterConfig {
         env.storage().instance().get(&DataKey::Config).unwrap()
     }
 
     fn require_admin(env: &Env) {
         Self::config(env).admin.require_auth();
+        Self::extend_ttl(env);
     }
 
     fn is_paused(env: &Env) -> bool {
@@ -169,6 +171,7 @@ impl Router {
         proof: Groth16Proof,
         public_signals: Vec<BytesN<32>>,
     ) -> Result<BytesN<32>, ScrubError> {
+        Self::extend_ttl(&env);
         if Self::is_paused(&env) {
             return Err(ScrubError::Paused);
         }
@@ -238,6 +241,11 @@ impl Router {
         env.storage()
             .persistent()
             .set(&DataKey::Attestation(attestation_id.clone()), &attestation);
+        env.storage().persistent().extend_ttl(
+            &DataKey::Attestation(attestation_id.clone()),
+            100_000,
+            535_679,
+        );
         env.events().publish(
             (symbol_short!("attest"), symbol_short!("stored")),
             attestation_id.clone(),
@@ -259,6 +267,7 @@ impl Router {
         req: RouteRequest,
         treasurer_sig: BytesN<3309>,
     ) -> Result<BytesN<32>, ScrubError> {
+        Self::extend_ttl(&env);
         if Self::is_paused(&env) {
             return Err(ScrubError::Paused);
         }
@@ -284,6 +293,9 @@ impl Router {
         env.events()
             .publish((symbol_short!("gate"), symbol_short!("route_sig")), true);
 
+        if req.rail != 0 {
+            return Err(ScrubError::RailNotAllowed);
+        }
         // Gate: policy limits and allowlists.
         if req.amount <= 0 || req.amount > cfg.max_route_amount {
             return Err(ScrubError::PolicyLimit);
@@ -330,6 +342,9 @@ impl Router {
         env.storage()
             .persistent()
             .set(&DataKey::Nonce(req.nonce), &true);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Nonce(req.nonce), 100_000, 535_679);
         let mut preimage = Bytes::from_slice(&env, b"SCRUB:ROUTE:");
         preimage.extend_from_slice(&attestation_id.to_array());
         preimage.extend_from_slice(&req.nonce.to_be_bytes());
@@ -371,19 +386,7 @@ impl Router {
                 );
                 route_id.clone()
             }
-            1 | 2 => {
-                // In-router dispatch stub for rails 1/2. Moves no funds;
-                // live Axelar/LayerZero messages go through the adapters.
-                let mocks = MockRailsClient::new(&env, &cfg.mock_rails);
-                mocks.send_mock(
-                    &req.rail,
-                    &route_id,
-                    &req.amount,
-                    &req.dest_domain,
-                    &req.vault,
-                )
-            }
-            _ => return Err(ScrubError::PolicyLimit),
+            _ => return Err(ScrubError::RailNotAllowed),
         };
 
         let record = RouteRecord {
@@ -398,6 +401,9 @@ impl Router {
         env.storage()
             .persistent()
             .set(&DataKey::Route(route_id.clone()), &record);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Route(route_id.clone()), 100_000, 535_679);
         env.events().publish(
             (symbol_short!("route"), symbol_short!("complete")),
             route_id.clone(),

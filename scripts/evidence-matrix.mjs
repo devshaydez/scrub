@@ -21,7 +21,7 @@ const attestorKey = (id) => JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys
 const treasurer = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/treasurer.json"), "utf8"));
 const rows = deployments.evidenceMatrix?.rows ?? [];
 const save = () => {
-  deployments.evidenceMatrix = { updated: "2026-12-19", rows };
+  deployments.evidenceMatrix = { updated: new Date().toISOString().slice(0, 10), rows, total: rows.length, pass: rows.filter((r) => r.result === "PASS").length, blocked: rows.filter((r) => r.result === "BLOCKED").length };
   fs.writeFileSync(deploymentsPath, JSON.stringify(deployments, null, 2) + "\n");
 };
 function row(name, result, hash, detail) {
@@ -42,20 +42,22 @@ function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
   v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
   v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
   const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a]);
+  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
+  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
 }
-function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf) {
+function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf, railValue = 0) {
   const amt = Buffer.alloc(16);
   amt.writeBigInt64BE(BigInt(amount) >> 64n, 0);
   amt.writeBigUInt64BE(BigInt(amount) & ((1n << 64n) - 1n), 8);
   const d = Buffer.alloc(4); d.writeUInt32BE(destDomain);
   const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
   const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf]);
+  const rail = Buffer.alloc(4); rail.writeUInt32BE(railValue);
+  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf, rail]);
 }
-function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.now() / 1000) + 1800, rail = 1, flipSig = false, attestationId = deployments.attestationId, destDomain = 6, vault = vault32 }) {
+function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.now() / 1000) + 1800, rail = 0, flipSig = false, attestationId = deployments.attestationId, destDomain = 6, vault = vault32 }) {
   const idBuf = Buffer.from(attestationId, "hex");
-  const msg = routeMessage(amount, destDomain, vault, nonce, expiry, idBuf);
+  const msg = routeMessage(amount, destDomain, vault, nonce, expiry, idBuf, rail);
   const sig = Buffer.from(ml_dsa65.sign(msg, Buffer.from(treasurer.secretKey, "hex")));
   if (flipSig) sig[100] ^= 1;
   const req = scStruct({
@@ -90,7 +92,8 @@ let routeFootprint = null;
 let attestFootprint = null;
 async function failRow(name, gate, contractId, fn, args) {
   if (fn === "route" && !routeFootprint) {
-    routeFootprint = await simulateRaw(deployer, C.router, "route", routeArgs({ nonce: 950 }));
+    
+routeFootprint = await simulateRaw(deployer, C.router, "route", routeArgs({ nonce: 950 }));
     if (!routeFootprint.transactionData) console.log("route footprint sim error:", routeFootprint.error);
   }
   if (fn === "submit_attestation" && !attestFootprint) {
@@ -101,6 +104,29 @@ async function failRow(name, gate, contractId, fn, args) {
   return row(name, blocked ? "BLOCKED" : "NOT BLOCKED", r.hash, `${gate}; status=${r.status}; ${r.simError ?? ""}`);
 }
 
+// Refresh a live epoch-7 attestation first (headline TTL is 1h).
+{
+  const StellarSdk = await import("@stellar/stellar-sdk");
+  const asset = StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other"), StellarSdk.xdr.ScVal.scvSymbol("BTC")]);
+  const read = await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", "lastprice", [asset], src);
+  const valuation = BigInt(read.value.price) / 10_000_000n;
+  const args = await attestArgs({ valuation });
+  const r = await invoke(deployer, C.router, "submit_attestation", args, "matrix setup: fresh epoch-7 attestation");
+  deployments.attestationId = Buffer.from(r.value).toString("hex");
+  save();
+  console.log("fresh attestation", deployments.attestationId, "valuation", valuation.toString());
+}
+async function waitReflectorAge(minAge) {
+  const StellarSdk = await import("@stellar/stellar-sdk");
+  const asset = StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other"), StellarSdk.xdr.ScVal.scvSymbol("BTC")]);
+  for (;;) {
+    const read = await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", "lastprice", [asset], src);
+    const age = Math.floor(Date.now() / 1000) - Number(read.value.timestamp);
+    console.log("reflector BTC age", age, "s (need >", minAge, ")");
+    if (age > minAge) return;
+    await new Promise((r) => setTimeout(r, 15000));
+  }
+}
 routeFootprint = await simulateRaw(deployer, C.router, "route", routeArgs({ nonce: 950 }));
 if (!routeFootprint.transactionData) throw new Error("route footprint sim failed: " + routeFootprint.error);
 console.log("route footprint ok");
@@ -116,14 +142,15 @@ await failRow("proof bound to a different report", "CommitmentMismatch #3", C.ro
 // 3. Flipped attestor signature.
 await failRow("flipped attestor signature", "ML-DSA-65 host trap CAP-87", C.router, "submit_attestation", await attestArgs({ flipSig: true }));
 // 5. Stale oracle.
-await invoke(deployer, C.quorum, "set_limits", [scU64(1), scU32(50)], "matrix staleness 1s");
+await waitReflectorAge(75);
+await invoke(deployer, C.quorum, "set_limits", [scU64(60), scU32(50)], "matrix staleness 60s");
 try {
   await failRow("stale oracle readings", "StaleOracle #5", C.router, "route", routeArgs({ nonce: 902 }));
 } finally {
   await invoke(deployer, C.quorum, "set_limits", [scU64(10800), scU32(50)], "matrix restore staleness");
 }
-// 6. Peg broken: tighten peg band to 0 bps, route blocked, restore.
-await invoke(deployer, C.quorum, "set_peg_limits", [scU32(0), scU64(43200)], "matrix peg band 0");
+// 6. Peg broken: tighten peg band to 1bp, route blocked, restore.
+await invoke(deployer, C.quorum, "set_peg_limits", [scU32(1), scU64(43200)], "matrix peg band 1bp");
 try {
   await failRow("USDC peg broken", "PegBroken #19", C.router, "route", routeArgs({ nonce: 903 }));
 } finally {
@@ -152,6 +179,7 @@ try {
   row("attest bad valuation (setup)", "PASS", r.hash, "attestation stored; route must fail quorum");
   await failRow("valuation no oracle agrees with", "QuorumFailed #4", C.router, "route", routeArgs({ attestationId: badId, nonce: 901 }));
 }
+await failRow("non-production rail", "RailNotAllowed #22", C.router, "route", routeArgs({ nonce: 914, rail: 1 }));
 await failRow("only one attestor signature", "ThresholdNotMet #20 (2-of-3)", C.router, "submit_attestation", await attestArgs({ signerIds: [1] }));
 await failRow("duplicate attestor signer", "DuplicateSigner #21", C.router, "submit_attestation", await attestArgs({ signerIds: [1, 1] }));
 await failRow("unregistered attestor signer", "AttestorInactive #1", C.router, "submit_attestation", await attestArgs({ signerIds: [1, 99] }));

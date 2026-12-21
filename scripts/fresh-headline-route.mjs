@@ -26,6 +26,19 @@ const deployer = await getDeployer();
 const save = () => fs.writeFileSync(deploymentsPath, JSON.stringify(d, null, 2) + "\n");
 const cliKey = (role) => JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys", `${role}.json`), "utf8"));
 
+async function stellarTxMeta(hash) {
+  const { server } = await import("./lib.mjs");
+  const tx = await server.getTransaction(hash);
+  return { ledger: tx.ledger, createdAtUtc: tx.createdAt ? new Date(tx.createdAt * 1000).toISOString() : null, status: tx.status };
+}
+async function evmTxMeta(provider, hash) {
+  const [tx, receipt] = await Promise.all([provider.getTransaction(hash), provider.getTransactionReceipt(hash)]);
+  const block = await provider.getBlock(receipt.blockNumber);
+  return { from: tx.from, to: tx.to, block: receipt.blockNumber,
+    timestampUtc: new Date(Number(block.timestamp) * 1000).toISOString(),
+    gasUsed: receipt.gasUsed.toString(), gasPriceWei: (receipt.gasPrice ?? tx.gasPrice)?.toString() ?? null,
+    feeWei: receipt.fee?.toString() ?? null, status: receipt.status };
+}
 const provider = new ethers.JsonRpcProvider(process.env.BASE_SEPOLIA_RPC_URL ?? "https://sepolia.base.org");
 const evmKey = JSON.parse(fs.readFileSync(path.join(ROOT, ".keys", "evm.json"), "utf8")).privateKey;
 const wallet = new ethers.Wallet(evmKey, provider);
@@ -91,6 +104,7 @@ async function preflight() {
   }
   const valuation = await fetchValuation();
   const quorum = await simulate(C.quorum, "read_quorum", [scI128(valuation)], deployer.publicKey());
+  const quorumJson = JSON.parse(JSON.stringify(quorum.value ?? null, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
   const eth = await provider.getBalance(wallet.address);
   const state = await vaultState();
   console.log(JSON.stringify({
@@ -100,7 +114,7 @@ async function preflight() {
     evmDeployer: wallet.address, evmEth: ethers.formatEther(eth),
     vault: vaultAddr, vaultState: state,
   }, null, 2));
-  return { routerUsdc: BigInt(bal.value), nonces, valuation, state };
+  return { routerUsdc: BigInt(bal.value), nonces, valuation, state, quorum: quorumJson, quorumStatus: Array.isArray(quorumJson) ? quorumJson[1] : null };
 }
 
 function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
@@ -109,7 +123,8 @@ function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
   v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
   v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
   const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a]);
+  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
+  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
 }
 function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf) {
   const amt = Buffer.alloc(16);
@@ -118,7 +133,8 @@ function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationId
   const dd = Buffer.alloc(4); dd.writeUInt32BE(destDomain);
   const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
   const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, dd, vaultBuf, n, x, attestationIdBuf]);
+  const rail = Buffer.alloc(4); rail.writeUInt32BE(0);
+  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, dd, vaultBuf, n, x, attestationIdBuf, rail]);
 }
 
 const REPORT = {
@@ -199,7 +215,8 @@ if (pre.routerUsdc < BigInt(AMOUNT_STROOPS)) throw new Error(`router USDC ${pre.
 
 d.headlineRoute ??= {};
 const H = d.headlineRoute;
-H.note = "Fresh headline route 2026-12-19: new epoch 8 attestation and new nonce, so burn/mint/credit/supply share one route ID credited in the headline vault.";
+H.note = `Fresh headline route ${new Date().toISOString().slice(0,10)} on the fresh Phase B deployment: epoch 8 attestation, nonce 1, burn/mint/credit/supply/Axelar/LayerZero share one route ID credited in the fresh vault.`;
+H.oraclePricesAtAttest = { readAtUtc: new Date().toISOString(), valuationBtcUsd1e7: pre.valuation.toString(), quorum: pre.quorum };
 H.vault = vaultAddr;
 H.amountBurnedUsdc = "1";
 H.stateBefore ??= pre.state;
@@ -208,22 +225,32 @@ save();
 if (!H.attestTx) {
   const a = await attest(pre.valuation);
   Object.assign(H, { attestTx: a.tx, attestCpu: a.cpu, attestationId: a.attestationId,
-                     epoch: EPOCH, reportCommitment: a.commitment, valuationBtcUsd1e7: a.valuationBtcUsd1e7 });
+                     epoch: EPOCH, reportCommitment: a.commitment, valuationBtcUsd1e7: a.valuationBtcUsd1e7,
+                     attestMeta: await stellarTxMeta(a.tx) });
+  d.attestationId = a.attestationId; d.txs.attest = a.tx;
   save(); console.log("attest recorded", a);
 }
 if (!H.burnTx) {
-  const nonce = Object.entries(pre.nonces).find(([n, used]) => Number(n) >= 3 && !used)?.[0];
-  if (nonce === undefined) throw new Error("no unused nonce >= 3 in scanned range");
+  const nonce = Object.entries(pre.nonces).find(([n, used]) => Number(n) >= 1 && !used)?.[0];
+  if (nonce === undefined) throw new Error("no unused nonce >= 1 in scanned range");
   H.evmBlockBeforeBurn = await provider.getBlockNumber();
   H.liquidBeforeMint = (await vault.liquidBalance()).toString();
   save();
   const b = await burn(H.attestationId, Number(nonce));
-  Object.assign(H, { burnTx: b.tx, burnCpu: b.cpu, routeId: b.routeId, nonce: b.nonce });
+  Object.assign(H, { burnTx: b.tx, burnCpu: b.cpu, routeId: b.routeId, nonce: b.nonce, burnMeta: await stellarTxMeta(b.tx) });
+  d.routeId = b.routeId; d.nextNonce = b.nonce + 1; d.txs.cctpBurn = b.tx; d.txs.route = b.tx;
   save(); console.log("burn recorded", b);
 }
 if (!H.mintTx) {
   const m = await waitMint(H.burnTx, BigInt(H.liquidBeforeMint), H.evmBlockBeforeBurn);
   Object.assign(H, m);
+  if (m.mintTx) {
+    H.mintMeta = await evmTxMeta(provider, m.mintTx);
+    H.mintGasPayer = H.mintMeta.from;
+    H.cctpFeeUsdc6dec = (BigInt(AMOUNT_STROOPS) / 10n - BigInt(m.mintedUsdc6dec)).toString();
+    d.txs.cctpMint = m.mintTx; d.txs.cctpMintBaseSepolia = m.mintTx;
+    d.cctpMintedUsdc6dec = m.mintedUsdc6dec;
+  }
   save(); console.log("mint recorded", m);
 }
 const routeId32 = "0x" + H.routeId;
@@ -237,6 +264,7 @@ if (!H.creditTx) {
   const tx = await vault.creditRoute(routeId32, minted, commitment);
   const receipt = await tx.wait();
   H.creditTx = tx.hash; H.creditBlock = receipt.blockNumber; H.positionCommitment = commitment;
+  H.creditMeta = await evmTxMeta(provider, tx.hash);
   const pos = await vault.positions(commitment);
   H.position = { principal: pos.principal.toString(), shares: pos.shares.toString(), active: pos.active };
   H.stateAfterCredit = await vaultState();
@@ -246,6 +274,8 @@ if (!H.supplyTx) {
   const tx = await vault.supplyToAave(minted);
   const receipt = await tx.wait();
   H.supplyTx = tx.hash; H.supplyBlock = receipt.blockNumber;
+  H.supplyMeta = await evmTxMeta(provider, tx.hash);
+  d.yield = { ...d.yield, supplyTx: tx.hash, suppliedUsdc6dec: minted.toString() };
   H.stateAfterSupply = await vaultState();
   save(); console.log("supply recorded", tx.hash, H.stateAfterSupply);
 }

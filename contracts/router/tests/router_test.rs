@@ -57,7 +57,6 @@ fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
         treasurer_pk: pk(env, "treasurer_pk"),
         usdc_sac: Address::generate(env),
         cctp_messenger: Address::generate(env),
-        mock_rails: Address::generate(env),
         vk: dummy_vk(env),
         max_route_amount: 1_000_000_000,
         attestation_ttl_secs: 3600,
@@ -78,6 +77,12 @@ fn report(env: &Env) -> Report {
         commitment: BytesN::from_array(env, &[0xab; 32]),
         min_ratio_bps: 10_000,
     }
+}
+fn sig_key(env: &Env, key: &str) -> BytesN<3309> {
+    let b = fixture(env, key);
+    let mut arr = [0u8; 3309];
+    b.copy_into_slice(&mut arr);
+    BytesN::from_array(env, &arr)
 }
 fn sig(env: &Env) -> BytesN<3309> {
     let b = fixture(env, "report_sig");
@@ -134,7 +139,11 @@ fn inactive_attestor_rejected() {
 fn commitment_mismatch_rejected_after_valid_signature() {
     let env = Env::default();
     let h = setup(&env);
-    h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
+    h.registry.add_attestor(
+        &1,
+        &pk(&env, "attestor_pk"),
+        &sig_key(&env, "possession_sig"),
+    );
     // Valid ML-DSA report signature, but proof public signal commitment differs.
     let res = h.router.try_submit_attestation(
         &signers(&env, 1),
@@ -149,7 +158,11 @@ fn commitment_mismatch_rejected_after_valid_signature() {
 fn bad_proof_rejected_after_valid_signature_and_commitment() {
     let env = Env::default();
     let h = setup(&env);
-    h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
+    h.registry.add_attestor(
+        &1,
+        &pk(&env, "attestor_pk"),
+        &sig_key(&env, "possession_sig"),
+    );
     let res = h.router.try_submit_attestation(
         &signers(&env, 1),
         &report(&env),
@@ -163,7 +176,11 @@ fn bad_proof_rejected_after_valid_signature_and_commitment() {
 fn paused_router_rejects_attestation() {
     let env = Env::default();
     let h = setup(&env);
-    h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
+    h.registry.add_attestor(
+        &1,
+        &pk(&env, "attestor_pk"),
+        &sig_key(&env, "possession_sig"),
+    );
     h.router.pause();
     assert!(h.router.paused());
     let res = h.router.try_submit_attestation(
@@ -181,7 +198,11 @@ fn paused_router_rejects_attestation() {
 fn threshold_not_met_with_single_signer() {
     let env = Env::default();
     let h = setup_threshold(&env, 2);
-    h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
+    h.registry.add_attestor(
+        &1,
+        &pk(&env, "attestor_pk"),
+        &sig_key(&env, "possession_sig"),
+    );
     let res = h.router.try_submit_attestation(
         &signers(&env, 1),
         &report(&env),
@@ -195,7 +216,11 @@ fn threshold_not_met_with_single_signer() {
 fn duplicate_signer_rejected() {
     let env = Env::default();
     let h = setup_threshold(&env, 2);
-    h.registry.add_attestor(&1, &pk(&env, "attestor_pk"));
+    h.registry.add_attestor(
+        &1,
+        &pk(&env, "attestor_pk"),
+        &sig_key(&env, "possession_sig"),
+    );
     let res = h.router.try_submit_attestation(
         &signers(&env, 2),
         &report(&env),

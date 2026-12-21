@@ -12,12 +12,15 @@ ceremony contributors, external audit, SSO, KMS/HSM) remains roadmap.
    route authorization, key rotation and recovery, and a pre-sign receipt
    showing amount, destination, vault, nonce, expiry, remaining cap, oracle
    age and gate results. Signing keys never live in browser storage.
-2. **Trusted setup and audit ceremony.** The current Groth16 setup is
-   single-contribution and disclosed as hackathon-grade. Production needs a
+2. **Trusted setup and audit ceremony.** The current Groth16 setup had
+   three phase-2 contributions by non-independent contributors (same
+   operator/machine, `docs/CEREMONY_TRANSCRIPT.md`) and is disclosed as
+   hackathon-grade. Production needs a
    multi-party ceremony with a published transcript, pinned verification-key
    hashes, and an independent audit. The Verify screen should let an auditor
-   check those artifacts, plus a versioned deployment changelog (previous
-   contracts already exist in `deployments.json`).
+   check those artifacts, plus a versioned deployment changelog (`deployments.v1.json` records the
+   previous deployment; wasm/EVM hashes in `deployments.json` are already
+   re-checked by `scrub verify`).
 3. **Guardrails change management.** Changing caps, allowlists, thresholds,
    expiry windows, pause state or rails goes simulate, diff, execute
    (two-person rule or timelock), verify on-chain. Add an emergency-pause

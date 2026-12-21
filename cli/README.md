@@ -92,7 +92,7 @@ it. Expected shape:
     "router": "C...",
     "attestorRegistry": "C...",
     "quorum": "C...",
-    "mockRails": "C..."
+    "axelarAdapter": "C...", "layerzeroAdapter": "C..."
   },
   "evmVault": "0x...",
   "txs": { "attest": "hash", "route": "hash", "cctpBurn": "hash", "cctpMint": "hash" },
@@ -112,7 +112,7 @@ are big-endian. No length prefixes, no padding except the vault field. Domain
 separators are raw UTF-8 with no NUL terminator. ML-DSA-65 signing uses the
 empty FIPS 204 context string (see ambiguities below).
 
-### REPORT (attestor signs) — 76 bytes
+### REPORT (attestor signs) — 80 bytes
 
 | Offset | Length | Field |
 | --- | --- | --- |
@@ -121,6 +121,7 @@ empty FIPS 204 context string (see ambiguities below).
 | 24 | 16 | `valuation_price` i128 BE, scaled 1e7 (e.g. USDC/USD 1.0000000 = 10000000) |
 | 40 | 32 | `commitment` (Poseidon commitment from the reserves circuit) |
 | 72 | 4 | `attestor_id` u32 BE |
+| 76 | 4 | `min_ratio_bps` u32 BE (bound into the signature) |
 
 Golden example (epoch 1, valuation 1.0000000, commitment `00…01`, attestor 7),
 asserted in `test/messages.test.js`:
@@ -129,10 +130,10 @@ asserted in `test/messages.test.js`:
 524f555445523a5245504f52543a5631 0000000000000001
 00000000000000000000000000989680
 0000000000000000000000000000000000000000000000000000000000000001
-00000007
+00000007 00003a98
 ```
 
-### ROUTE (treasurer signs) — 115 bytes
+### ROUTE (treasurer signs) — 119 bytes
 
 | Offset | Length | Field |
 | --- | --- | --- |
@@ -143,6 +144,7 @@ asserted in `test/messages.test.js`:
 | 67 | 8 | `nonce` u64 BE |
 | 75 | 8 | `expiry` u64 BE, Unix seconds |
 | 83 | 32 | `attestation_id` (id of the stored attestation this route relies on) |
+| 115 | 4 | `rail` u32 BE (bound into the signature; only 0 = CCTP settles, others revert `RailNotAllowed` #22) |
 
 Golden example (amount 10.5000000, domain 6, vault `0x1111…1111`, nonce 42,
 expiry 1893456000, attestation `abab…ab`), asserted in `test/messages.test.js`:
@@ -153,6 +155,7 @@ expiry 1893456000, attestation `abab…ab`), asserted in `test/messages.test.js`
 0000000000000000000000001111111111111111111111111111111111111111
 000000000000002a 0000000070dbd880
 abababababababababababababababababababababababababababababababab
+00000000
 ```
 
 ### Scaling note

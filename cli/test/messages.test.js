@@ -10,26 +10,27 @@ import {
   parseScaled1e7,
 } from '../src/messages.js';
 
-test('REPORT message layout is deterministic (golden hex, 76 bytes)', () => {
+test('REPORT message layout is deterministic (golden hex, 80 bytes)', () => {
   const msg = buildReportMessage({
     epoch: 1,
     valuationPriceScaled: 10_000_000n, // 1.0000000 scaled 1e7
     commitment: '00'.repeat(31) + '01',
     attestorId: 7,
   });
-  assert.equal(msg.length, 76);
+  assert.equal(msg.length, 80);
   assert.equal(
     bytesToHex(msg),
-    // "ROUTER:REPORT:V1" || epoch u64 BE || valuation i128 BE || commitment 32B || attestor_id u32 BE
+    // "ROUTER:REPORT:V1" || epoch u64 BE || valuation i128 BE || commitment 32B || attestor_id u32 BE || min_ratio_bps u32 BE (default 15000)
     '524f555445523a5245504f52543a5631' +
       '0000000000000001' +
       '00000000000000000000000000989680' +
       '0000000000000000000000000000000000000000000000000000000000000001' +
-      '00000007',
+      '00000007' +
+      '00003a98',
   );
 });
 
-test('ROUTE message layout is deterministic (golden hex, 115 bytes)', () => {
+test('ROUTE message layout is deterministic (golden hex, 119 bytes)', () => {
   const msg = buildRouteMessage({
     amountScaled: 105_000_000n, // 10.5000000 scaled 1e7
     destDomain: 6, // Base Sepolia CCTP domain
@@ -38,18 +39,19 @@ test('ROUTE message layout is deterministic (golden hex, 115 bytes)', () => {
     expiry: 1_893_456_000,
     attestationId: 'ab'.repeat(32),
   });
-  assert.equal(msg.length, 115);
+  assert.equal(msg.length, 119);
   assert.equal(
     bytesToHex(msg),
     // "ROUTER:ROUTE:V1" || amount i128 BE || dest_domain u32 BE || vault padded 32B
-    // || nonce u64 BE || expiry u64 BE || attestation_id 32B
+    // || nonce u64 BE || expiry u64 BE || attestation_id 32B || rail u32 BE (default 0)
     '524f555445523a524f5554453a5631' +
       '00000000000000000000000006422c40' +
       '00000006' +
       '0000000000000000000000001111111111111111111111111111111111111111' +
       '000000000000002a' +
       '0000000070dbd880' +
-      'ab'.repeat(32),
+      'ab'.repeat(32) +
+      '00000000',
   );
 });
 

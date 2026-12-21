@@ -1,6 +1,6 @@
 # Scrub EVM Vault (Base Sepolia)
 
-> Current deployment is ScrubVaultV2 (`0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A`), which supplies USDC to Aave v3 on Base Sepolia for real testnet yield and disables simulated yield. This document describes the v1 vault that V2 inherits from; where it says simulated yield, that is v1 behavior, superseded in V2. EVM tests: 29 passing.
+> Current deployment is ScrubVaultV2 (`0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A`), which supplies USDC to Aave v3 on Base Sepolia for real testnet yield and disables simulated yield. This document describes the v1 vault that V2 inherits from; where it says simulated yield, that is v1 behavior, superseded in V2. EVM tests: 29 passing.
 
 Destination vault for Scrub routes. The Stellar-side router gates a
 transfer (ZK reserves proof + oracle quorum + ML-DSA-65 authorization), then

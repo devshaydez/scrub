@@ -139,15 +139,16 @@ function concat(parts) {
  *   || valuation_price  i128 BE (16 bytes, scaled 1e7, e.g. USDC/USD)
  *   || commitment       32 bytes (Poseidon commitment from the reserves circuit)
  *   || attestor_id      u32 BE  (4 bytes)
- * Total: 76 bytes.
+ * Total: 80 bytes.
  */
-export function buildReportMessage({ epoch, valuationPriceScaled, commitment, attestorId }) {
+export function buildReportMessage({ epoch, valuationPriceScaled, commitment, attestorId, minRatioBps = 15000 }) {
   return concat([
     new TextEncoder().encode(REPORT_DOMAIN),
     u64be(epoch, 'epoch'),
     i128be(valuationPriceScaled, 'valuation_price'),
     fixedBytes(commitment, 32, 'commitment'),
     u32be(attestorId, 'attestor_id'),
+    u32be(minRatioBps, 'min_ratio_bps'),
   ]);
 }
 
@@ -171,9 +172,9 @@ export function padEvmAddress(vault) {
  *   || nonce           u64 BE  (8 bytes)
  *   || expiry          u64 BE  (8 bytes, Unix seconds)
  *   || attestation_id  32 bytes (id of the stored attestation this route relies on)
- * Total: 115 bytes.
+ * Total: 119 bytes.
  */
-export function buildRouteMessage({ amountScaled, destDomain, vault, nonce, expiry, attestationId }) {
+export function buildRouteMessage({ amountScaled, destDomain, vault, nonce, expiry, attestationId, rail = 0 }) {
   return concat([
     new TextEncoder().encode(ROUTE_DOMAIN),
     i128be(amountScaled, 'amount'),
@@ -182,5 +183,6 @@ export function buildRouteMessage({ amountScaled, destDomain, vault, nonce, expi
     u64be(nonce, 'nonce'),
     u64be(expiry, 'expiry'),
     fixedBytes(attestationId, 32, 'attestation_id'),
+    u32be(rail, 'rail'),
   ]);
 }

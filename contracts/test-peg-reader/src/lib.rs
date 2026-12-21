@@ -28,6 +28,7 @@ impl TestPegReader {
     }
 
     pub fn set_prices(env: Env, btc_price: i128, usdc_price: i128) {
+        env.storage().instance().extend_ttl(100_000, 535_679);
         let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
         admin.require_auth();
         env.storage().instance().set(&DataKey::BtcPrice, &btc_price);

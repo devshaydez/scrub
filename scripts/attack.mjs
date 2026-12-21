@@ -54,20 +54,22 @@ function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
   v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
   v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
   const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a]);
+  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
+  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
 }
-function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf) {
+function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf, railValue = 0) {
   const amt = Buffer.alloc(16);
   amt.writeBigInt64BE(BigInt(amount) >> 64n, 0);
   amt.writeBigUInt64BE(BigInt(amount) & ((1n << 64n) - 1n), 8);
   const d = Buffer.alloc(4); d.writeUInt32BE(destDomain);
   const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
   const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf]);
+  const rail = Buffer.alloc(4); rail.writeUInt32BE(railValue);
+  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf, rail]);
 }
-function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.now() / 1000) + 1800, rail = 1, flipSig = false, attestationId = deployments.attestationId, destDomain = 6, vault = vault32 }) {
+function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.now() / 1000) + 1800, rail = 0, flipSig = false, attestationId = deployments.attestationId, destDomain = 6, vault = vault32 }) {
   const idBuf = Buffer.from(attestationId, "hex");
-  const msg = routeMessage(amount, destDomain, vault, nonce, expiry, idBuf);
+  const msg = routeMessage(amount, destDomain, vault, nonce, expiry, idBuf, rail);
   const sig = Buffer.from(ml_dsa65.sign(msg, Buffer.from(treasurer.secretKey, "hex")));
   if (flipSig) sig[100] ^= 1;
   const req = scStruct({
@@ -76,6 +78,37 @@ function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.
   });
   return [scBytes(idBuf), req, scBytes(sig)];
 }
+
+
+// Refresh a live epoch-7 attestation so route scenarios reach their own
+// gate (headline attestation may be past its 1h TTL by the time this runs).
+async function refreshAttestation() {
+  const StellarSdk = await import("@stellar/stellar-sdk");
+  const asset = StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other"), StellarSdk.xdr.ScVal.scvSymbol("BTC")]);
+  const read = await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", "lastprice", [asset], src);
+  const valuation = BigInt(read.value.price) / 10_000_000n;
+  const commitmentDec = await computeReservesCommitment(REPORT);
+  const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
+  const { proof, publicSignals } = await cachedProof();
+  const report = scStruct({ epoch: scU64(7), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
+  const signals = scVec(publicSignals.map((x) => scBytes(Buffer.from(BigInt(x).toString(16).padStart(64, "0"), "hex"))));
+  const r = await invoke(deployer, C.router, "submit_attestation", [twoSigners(valuation, commitmentBuf), report, proofToScVal(proof), signals], "attack setup: fresh epoch-7 attestation");
+  deployments.attestationId = Buffer.from(r.value).toString("hex");
+  fs.writeFileSync(deploymentsPath, JSON.stringify(deployments, null, 2) + "\n");
+  console.log("fresh attestation", deployments.attestationId, "valuation", valuation.toString());
+}
+async function waitReflectorAge(minAge) {
+  const StellarSdk = await import("@stellar/stellar-sdk");
+  const asset = StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other"), StellarSdk.xdr.ScVal.scvSymbol("BTC")]);
+  for (;;) {
+    const read = await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", "lastprice", [asset], src);
+    const age = Math.floor(Date.now() / 1000) - Number(read.value.timestamp);
+    console.log("reflector BTC age", age, "s (need >", minAge, ")");
+    if (age > minAge) return;
+    await new Promise((r) => setTimeout(r, 15000));
+  }
+}
+await refreshAttestation();
 
 // 1. Reserves below liabilities: circuit cannot produce a proof.
 try {
@@ -153,7 +186,8 @@ try {
 
 // 4. Stale readings: tighten our own staleness bound to 1s, route, restore.
 {
-  await invoke(deployer, C.quorum, "set_limits", [scU64(1), scU32(50)], "attack setup: staleness 1s");
+  await waitReflectorAge(75);
+  await invoke(deployer, C.quorum, "set_limits", [scU64(60), scU32(50)], "attack setup: staleness 60s");
   try {
     const sim = await simulate(C.router, "route", routeArgs({ nonce: 902 }), src);
     record("stale oracle readings", "oracle quorum staleness (StaleOracle #5)", /Error\(Contract, #5\)/, sim);
@@ -197,9 +231,9 @@ try {
   }
 }
 
-// 10. Peg gate: tighten band to 0, route must fail PegBroken, restore.
+// 10. Peg gate: tighten band to 1bp, route must fail PegBroken, restore.
 {
-  await invoke(deployer, C.quorum, "set_peg_limits", [scU32(0), scU64(43200)], "attack setup: peg band 0");
+  await invoke(deployer, C.quorum, "set_peg_limits", [scU32(1), scU64(43200)], "attack setup: peg band 1bp");
   try {
     const sim = await simulate(C.router, "route", routeArgs({ nonce: 910 }), src);
     record("USDC peg broken", "peg gate (PegBroken #19)", /Error\(Contract, #19\)/, sim);
@@ -230,6 +264,10 @@ try {
   record("vault not allowlisted", "policy allowlist (VaultNotAllowed #14)", /Error\(Contract, #14\)/, sim2);
 }
 
+{
+  const sim = await simulate(C.router, "route", routeArgs({ nonce: 913, rail: 1 }), src);
+  record("non-production rail", "rail allowlist (RailNotAllowed #22)", /Error\(Contract, #22\)/, sim);
+}
 deployments.attacks = results;
 fs.writeFileSync(deploymentsPath, JSON.stringify(deployments, null, 2));
 const blocked = results.filter((r) => r.result === "BLOCKED").length;

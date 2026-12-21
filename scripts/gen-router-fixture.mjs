@@ -8,6 +8,7 @@ function reportMessage(epoch, valuation, commitmentHex, attestorId) {
   const v = Buffer.alloc(16); v.writeBigInt64BE(BigInt(valuation) >> 64n, 0); v.writeBigUInt64BE(BigInt(valuation) & ((1n<<64n)-1n), 8); parts.push(v);
   parts.push(Buffer.from(commitmentHex, "hex"));
   const a = Buffer.alloc(4); a.writeUInt32BE(attestorId); parts.push(a);
+  const r = Buffer.alloc(4); r.writeUInt32BE(10000); parts.push(r);
   return Buffer.concat(parts);
 }
 const commitment = "ab".repeat(32);
@@ -20,6 +21,7 @@ fs.writeFileSync(new URL("../contracts/router/tests/router_fixture.json", import
   attestor_pk: Buffer.from(attestor.publicKey).toString("hex"),
   treasurer_pk: Buffer.from(treasurer.publicKey).toString("hex"),
   report_sig: Buffer.from(sig).toString("hex"),
+  possession_sig: Buffer.from(ml_dsa65.sign(Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0,0,0,1]), Buffer.from(attestor.publicKey)]), attestor.secretKey)).toString("hex"),
   commitment, epoch: 1, valuation_price: 10000000, attestor_id: 1,
 }, null, 2));
 console.log("written");

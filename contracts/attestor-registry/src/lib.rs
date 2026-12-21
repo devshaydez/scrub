@@ -2,7 +2,10 @@
 #![allow(deprecated)] // events().publish is fine for audit trail; contractevent migration is cosmetic
 //! Attestor registry: holds allowed attestor ML-DSA-65 public keys with
 //! rotation and deactivation. Gate 3a (attestor authorization) starts here.
-use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, BytesN, Env};
+use scrub_common::verify_ml_dsa_65;
+use soroban_sdk::{
+    contract, contractimpl, contracttype, symbol_short, Address, Bytes, BytesN, Env,
+};
 
 #[derive(Clone)]
 #[contracttype]
@@ -32,8 +35,22 @@ impl AttestorRegistry {
         admin.require_auth();
     }
 
-    pub fn add_attestor(env: Env, attestor_id: u32, public_key: BytesN<1952>) {
+    pub fn add_attestor(
+        env: Env,
+        attestor_id: u32,
+        public_key: BytesN<1952>,
+        possession_sig: BytesN<3309>,
+    ) {
         Self::require_admin(&env);
+        // Proof of key possession: attestor signs
+        // "SCRUB:ATTESTOR:REGISTER:V1" || attestor_id u32BE || public_key.
+        // One operator could still hold several IDs; that remains an
+        // off-chain trust assumption, documented in README/ARCHITECTURE.
+        let mut msg = Bytes::from_slice(&env, b"SCRUB:ATTESTOR:REGISTER:V1");
+        msg.extend_from_slice(&attestor_id.to_be_bytes());
+        msg.extend_from_slice(&public_key.to_array());
+        verify_ml_dsa_65(&env, &public_key, &msg, &possession_sig);
+        env.storage().instance().extend_ttl(100_000, 535_679);
         let attestor = Attestor {
             public_key,
             active: true,
@@ -42,6 +59,9 @@ impl AttestorRegistry {
         env.storage()
             .persistent()
             .set(&DataKey::Attestor(attestor_id), &attestor);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Attestor(attestor_id), 100_000, 535_679);
         env.events().publish(
             (symbol_short!("attestor"), symbol_short!("added")),
             attestor_id,

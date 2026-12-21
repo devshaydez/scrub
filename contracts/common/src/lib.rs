@@ -32,6 +32,8 @@ pub enum ScrubError {
     PegBroken = 19,
     ThresholdNotMet = 20,
     DuplicateSigner = 21,
+    RailNotAllowed = 22,
+    LimitOutOfBounds = 23,
 }
 // Note: there is deliberately no BadSignature error. CAP-87
 // env.crypto().ml_dsa_65_verify panics/traps on an invalid signature.
@@ -115,18 +117,19 @@ pub struct QuorumResult {
 }
 
 /// REPORT message: "ROUTER:REPORT:V1" || epoch u64BE || valuation i128BE ||
-/// commitment 32B || attestor_id u32BE  (76 bytes, matches cli/)
+/// commitment 32B || attestor_id u32BE || min_ratio_bps u32BE (80 bytes)
 pub fn report_message(env: &Env, report: &Report, attestor_id: u32) -> Bytes {
     let mut msg = Bytes::from_slice(env, b"ROUTER:REPORT:V1");
     msg.extend_from_slice(&report.epoch.to_be_bytes());
     msg.extend_from_slice(&report.valuation_price.to_be_bytes());
     msg.extend_from_slice(&report.commitment.to_array());
     msg.extend_from_slice(&attestor_id.to_be_bytes());
+    msg.extend_from_slice(&report.min_ratio_bps.to_be_bytes());
     msg
 }
 
 /// ROUTE message: "ROUTER:ROUTE:V1" || amount i128BE || dest_domain u32BE ||
-/// vault 32B || nonce u64BE || expiry u64BE || attestation_id 32B (115 bytes)
+/// vault 32B || nonce u64BE || expiry u64BE || attestation_id 32B || rail u32BE (119 bytes)
 pub fn route_message(env: &Env, req: &RouteRequest, attestation_id: &BytesN<32>) -> Bytes {
     let mut msg = Bytes::from_slice(env, b"ROUTER:ROUTE:V1");
     msg.extend_from_slice(&req.amount.to_be_bytes());
@@ -135,6 +138,7 @@ pub fn route_message(env: &Env, req: &RouteRequest, attestation_id: &BytesN<32>)
     msg.extend_from_slice(&req.nonce.to_be_bytes());
     msg.extend_from_slice(&req.expiry.to_be_bytes());
     msg.extend_from_slice(&attestation_id.to_array());
+    msg.extend_from_slice(&req.rail.to_be_bytes());
     msg
 }
 
@@ -181,9 +185,18 @@ pub fn verify_groth16(
     if !bn.g1_is_on_curve(&Bn254G1Affine::from_bytes(proof.a.clone()))
         || !bn.g1_is_on_curve(&Bn254G1Affine::from_bytes(proof.c.clone()))
         || !bn.g1_is_on_curve(&Bn254G1Affine::from_bytes(vk.alpha.clone()))
+        || vk
+            .ic
+            .iter()
+            .any(|ic| !bn.g1_is_on_curve(&Bn254G1Affine::from_bytes(ic)))
     {
         return false;
     }
+    // G2 points (proof.b, vk.beta/gamma/delta): soroban-sdk 30 exposes no
+    // g2_is_on_curve / subgroup host function (only g1_is_on_curve and
+    // pairing_check), so G2 on-curve/subgroup validation is whatever the
+    // pairing_check host function enforces; infinity G2 points are
+    // rejected above. This is a stated host limit, not a silent gap.
     let mut vk_x = Bn254G1Affine::from_bytes(vk.ic.get(0).unwrap());
     for (i, signal) in public_signals.iter().enumerate() {
         let ic = Bn254G1Affine::from_bytes(vk.ic.get((i + 1) as u32).unwrap());
@@ -331,16 +344,4 @@ pub trait OracleQuorum {
     /// fresh), 2 = quorum failed (fewer than 2 agree). Router maps status to
     /// distinct ScrubError codes.
     fn read_quorum(env: Env, valuation_price: i128) -> (QuorumResult, u32);
-}
-
-#[contractclient(name = "MockRailsClient")]
-pub trait MockRails {
-    fn send_mock(
-        env: Env,
-        rail_kind: u32,
-        route_id: BytesN<32>,
-        amount: i128,
-        dest_domain: u32,
-        vault: BytesN<32>,
-    ) -> BytesN<32>;
 }

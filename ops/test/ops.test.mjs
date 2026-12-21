@@ -14,7 +14,7 @@ test('guardrails diff and unsafe threshold flagged', () => {
   assert.equal(s.ok, false); assert.equal(s.diff.length, 2);
 });
 test('preflight catches expired and reused nonce', () => {
-  const p = preflight({ amount: '1', nonce: 3, expiry: 1, vault: d.headlineRoute.vault }, d);
+  const p = preflight({ amount: '1', nonce: d.headlineRoute.nonce, expiry: 1, vault: d.headlineRoute.vault }, d);
   assert.deepEqual(p.problems.map(x => x.code).sort(), [6, 7]);
 });
 import { runChecks } from '../alerts.mjs';

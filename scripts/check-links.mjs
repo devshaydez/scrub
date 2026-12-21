@@ -181,7 +181,8 @@ for (const [value, at] of proseOnly) infos.push(`not in deployments.json: ${valu
     if (!hash) errors.push(`matrix row missing hash: ${name}`);
     else if (!extras.includes(hash)) errors.push(`matrix/extras mismatch ${name}: ${hash} not in audit extras`);
   }
-  for (const c of ["executedCount=3","receivedCount=3"])
+  const dep = JSON.parse(fs.readFileSync(path.join(ROOT, "deployments.json"), "utf8"));
+  for (const c of [`executedCount=${dep.axelar?.executedCount}`, `receivedCount=${dep.layerzero?.arbSepolia?.receivedCount}`])
     if ((readme.match(new RegExp(c, "g")) || []).length < 2) errors.push(`count ${c} not consistent in matrix and extras`);
 }
 

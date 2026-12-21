@@ -127,6 +127,18 @@
       "name": "DuplicateSigner",
       "message": "Same attestor signed twice; signatures must be distinct.",
       "nextAction": "Replace the duplicate with a different active attestor."
+    },
+    {
+      "code": 22,
+      "name": "RailNotAllowed",
+      "message": "That rail is not a production rail. Only CCTP (rail 0) settles USDC.",
+      "nextAction": "Re-sign the route with rail 0."
+    },
+    {
+      "code": 23,
+      "name": "LimitOutOfBounds",
+      "message": "That admin limit is outside the on-chain allowed bounds.",
+      "nextAction": "Choose a value inside the documented bounds."
     }
   ]
 }

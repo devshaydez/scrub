@@ -34,6 +34,7 @@ import {
   baseSepoliaAddressUrl,
   baseSepoliaTxUrl,
   contractExists,
+  contractWasmHash,
   getEventsForContract,
   getTransactionRpc,
   horizonGet,
@@ -443,6 +444,33 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
       check(val !== null && val > 0n, 'Vault totalAssets read-back (Base Sepolia eth_call)', `vault=${vault}, totalAssets=${val}`);
     } catch (err) { check(false, 'Vault totalAssets read-back (Base Sepolia eth_call)', err.message); }
   } else check(false, 'Vault read-back', 'UNVERIFIED: no vault recorded');
+
+
+  // 3c. Artifact hashes recorded in deployments.json vs live chain state:
+  // Stellar wasm hash per contract instance, EVM runtime code sha256.
+  const wasmHashes = data?.artifactHashes?.wasm || {};
+  for (const [name, expected] of Object.entries(wasmHashes)) {
+    const id = data?.contracts?.[name] || data?.testPegReader?.[name === 'testPegReader' ? 'reader' : name];
+    if (!id) { check(false, `Wasm hash ${name}`, 'UNVERIFIED: no contract id recorded'); continue; }
+    try {
+      const actual = await contractWasmHash(id);
+      check(actual === expected, `Wasm hash ${name} matches deployments.json`, `${id} wasm=${actual}`);
+    } catch (err) { check(false, `Wasm hash ${name}`, err.message); }
+  }
+  const runtimeHashes = data?.artifactHashes?.evmRuntimeCodeSha256 || {};
+  for (const [name, expected] of Object.entries(runtimeHashes)) {
+    const address = data?.evmDeploys?.[name]?.address;
+    if (!address) { check(false, `EVM runtime code hash ${name}`, 'UNVERIFIED: no address recorded'); continue; }
+    const rpc = name === 'layerzeroReceiver'
+      ? (process.env.SCRUB_ARB_RPC_URL || 'https://sepolia-rollup.arbitrum.io/rpc')
+      : (process.env.SCRUB_BASE_RPC_URL || 'https://sepolia.base.org');
+    try {
+      const res = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getCode', params: [address, 'latest'] }) });
+      const body = await res.json();
+      const actual = body?.result ? createHash('sha256').update(Buffer.from(body.result.slice(2), 'hex')).digest('hex') : null;
+      check(actual === expected, `EVM runtime code hash ${name} matches deployments.json`, `${address} sha256=${actual}`);
+    } catch (err) { check(false, `EVM runtime code hash ${name}`, err.message); }
+  }
 
   // 4. Recorded CCTP legs, when deployments.json carries them.
   if (data?.txs?.cctpBurn) {

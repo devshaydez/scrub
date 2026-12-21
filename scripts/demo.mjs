@@ -1,6 +1,7 @@
 // Scrub end-to-end demo on Stellar testnet.
-// Usage: node scripts/demo.mjs [setup|quorum|attest|route-mock|route-cctp|all]
-// Every step prints its tx hash; nothing is faked. Mock rails print MOCKED.
+// Usage: node scripts/demo.mjs [setup|quorum|attest|route-cctp|all]
+// Every step prints its tx hash; nothing is faked. Rail 0 (CCTP) is the
+// only production rail; other rails revert RailNotAllowed #22.
 import fs from "fs";
 import path from "path";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
@@ -29,7 +30,7 @@ function evmAccount() {
   fs.writeFileSync(p, JSON.stringify(rec), { mode: 0o600 });
   return rec;
 }
-const vaultEvm = process.env.VAULT_EVM_ADDRESS || evmAccount().address;
+const vaultEvm = process.env.VAULT_EVM_ADDRESS || deployments.evmVaultV2 || deployments.evmVault || evmAccount().address;
 const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(vaultEvm.slice(2), "hex")]);
 
 // Message layouts match contracts/common and cli/README.md exactly.
@@ -39,7 +40,8 @@ function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
   v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
   v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
   const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a]);
+  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
+  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
 }
 function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf) {
   const amt = Buffer.alloc(16);
@@ -48,18 +50,19 @@ function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationId
   const d = Buffer.alloc(4); d.writeUInt32BE(destDomain);
   const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
   const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf]);
+  const rail = Buffer.alloc(4); rail.writeUInt32BE(0);
+  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf, rail]);
 }
 
 async function setup() {
   const attestor = cliKey("attestor");
   let r = await invoke(deployer, C.attestorRegistry, "add_attestor",
-    [scU32(1), scBytes(Buffer.from(attestor.publicKey, "hex"))], "registry add_attestor(1)");
+    [scU32(1), scBytes(Buffer.from(attestor.publicKey, "hex")), scBytes(Buffer.from(ml_dsa65.sign(Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0,0,0,1]), Buffer.from(attestor.publicKey,"hex")]), Buffer.from(attestor.secretKey,"hex"))))], "registry add_attestor(1)");
   deployments.txs.add_attestor = r.hash;
   for (const id of [2, 3]) {
     const key = cliKey(`attestor${id}`);
     r = await invoke(deployer, C.attestorRegistry, "add_attestor",
-      [scU32(id), scBytes(Buffer.from(key.publicKey, "hex"))], `registry add_attestor(${id})`);
+      [scU32(id), scBytes(Buffer.from(key.publicKey, "hex")), scBytes(Buffer.from(ml_dsa65.sign(Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0,0,0,id]), Buffer.from(key.publicKey,"hex")]), Buffer.from(key.secretKey,"hex"))))], `registry add_attestor(${id})`);
     deployments.txs[`add_attestor_${id}`] = r.hash;
   }
   r = await invoke(deployer, C.router, "allow_destination", [scU32(6), scBool(true)], "router allow_destination(6 Base Sepolia)");
@@ -165,7 +168,8 @@ async function route(rail, amountStroops = 10_000_000) {
     expiry: scU64(expiry),
     rail: scU32(rail),
   });
-  const label = rail === 0 ? "[2-4/5] route via CCTP (quorum + ML-DSA + policy, real burn)" : `[2-4/5] route via MOCKED rail ${rail} (quorum + ML-DSA + policy)`;
+  if (rail !== 0) throw new Error("only rail 0 (CCTP) is a production rail; other rails revert RailNotAllowed #22");
+  const label = "[2-4/5] route via CCTP (quorum + ML-DSA + policy, real burn)";
   const sim = await simulate(C.router, "route", [scBytes(attestationIdBuf), req, scBytes(Buffer.from(sig))], deployer.publicKey());
   console.log("route simulate:", JSON.stringify(sim, (_, v) => (typeof v === "bigint" ? v.toString() : v)));
   if (sim.error) throw new Error("route simulation failed: " + sim.error);
@@ -173,13 +177,8 @@ async function route(rail, amountStroops = 10_000_000) {
   const routeId = Buffer.from(r.value).toString("hex");
   console.log("route_id", routeId, "cpu", r.cpu);
   deployments.nextNonce = nonce + 1;
-  if (rail === 0) {
-    deployments.txs.cctpBurn = r.hash;
-    deployments.routeId = routeId;
-  } else {
-    deployments.txs.route_mock = r.hash;
-    deployments.mockRouteId = routeId;
-  }
+  deployments.txs.cctpBurn = r.hash;
+  deployments.routeId = routeId;
   deployments.cpu = { ...(deployments.cpu || {}), [`route_rail_${rail}`]: r.cpu };
   save();
   return routeId;
@@ -189,12 +188,10 @@ const cmd = process.argv[2] || "all";
 if (cmd === "setup") await setup();
 else if (cmd === "quorum") await quorum();
 else if (cmd === "attest") await attest();
-else if (cmd === "route-mock") await route(1);
 else if (cmd === "route-cctp") await route(0, Number(process.env.AMOUNT_STROOPS || 10_000_000));
 else if (cmd === "all") {
   await setup();
   await quorum();
   await attest();
-  await route(1);
-  console.log("RESULT: mock-rail route complete (MOCKED Axelar). CCTP leg is route-cctp after funding router with testnet USDC.");
+  console.log("RESULT: setup + quorum + attest complete. Run route-cctp after funding the router with testnet USDC (scripts/fund-usdc.mjs) to burn via CCTP.");
 } else throw new Error("unknown command " + cmd);
