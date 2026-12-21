@@ -261,6 +261,7 @@ Production path, ordered by what blocks a real treasury pilot: signer console wi
 - `cli/` Scrub CLI: keygen, verify, attack. Legacy `attest`/`route` sign locally only and refuse submission against the current threshold ABI; the proven submission path is `scripts/demo.mjs`.
 - `dashboard/` Static dashboard over `deployments.json`: gate matrix, route history, attack lab results.
 - `evm/` ScrubVaultV2 on Base Sepolia with Aave v3 supply, Groth16 position verifier, Axelar and LayerZero receivers.
+- `ops/` Audit packet export (`node ops/audit-packet.mjs [--csv]`), signer service, indexer, alerts, ceremony tooling.
 - `scripts/` Deploy, demo, attack, Axelar and LayerZero send, link audit.
 - `STATUS.md` Full status record with IDs and hashes.
 - `deployments.json` Machine-readable record of the headline route, contracts, evidence matrix and recorded results; some early historical hashes live only in STATUS.md (check-links lists them as INFO).
