@@ -44,4 +44,22 @@ const sf=h.stateFinal||{};
  const rows=[['Router (Stellar testnet)',d.contracts.router],['Quorum (Stellar testnet)',d.contracts.quorum],['Attestor registry (Stellar testnet)',d.contracts.attestorRegistry],['Axelar adapter (Stellar testnet)',d.contracts.axelarAdapter],['Vault (Base Sepolia)',h.vault]];
  document.getElementById('contracts').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td></tr>`).join('');
 fetch('../errors.json').then(r=>r.json()).then(j=>{document.getElementById('errors').innerHTML=j.errors.map(e=>`<tr><td><details><summary>${esc(e.message)}</summary>Technical detail: #${e.code} ${esc(e.name)}</details></td><td>${esc(e.message)}</td><td>${esc(e.nextAction)}</td></tr>`).join('')}).catch(()=>{document.getElementById('errors').innerHTML='<tr><td colspan="3">unavailable</td></tr>'});
+
+ document.getElementById('c-vault').value=h.vault;
+ document.getElementById('c-nonce').value=(h.nonce??0)+1;
+ document.getElementById('c-expiry').value=Math.floor(Date.now()/1000)+3600;
+ const receipt=()=>({role:document.getElementById('role').value,org:document.getElementById('org').value||'unlabeled',amount:document.getElementById('c-amount').value,destination:'base-sepolia',vault:document.getElementById('c-vault').value,nonce:Number(document.getElementById('c-nonce').value),expiry:Number(document.getElementById('c-expiry').value),attestationId:h.attestationId,remainingCap:'unavailable (read on-chain before signing)',oracleAge:'unavailable (check freshness before signing)',gateResults:'preflight: node ops/preflight.mjs'});
+ document.getElementById('receipt').onclick=()=>{document.getElementById('receipt-out').textContent=JSON.stringify(receipt(),null,2)};
+ document.getElementById('sign').onclick=async()=>{const r=receipt();if(r.role==='auditor'){document.getElementById('receipt-out').textContent='Auditor role is read-only.';return}
+  try{const resp=await fetch('http://127.0.0.1:8787/sign-route',{method:'POST',headers:{'content-type':'application/json','x-scrub-role':r.role},body:JSON.stringify(r)});document.getElementById('receipt-out').textContent=JSON.stringify(await resp.json(),null,2)}
+  catch(e){document.getElementById('receipt-out').textContent='Signer service unavailable: run SCRUB_TREASURER_KEY=<keyfile> node ops/signer-service.mjs on your machine. No key was entered in the browser.'}};
+ document.getElementById('g-sim').onclick=()=>{const cap=document.getElementById('g-cap').value,th=Number(document.getElementById('g-threshold').value);
+  const problems=[];if(cap&&!(Number(cap)>0))problems.push('cap must be positive');if(th<2)problems.push('threshold below 2 removes threshold protection');
+  document.getElementById('g-out').textContent=JSON.stringify({diff:[{field:'capUsdc',to:cap||null},{field:'threshold',to:th}],problems,requires:'two-person approval, admin transaction, on-chain verify read-back'},null,2)};
+ document.getElementById('w-check').onclick=()=>{document.getElementById('w-out').textContent=JSON.stringify({migrationWithdrawTx:d.yield?.migration?.withdrawTx||'unavailable',method:d.yield?.migration?.method||'unavailable'},null,2)};
+ const packet=()=>({routeId:'0x'+h.routeId,steps:{attest:h.attestTx,burn:h.burnTx,mint:h.mintTx,credit:h.creditTx,supply:h.supplyTx},verifierCommand:'node cli/bin/scrub.js verify',limits:'Testnet only. No audit claimed.'});
+ const dl=(name,text,type)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()};
+ document.getElementById('dl-json').onclick=()=>dl('scrub-audit-packet.json',JSON.stringify(packet(),null,2),'application/json');
+ document.getElementById('dl-csv').onclick=()=>dl('scrub-audit-packet.csv','field,value\n'+Object.entries(packet().steps).map(([k,v])=>`step.${k},${v}`).join('\n'),'text/csv');
+ document.getElementById('statuspage').innerHTML=`<p>Recorded status: headline route supplied, Iris ${esc(h.irisStatus||'unavailable')}, vault totalAssets ${esc(sf.totalAssets??'unavailable')} at Base block ${esc(sf.block??'unavailable')}. Live checks: <code>node ops/alerts.mjs</code>. Incident history: none recorded in deployments.json.</p>`;
 }).catch(e=>{document.getElementById('status').textContent='Could not load deployments.json: '+e.message});

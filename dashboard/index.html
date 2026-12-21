@@ -12,5 +12,19 @@
 <section><h2>Contracts</h2><div class="wrap"><table><thead><tr><th>Contract</th><th>ID / address</th></tr></thead><tbody id="contracts"></tbody></table></div></section>
 <section><h2>Attack lab</h2><p id="attacknote"></p><div class="wrap"><table><thead><tr><th>Bad route</th><th>Blocked by</th><th>Result</th></tr></thead><tbody id="attacks"></tbody></table></div></section>
 <section><h2>What a blocked route means</h2><div class="wrap"><table><thead><tr><th>Error</th><th>Plain English</th><th>Next action</th></tr></thead><tbody id="errors"></tbody></table></div></section>
+<section><h2>Signer console (testnet)</h2>
+<p>Roles: <select id="role"><option>treasurer</option><option>attestor</option><option>auditor</option></select>
+Org profile: <input id="org" placeholder="fund name (label only)"> <span class="badge">SSO-ready stub, not connected</span></p>
+<p>Amount USDC <input id="c-amount" value="1"> Vault <input id="c-vault" size="44"> Nonce <input id="c-nonce" type="number"> Expiry unix <input id="c-expiry" type="number"></p>
+<button id="receipt">Show pre-sign receipt</button> <button id="sign">Sign via local signer service</button>
+<pre id="receipt-out">Keys never enter the browser: signing happens in ops/signer-service.mjs on your machine (env key path). Auditor role is read-only.</pre></section>
+<section><h2>Guardrails change (simulate, diff, verify)</h2>
+<p>Proposed cap USDC <input id="g-cap" type="number"> Threshold <input id="g-threshold" type="number" value="2">
+<button id="g-sim">Simulate diff</button></p><pre id="g-out">Execute needs two-person approval and an admin transaction; this page never submits.</pre></section>
+<section><h2>Withdrawal</h2><p>Position proof + nullifier withdrawal: prove ownership of a commitment position without revealing which depositor owns it; nullifier stops reuse. Queue/time-to-settle and liquidity warnings are roadmap; the proven withdraw tx is in deployments.json.</p>
+<button id="w-check">Check recorded withdrawal evidence</button><pre id="w-out"></pre></section>
+<section><h2>Audit packet</h2><button id="dl-json">Download JSON</button> <button id="dl-csv">Download CSV</button>
+<p>Route receipt, hashes and verifier command, generated in-browser from deployments.json. Full export: <code>node ops/audit-packet.mjs</code></p></section>
+<section><h2>Status</h2><div id="statuspage">Loading recorded status…</div></section>
 <footer>Testnet only. Verify yourself: <code>node cli/bin/scrub.js verify</code> · <a href="https://github.com/devshaydez/scrub">github.com/devshaydez/scrub</a></footer>
 </main><script src="app.js"></script></body></html>
