@@ -1,0 +1,1624 @@
+{
+  "network": "testnet",
+  "headlineRoute": {
+    "funding": {
+      "swapTx": "7ce7698e7333ce0f94870033b05308933ac21a3bfd4d3ecea5e1e06ea2cfc488",
+      "transferTx": "d073b039eb78a27ecdf9915bc17c282a0b591837efa20fd2013b9d914792f3e6",
+      "amountUsdc": "2",
+      "source": "SDEX path payment XLM -> USDC, SAC transfer deployer -> router"
+    },
+    "note": "Fresh headline route 2026-12-19: new epoch 8 attestation and new nonce, so burn/mint/credit/supply share one route ID credited in the headline vault.",
+    "vault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+    "amountBurnedUsdc": "1",
+    "stateBefore": {
+      "readAtUtc": "2026-12-19T07:14:17.299Z",
+      "block": 73712946,
+      "totalAssets": "7820109",
+      "totalShares": "7819997",
+      "accountedAssets": "7820024",
+      "aavePrincipal": "8760024",
+      "liquidUsdc": "940000",
+      "aTokenBalance": "8760109",
+      "unsyncedYield": "85",
+      "backing": "9700109",
+      "liquidityIndex": "1.0345112855",
+      "supplyAprPct": "1.2470"
+    },
+    "attestTx": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+    "attestCpu": 38070261,
+    "attestationId": "5fe820f93eeaf16fb7de6b6968209d04072ca43f3f13c48912136a2475cce54f",
+    "epoch": 8,
+    "reportCommitment": "0262a1b7d63282efc8299714ba7a4fd38d726c3bb1ce8e02cb9659ef1cadaedc",
+    "valuationBtcUsd1e7": "470481913517",
+    "evmBlockBeforeBurn": 73712997,
+    "liquidBeforeMint": "940000",
+    "burnTx": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+    "burnCpu": 12646501,
+    "routeId": "93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d",
+    "nonce": 3,
+    "mintedUsdc6dec": "940000",
+    "mintTx": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
+    "mintBlock": 73713036,
+    "irisStatus": "complete",
+    "eventNonce": "0x35e6224547b1d515ef18764c1176b6c6db32d3a41f56cc87b386af34f21a50c0",
+    "creditTx": "0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f",
+    "creditBlock": 73713105,
+    "positionCommitment": "0x0db60c174d95b4ff20a4762b6eef280a55ab9cf1794d31ec281981dea9ef4ebc",
+    "position": {
+      "principal": "940000",
+      "shares": "939988",
+      "active": true
+    },
+    "stateAfterCredit": {
+      "readAtUtc": "2026-12-19T07:14:49.390Z",
+      "block": 73713106,
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "accountedAssets": "8760109",
+      "aavePrincipal": "8760109",
+      "liquidUsdc": "1880000",
+      "aTokenBalance": "8760109",
+      "unsyncedYield": "0",
+      "backing": "10640109",
+      "liquidityIndex": "1.0345112855",
+      "supplyAprPct": "1.2470"
+    },
+    "supplyTx": "0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9",
+    "supplyBlock": 73713113,
+    "stateAfterSupply": {
+      "readAtUtc": "2026-12-19T07:14:54.931Z",
+      "block": 73713133,
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "accountedAssets": "8760109",
+      "aavePrincipal": "9700109",
+      "liquidUsdc": "940000",
+      "aTokenBalance": "9700109",
+      "unsyncedYield": "0",
+      "backing": "10640109",
+      "liquidityIndex": "1.0345212811",
+      "supplyAprPct": "1.2470"
+    },
+    "creditedRoutesRouteId": true,
+    "stateFinal": {
+      "readAtUtc": "2026-12-19T07:14:55.365Z",
+      "block": 73713136,
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "accountedAssets": "8760109",
+      "aavePrincipal": "9700109",
+      "liquidUsdc": "940000",
+      "aTokenBalance": "9700109",
+      "unsyncedYield": "0",
+      "backing": "10640109",
+      "liquidityIndex": "1.0345212811",
+      "supplyAprPct": "1.2470"
+    }
+  },
+  "contracts": {
+    "spike": "CDLKORZZ6IKRJRSOKSI3YGMGRGMGVVTHDGOUQWFWSZGCEYHBJEIUNBOU",
+    "attestorRegistry": "CD7EVZI2R5TH7LCCB4XJIWUP52VQGR3GPJZBPX5XJKKSA52CTK3V7CEH",
+    "mockRails": "CDH432YSYCVKQ23AAS3ZRMVDYUCUPUHZHLLXGC5RZPCJDS5RNHJ2WGV5",
+    "quorum": "CDOBMDWF4CC3VHHEW77VHYDO5ZHIBPZ7LDFRYLIL4XMXMT4XFRJJMSUG",
+    "router": "CBAVHOA3ZDQKNSBQBLTM3UPLXKGNEWZXXFWQY6CF4YPSHCITGB4N7QML",
+    "axelarAdapter": "CCUS4TIBHJ76677IABSB3HBKC7BGK5CPD577EMLLR43XGU3GJ562R6ON",
+    "layerzeroAdapter": "CBPJ2FDF75KITPMCFQZYQNAFGIEA4G3NYLCVIQHXBTWGJGO52SQFXE42",
+    "testPegReader": "CDC2B6G3GD5RPADTUI46X7SGNLILARUN2JSUXW7KQSKX3PW3XHHB66UQ",
+    "axelarReceiverBaseSepolia": "0xEEDE275710Fd7ea6d25dD7f4665da3EDf6875825",
+    "layerzeroReceiverArbSepolia": "0x1eE303CAc9771cD9C40AcD0C39e3425A3A81f568"
+  },
+  "txs": {
+    "deploy_spike": "6fee625d1c7188e50a58f84c656850824cbf45e43f10d4f4df999ed012e464c8",
+    "spike_ml_dsa_verify": "056df0cda821328ae8cd301fdbbeadb62cb317362de781987b494f25cf82e904",
+    "deploy_attestorRegistry": "7364d1cc3f42ce988ce5121ff1e52e2813efc14441919135f9be90ab94da73be",
+    "deploy_quorum": "0be9311b3d8fbc0cd7ca072a8e8a93296fd6b3efdc05df3c5262b59ae1467a83",
+    "deploy_mockRails": "7c9dcee21782e7b79709005dcfdb004f2cb62b08b283be2b3041117cf1a8284d",
+    "deploy_router": "4360089037daf86c74753827b754b3b7ef9f948c16ed40a6a6645e371ebebaa7",
+    "add_attestor": "6b6506f8f0e882be7e7c4900de8def78604803887c7de8758e5334a1756df6c6",
+    "allow_destination": "9d1f94bd8fcabb8eb52731b86c7b87d2df2fc1c301ef05729165964835857d28",
+    "allow_vault": "9a464db0672c6cfca8dcccc57d46c1afe36b983b108e14efe19d5f1661fa8c0d",
+    "attest": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+    "route_mock": "1dc86e049e4af77982b5cef390196addc88c640f9519a4ec415022fe331f2d2f",
+    "usdc_trustline": "86d80d495d8b3af1433a8b4553279167b1e97c99200fc013e135ee31d40c3955",
+    "usdc_swap": "e7fb34f953897ac1ac5ec28eec990c782159f54ca03b105325a7a4f3610497a3",
+    "fund_router_usdc": "f4076de142d4e492398fccb53d5e7bee1a4ffdd5ed4eae11bb5429135ccf0ed9",
+    "cctpBurn": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+    "cctpMintBaseSepolia": "0x23ddd7f89639fbc5847745be94f0984808ec652613a44f2eba6e0728588c64c0",
+    "route": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+    "cctpMint": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
+    "deploy_axelarAdapter": "a5edbbc816237b988fc84a1a1b4198299fa0f2b5d7b76201e7b8898385967159",
+    "axelarSend": "999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077",
+    "deploy_quorum_peg_gate": "59b489323ef69ba84567a8f653d6aa4e9ab384bcdf637e71bed02480cb2f5510",
+    "deploy_router_peg_gate": "6042e894571c5ec6f57c86fa7b20bf6dd8a9256d6b495b0a7b467234587f2711",
+    "allow_destination_peg_gate": "032393984cb4da8c6e81deba826bdbd5ce762cf17879b96658fb97abd27cf478",
+    "allow_vault_peg_gate": "cd6fc628fb84dd9537e62d896c0fa849377d2572c355ebaa71013457aafcb46f",
+    "add_attestor_2": "bbdf01f94e986782982d73f64d79630087d5970a3f1ecdeeba86ee49849d6d40",
+    "add_attestor_3": "a9d013e5a20de64ffe2887c23149c0515a0b5639462ad5dd850f1016dac3b079"
+  },
+  "attacks": [
+    {
+      "name": "reserves below liabilities",
+      "gate": "ZK reserves proof",
+      "expected": "/Assert Failed[\\s\\S]*Reserves/",
+      "result": "BLOCKED",
+      "detail": "proof generation failed: Error: Assert Failed. Error in template Num2Bits_5 line: 38\nError in template Reserves_80 line: 69\n"
+    },
+    {
+      "name": "proof bound to a different report",
+      "gate": "ZK proof bound to signed report (CommitmentMismatch #3)",
+      "expected": "/Error\\(Contract, #3\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #3)"
+    },
+    {
+      "name": "valuation no oracle agrees with",
+      "gate": "oracle quorum (QuorumFailed #4)",
+      "expected": "/Error\\(Contract, #4\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #4)"
+    },
+    {
+      "name": "stale oracle readings",
+      "gate": "oracle quorum staleness (StaleOracle #5)",
+      "expected": "/Error\\(Contract, #5\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #5)"
+    },
+    {
+      "name": "flipped treasurer signature",
+      "gate": "ML-DSA-65 authorization (host trap, CAP-87)",
+      "expected": "/Error\\(Crypto|InvalidSignature|trap/i",
+      "result": "BLOCKED",
+      "detail": "ML-DSA-65 signature invalid: host verifier trapped (CAP-87), transaction failed, no error code by design"
+    },
+    {
+      "name": "replayed route nonce",
+      "gate": "policy/replay (NonceUsed #6)",
+      "expected": "/Error\\(Contract, #6\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #6)"
+    },
+    {
+      "name": "expired route authorization",
+      "gate": "ML-DSA route expiry (Expired #7)",
+      "expected": "/Error\\(Contract, #7\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #7)"
+    },
+    {
+      "name": "amount over policy cap",
+      "gate": "policy limit (PolicyLimit #8)",
+      "expected": "/Error\\(Contract, #8\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #8)"
+    },
+    {
+      "name": "route while paused",
+      "gate": "circuit breaker (Paused #9)",
+      "expected": "/Error\\(Contract, #9\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #9)"
+    },
+    {
+      "name": "USDC peg broken",
+      "gate": "peg gate (PegBroken #19)",
+      "expected": "/Error\\(Contract, #19\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #19)"
+    },
+    {
+      "name": "only one attestor signature",
+      "gate": "2-of-3 threshold (ThresholdNotMet #20)",
+      "expected": "/Error\\(Contract, #20\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #20)"
+    },
+    {
+      "name": "destination not allowlisted",
+      "gate": "policy allowlist (DestinationNotAllowed #13)",
+      "expected": "/Error\\(Contract, #13\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #13)"
+    },
+    {
+      "name": "vault not allowlisted",
+      "gate": "policy allowlist (VaultNotAllowed #14)",
+      "expected": "/Error\\(Contract, #14\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #14)"
+    }
+  ],
+  "deployer": "GACBI4CTLJRQTW4AC2NWKSVJTK6IH35J4XGS6FYZUUETXJV5RL72HY5S",
+  "cpu": {
+    "submit_attestation": 38091650,
+    "route_rail_1": 8475488,
+    "route_rail_0": 12677461
+  },
+  "evmVault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+  "evmVaultNote": "deployed vault contract",
+  "nextNonce": 4,
+  "mockRouteId": "b63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
+  "history": [
+    {
+      "router_v1_no_forwarding_hook": "CAXCEIAJM2HBYKA2FRDX33C6UT757JUPAVOVZY52WFQZEDCWTTC2T2W3",
+      "attest": "e397335a2f36f7b152b4505d44764e77caccad6d4858d835ff7f00031cad748a",
+      "route_mock": "562931c82f7ac2a9f11918eb1c8d731f4854edbab09ebb007774e55014b8699b"
+    },
+    {
+      "quorum_dia_v1": "CDMNWRRKB6ACOUAO4SBBKII4J6SFD4KDY6Z7AD2PIGFECK3RRWIIAC3A",
+      "router_v2_dia_quorum": "CANKCD5ZUSTX7KH27NQ2MF7RZSXFVRZZGLVD3J5ID5NEOTUPVX7NR7QT",
+      "attest": "f361c8e076d41aa4d6e3790d3d4d8eacd071bd15bebb86ab562d3604a6603c6f",
+      "route_mock": "a3efaaebbdff52d41fe2f3c622814d1ff2bbb4f4267eb204431e8fdd8ebd7159"
+    }
+  ],
+  "oracles": {
+    "valuationAsset": "BTC/USD",
+    "live": [
+      "reflector",
+      "redstone",
+      "chainlink"
+    ],
+    "chainlinkProxy": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4",
+    "chainlinkBtcUsdDataId": "01a0b4d920000332000000000000000000000000000000000000000000000000",
+    "dia": "archived/unavailable 2026-12-18, reader kept, not in quorum",
+    "band": "archived/unavailable 2026-12-18",
+    "pyth": "reader kept, unverified, paid subscription required, not in quorum",
+    "pegGate": {
+      "asset": "USDC/USD",
+      "readers": [
+        "reflector",
+        "redstone"
+      ],
+      "bandBps": 100,
+      "maxStalenessSecs": 43200,
+      "liveRead20261218": {
+        "reflector": 0.9999159,
+        "redstone": 0.9997995,
+        "pegAgreeCount": 2,
+        "status": 0
+      },
+      "chainlink": "no USDC/USD testnet feed found 2026-12-18"
+    }
+  },
+  "attestationId": "5fe820f93eeaf16fb7de6b6968209d04072ca43f3f13c48912136a2475cce54f",
+  "routeId": "93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d",
+  "cctp": {
+    "burnTx": "f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4",
+    "attestationStatus": "complete",
+    "eventNonce": "0x01ed8f42d3fc51ac97634701682b6e51b6533bbaedc56f7e1b4ac846f40ec831",
+    "message": "0x000000010000001b0000000601ed8f42d3fc51ac97634701682b6e51b6533bbaedc56f7e1b4ac846f40ec831da6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b80000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daa0000000000000000000000000000000000000000000000000000000000000000000007d0000007d0000000015045cd5ec0729a768fd5ad02505852df4f028dce830e5ac52209ba48483b2f01000000000000000000000000edd802e560abce0e98e4e35e30d2d3a607ea2d3a00000000000000000000000000000000000000000000000000000000000f42403887a54c3203161b44bce9f6f01c631184a191e9ecb124d80982a42db6d2f62f000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000000000ea600000000000000000000000000000000000000000000000000000000000000000636374702d666f72776172640000000000000000000000000000000000000000",
+    "attestation": "0xd20dca6db01dfc7f21833121d6cfcc065af9e5dc4f2bf55810056d63f305f35c63af94ec438b07106b49e20ccf16bd94e265cbe10b31630d2535b72d720914021b4d4944e9c23e9c0124dca89367d8f927c2e0198068b1649f0b88cd5b4ad8046339e3ae6aff0521f508d8536a238b0a4827a022cd6bdc006288ad171e26b499551c"
+  },
+  "cctpMintedUsdc6dec": 4940000,
+  "gates": {
+    "zkReservesProof": "real",
+    "oracleQuorum": "real",
+    "mlDsaAuthorization": "real",
+    "policyCircuitBreaker": "real",
+    "cctpRail": "real",
+    "axelarRail": "real GMP message approved and executed on Base Sepolia receiver, no tokens moved",
+    "layerzeroRail": "real message sent from Stellar testnet via EndpointV2 and delivered to Arbitrum Sepolia receiver (Base Sepolia has no receive library for EID 40600)",
+    "destinationVault": "real, ScrubVaultV2 on Base Sepolia",
+    "yield": "real, Aave v3 legacy market supply on Base Sepolia",
+    "pythReader": "unverified, paid subscription, not in quorum",
+    "diaReader": "unavailable, archived testnet instance",
+    "bandReader": "unavailable, archived testnet instance",
+    "usdcPegGate": "real, Reflector + RedStone USDC/USD 0.99-1.01 fail closed PegBroken #19, route f073ec2b06174b1350b9b84ad814e1d9367fcd582b2f9f6926813d0c217852b4"
+  },
+  "destinationVaultDeploy": {
+    "status": "deployed 18 Dec 2026 after the deployer was funded with Base Sepolia ETH",
+    "vault": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
+    "vaultDeployTx": "0x8610be23a481e600cfc3ae747d66ef6d34426ef40b85df22bf047b7c52432dc9",
+    "positionVerifier": "0x69314764724E568275f06167F252a4A1D8151f5A",
+    "positionVerifierDeployTx": "0x2ebd7fc17701a9cee5220cddd414134e073bf35e2260d0b2f1fabe5117c9fb65",
+    "usdcTransferTx": "0x47d1b42b56b97143c1ff26835747cd3c55fab7499c0a1dd9d5d91ea0039a7b71",
+    "creditRouteTx": "0xa123c956a523e690906f9d5a39ca95da9fc810d2b9461c7832440198c74e471c",
+    "routeId": "0x064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+    "amountUsdc": "4.94",
+    "verified": "vault code present, vault USDC 4.94, creditedRoutes(routeId)=true, totalAssets=4940000, EOA USDC 0"
+  },
+  "axelar": {
+    "rail": "real Axelar GMP message approved and executed on Base Sepolia receiver, no tokens moved",
+    "sourceChain": "stellar-2026-q1-2",
+    "gateway": "CB2JYOOZPHO43R57TC5PXV22QICKIDC5NKRF62BZG2J6JYFUIQPIAYY3",
+    "gasService": "CCLZOCGHHC6F6JCZHEUP53LDQHRBPPCNRYXOVFZFS3O63OGRC47CKCGV",
+    "xlmToken": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    "adapter": "CCUS4TIBHJ76677IABSB3HBKC7BGK5CPD577EMLLR43XGU3GJ562R6ON",
+    "destinationChain": "base-sepolia",
+    "destinationAddress": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
+    "payloadRouteId": "064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+    "gasEstimateStroops": "576387",
+    "gasPaidStroops": "1729161",
+    "tx": "999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077",
+    "messageId": "0x999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077-2",
+    "axelarscanStatus": "executing",
+    "axelarscanUrl": "https://testnet.axelarscan.io/gmp/999c64ecd6cb6bb1e0ae27326732d03755111eeb043def41c4142a4d16962077",
+    "note": "Fresh message to ScrubAxelarReceiver (Axelar executable) was approved and executed by Axelar relayer; receiver executedCount=1, route id recorded. Earlier message to vault (no executable) was approval only. No tokens move over Axelar; CCTP moves USDC.",
+    "axelarscanSimplifiedStatus": "approved",
+    "gasPaid": true,
+    "insufficientFee": false,
+    "approvedChain": "base-sepolia",
+    "approvedGateway": "0xe432150cce91c13a887f7D836923d5597adD8E31",
+    "payloadHash": "0x7a49a45ce52f67526717ca6a01d2964e6486de5dd437ac8531b8c6c1ebf42e91",
+    "stellarLedger": 6321191,
+    "receiver": "0xEEDE275710Fd7ea6d25dD7f4665da3EDf6875825",
+    "receiverDeployTx": "0xbbab37b6483f27bb59770e5cb002b8d37ec030cecacc67d1a635306c8327a23a",
+    "receiverGateway": "0xe432150cce91c13a887f7D836923d5597adD8E31",
+    "receiverTrustedSourceChain": "stellar-2026-q1-2",
+    "receiverTrustedSourceAddress": "CCUS4TIBHJ76677IABSB3HBKC7BGK5CPD577EMLLR43XGU3GJ562R6ON",
+    "executeSendTx": "1d477e709d72c6bf08a69e76297d065a5ed45edd0aeda978f5cdc421af03c9bd",
+    "executeDestination": "0xEEDE275710Fd7ea6d25dD7f4665da3EDf6875825",
+    "executeGasPaidStroops": "2960035",
+    "executed": true,
+    "executedCount": 3,
+    "executeCommandId": "0x128b18e08df4d66ff166d39fa51feb6585fe74801b0531ee2cf96fe3d9db85a5",
+    "executeRouteId": "0x93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d",
+    "axelarscanExecuteStatus": "executed",
+    "axelarscanExecuteTx": "0x618f0cdb141c51eb0f4757335c49e4a5c40341dd3259f2c96b0d90c415a95730",
+    "executeTx": "0x618f0cdb141c51eb0f4757335c49e4a5c40341dd3259f2c96b0d90c415a95730",
+    "approveTx": "0x620edab260a8f67c8c08d1b03f4b9b4b7be94212abd1754b45c6b3f946a8536d",
+    "previousDispatches": [
+      {
+        "sendTx": "67fba8d977176a73712858d9cc54f50866d9b84781a287304ccdc93ad6299db9",
+        "approveTx": "0x0792d808c646ce5f2d24ed838e707a9c70e2d07f12418f4cd685f17f362c4892",
+        "executeTx": "0x702a1fb2223b3f55cbcfee7285bfbfcb440a1b8ea4fae42843b517d87ea28774",
+        "routeId": "0x064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+        "executedCount": 1
+      }
+    ],
+    "executePayloadRouteId": "93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d"
+  },
+  "layerzero": {
+    "adapter": "CBPJ2FDF75KITPMCFQZYQNAFGIEA4G3NYLCVIQHXBTWGJGO52SQFXE42",
+    "adapterWasmHash": "4855c46911433e580d30ef12c4c573d829a84f84de09c7c64e0916d5157dfc3c",
+    "adapterUploadTx": "db75b06861896e44894aaa5973b12b3de4f0eb1e5f43924e1a276fc4f9e7e20e",
+    "adapterDeployTx": "653ff487306563d94d1dba7471101521c51675f2086a9661c58fa3b004bb932a",
+    "evmReceiver": "0x3Fa21946f0Cc3D11Dce40F1d98E375658C1D0dba",
+    "evmReceiverDeployTx": "0xabcc885e0dba36593f6f0961111f000fa76033796fc758c8d2ab7c6eea8bff12",
+    "setPeerTx": "44d43af755189044fa9e3f8bd2c6fc8191ef8153a6dd33bbf308c6efc25cab1a",
+    "evmSetPeerTx": "0xd6c9269ff0395d4413aa45f966ca2ae34d5627e3a92233e2efb88376f19b4d90",
+    "setDelegateTx": "c59766ada35ec8e9460e230f85059643c043c32b4a5e456ba9d3d57a6b3c3db4",
+    "setConfigTx": "cf2e223d8edde6d575775fb80698306325446b0026537cc888774de58e3127fc",
+    "evmReceiveConfigBlocked": "setReceiveLibrary reverted 0x391daaa4 (LZ_UnsupportedEid for EID 40600 on Base Sepolia; no default send/receive library)",
+    "srcEid": 40600,
+    "dstEid": 40245,
+    "endpoint": "CALTBA5S6GRJEHAXFP45LGGLKWWAF7HTZCPNUBUJF2HWWRRLQNV35AIV",
+    "uln302": "CCMLPCAWCPIIMXOHJJKU3NZLOFTT2O6QTB2UUFPN6SEHLK35QRHVKKMB",
+    "executor": "CCAVZ7ESAV3PDJ6PISRCXVZCXFFH4NGI7K7MVMZZDR33LC5AD3UPZATT",
+    "stellarDvn": "CB7EWGPRGD3R3CD2DIYIVXMOEFDINVBGBFFQLFMEMXFWJFJIMHA7ZLSA",
+    "evmEndpoint": "0x6edce65403992e310a62460808c4b910d972f10f",
+    "evmReceiveUln302": "0x12523de19dc41c91f7d2093e0cfbb76b17012c8d",
+    "evmDvn": "0xe1a12515f9ab2764b887bf60b923ca494ebbb2d6",
+    "confirmations": 1,
+    "message": "SCRUB:LAYERZERO:ROUTE:064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+    "options": "0x00030100110100000000000000000000000000030d40",
+    "sendTx": "d6fbd6433f34b66fd71ef86603c075071624e6374f9b7bb62b2328f019f22d7d",
+    "guid": "0xbc1c122f6696544224540921ddff484cff9d44612e0bd9fedc273e2e2a092a29",
+    "nonce": 1,
+    "nativeFeeStroops": 2092891,
+    "zroFee": 0,
+    "sentAt": "2026-12-18T21:39:55.534Z",
+    "gasBridge": {
+      "via": "Across testnet",
+      "from": "base-sepolia",
+      "to": "arbitrum-sepolia",
+      "depositTx": "0x80d53ff0c47a5931a20ff1d74e98382da947fb6b2cd95cb9ab29db1e6b004442",
+      "inputEth": "0.005",
+      "arbEthAfter": "0.00498810250678042",
+      "arbWethAfter": "0.0"
+    },
+    "arbSepolia": {
+      "defaultReceiveLibrary": "0x75Db67CDab2824970131D5aa9CECfC9F69c69636",
+      "receiveLibrary": "0x75Db67CDab2824970131D5aa9CECfC9F69c69636",
+      "setPeerTx": "8117ae4f482df441a887f3995156c8e6f77d3899b18c30dba3825afec17b5154",
+      "setConfigTx": "270a992132a69a7ada11830d3741811668999dd8416fe3e6e4965cd9d78ad67c",
+      "receiveUlnConfig": {
+        "confirmations": 1,
+        "requiredDVNs": [
+          "0x53f488E93b4f1b60E8E83aa374dBe1780A1EE8a8"
+        ]
+      },
+      "dstEid": 40231,
+      "nativeFeeStroops": 2767947,
+      "firstAttempt": {
+        "receiver": "0x69314764724E568275f06167F252a4A1D8151f5A",
+        "receiverDeployTx": "0x722982cfca4eeb716467a25fffa81180f58732b0c4a21096c1334d92d5c6b318",
+        "sendTx": "b9309ae62d04580c6165e83e03a2a56316f6cc115632f9a16234bebdc3763cff",
+        "guid": "0x79f00cc0b611b047b2b28fce8a8e1178241ddcd9aa9127bd18de9f51e2b965cf",
+        "nonce": 1,
+        "note": "Executor simulation reverted (SIMULATION_REVERTED on LayerZero scan); receiver stored bytes message (Cancun MCOPY) which Arbitrum Sepolia EVM rejects. Receiver fixed to store message hash and oAppVersion added."
+      },
+      "receiver": "0x1eE303CAc9771cD9C40AcD0C39e3425A3A81f568",
+      "receiverDeployTx": "0xbd03418f7f3dad90b21e0a1bd666791e8d766a8251cdb03e94b6ad2f1a492280",
+      "evmSetPeerTx": "0x0ee043554c64c30dbd81bb6ffe0848934667d92bd22237acee1159c5aeadd559",
+      "sendTx": "dafd0009c488295d8c7f97ba7c22cf20cf25f178b2c5b358419130343703c092",
+      "guid": "0x3b036abf36c0a15841dcaa12de9187b4ba15031e2374ea0b8eb9a57177aa407f",
+      "nonce": 3,
+      "delivered": true,
+      "deliveryTx": "0xf6ac400dd6a0dc2787dda5c8a52ca2aebe391a497e4538bf3d1b8d51d24c0cc0",
+      "deliveredGuid": "0x3b036abf36c0a15841dcaa12de9187b4ba15031e2374ea0b8eb9a57177aa407f",
+      "receivedCount": 3,
+      "destinationStatus": "SUCCEEDED (LayerZero testnet scan)",
+      "previousDispatches": [
+        {
+          "sendTx": "e4d096452b208a22d54bb499fa67901cee0bca814190ac110288016be47a101a",
+          "guid": "0xc39abdca838b40824c0b2523247f483c251b3d437d4a24f13942fb0189b0156a",
+          "nonce": 2,
+          "deliveryTx": "0x28a5ed502ab847774102deadc1e655b635536b7fcf2c967bdd4bf0b7120754ed",
+          "receivedCount": 1
+        }
+      ],
+      "routeId": "93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d"
+    }
+  },
+  "evmVaultV2": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+  "yield": {
+    "status": "real, Aave v3 legacy market on Base Sepolia (testnet interest, not simulated)",
+    "venue": "Aave v3 legacy market, Base Sepolia",
+    "pool": "0x07eA79F68B2B3df564D0A34F8e19D9B1e339814b",
+    "poolAddressesProvider": "0xd449FeD49d9C443688d6816fE6872F21402e41de",
+    "asset": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+    "assetNote": "Circle USDC (exact CCTP token). Aave's current official Base Sepolia market lists a faucet test token instead, so it cannot take CCTP-minted USDC; this legacy market lists Circle USDC.",
+    "aToken": "0xf53B60F4006cab2b3C4688ce41fD5362427A2A66",
+    "aTokenSymbol": "aBasSepUSDC",
+    "reserveActive": true,
+    "reserveFrozen": false,
+    "reservePaused": false,
+    "supplyAprPctAtSupply": "1.2470",
+    "supplyRateRayAtSupply": "12470308154542566718666597",
+    "vaultV2": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+    "vaultV2DeployTx": "0x4fb97598bbc94b34210eb5e62701ceaedee1ace785ea4e5f78e6518d284b3d38",
+    "positionVerifier": "0x69314764724E568275f06167F252a4A1D8151f5A",
+    "migration": {
+      "from": "0xB0896bc89c2292ee22089c87164A48ede14ec9ac",
+      "to": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+      "method": "real Groth16 withdrawWithProof on v1 with recipient bound to v2 (v1 has no owner transfer-out), then creditRoute with the same routeId and commitment in v2. V1 position closed, nullifier consumed in v1; position active in v2.",
+      "withdrawTx": "0xd458a351cdeb51421b9cc649e201e44beca85ed1cd1df92c4b2e630522474116",
+      "creditRouteTx": "0x5809754c0ced79b04ee5272676e35b05bf4f4723dc62ee186dcbec86254956e8",
+      "routeId": "0x064fc41f4219c53af599b4f07b5bfb4aa27db9ea1733664555ffa78d5b02631e",
+      "commitment": "0x20dd029571645054e8164c218a9729ecd02672b75d695c16776a93a2f6b0b8ce",
+      "amountUsdc6dec": "4940000"
+    },
+    "supplyTx": "0x697204b7343e73f014080bd5dde05deec81337a3284c7e2bccd293f010c0d79d",
+    "suppliedUsdc6dec": "4000000",
+    "stateAfterSupply": {
+      "vaultV2": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+      "liquidUsdc": "940000",
+      "aTokenBalance": "4000000",
+      "aavePrincipal": "4000000",
+      "totalAssets": "4940000",
+      "totalShares": "4940000",
+      "sharePrice": "1000000000000000000",
+      "supplyRateRay": "12470308154542566718666597",
+      "supplyAprPct": "1.2470",
+      "deployerEthAfter": "0.033800465576180401"
+    },
+    "simulatedYieldInV2": "disabled (accrueSimulatedYield reverts in ScrubVaultV2)",
+    "readBack20261219": {
+      "readAtUtc": "2026-12-19T07:14:55.365Z",
+      "block": 73713136,
+      "vault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+      "totalAssets": "8760109",
+      "totalShares": "8759985",
+      "aTokenBalance": "9700109",
+      "aavePrincipal": "9700109",
+      "liquidUsdc": "940000",
+      "backing": "10640109",
+      "liquidityIndex": "1.0345212811",
+      "supplyAprPct": "1.2470",
+      "note": "After fresh headline route credit+supply. totalAssets exceeds totalShares by 124 base units (accrued interest synced at credit). Backing 10,640,109 = 940,000 liquid + 9,700,109 aToken; excess over totalAssets is 1,880,000 from two earlier uncredited 0.94 mints (see accountingReconciliation20261219.priorUncreditedExcess)."
+    },
+    "accrualVerification20261219": {
+      "readAtUtc": "2026-12-19T06:33:20Z",
+      "block": 73700664,
+      "pool": "0x07eA79F68B2B3df564D0A34F8e19D9B1e339814b",
+      "liquidityIndexRay": "1034511285466001955584346878",
+      "liquidityIndex": 1.034511285466002,
+      "currentLiquidityRateRay": "12469517611383041119858307",
+      "supplyAprPct": 1.246951761138304,
+      "reserveLastUpdateUtc": "2026-12-19T00:27:35Z",
+      "scaledBalance": "8467790",
+      "aTokenBalance": "8760100",
+      "aavePrincipal": "8760024",
+      "accruedBaseUnits": 76,
+      "totalAssets": "7820100",
+      "totalShares": "7819997",
+      "expected": "1.247% APR on 8.760024 USDC principal is about 299 base units/day (about 12.5/hour); observed aToken balance exceeds principal by 76 base units and totalAssets ticked 7820099 -> 7820100 between reads at 06:28 and 06:33 UTC, matching the rate. Accrual is real and visible, small only because the testnet position is 8.76 USDC."
+    },
+    "accountingReconciliation20261219": {
+      "headlineRoute": {
+        "routeId": "0x93bbfdd1d68390e054e95c4b842ea3b9858cc46685e5c0ad62f36109c3f1f44d",
+        "nonce": 3,
+        "attestTx": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+        "burnTx": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+        "mintTx": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
+        "creditTx": "0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f",
+        "supplyTx": "0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9",
+        "creditedRoutesRouteId": true,
+        "position": {
+          "principal": "940000",
+          "shares": "939988",
+          "active": true
+        },
+        "stateBefore": {
+          "readAtUtc": "2026-12-19T07:14:17.299Z",
+          "block": 73712946,
+          "totalAssets": "7820109",
+          "totalShares": "7819997",
+          "accountedAssets": "7820024",
+          "aavePrincipal": "8760024",
+          "liquidUsdc": "940000",
+          "aTokenBalance": "8760109",
+          "unsyncedYield": "85",
+          "backing": "9700109",
+          "liquidityIndex": "1.0345112855",
+          "supplyAprPct": "1.2470"
+        },
+        "stateAfterCredit": {
+          "readAtUtc": "2026-12-19T07:14:49.390Z",
+          "block": 73713106,
+          "totalAssets": "8760109",
+          "totalShares": "8759985",
+          "accountedAssets": "8760109",
+          "aavePrincipal": "8760109",
+          "liquidUsdc": "1880000",
+          "aTokenBalance": "8760109",
+          "unsyncedYield": "0",
+          "backing": "10640109",
+          "liquidityIndex": "1.0345112855",
+          "supplyAprPct": "1.2470"
+        },
+        "stateFinal": {
+          "readAtUtc": "2026-12-19T07:14:55.365Z",
+          "block": 73713136,
+          "totalAssets": "8760109",
+          "totalShares": "8759985",
+          "accountedAssets": "8760109",
+          "aavePrincipal": "9700109",
+          "liquidUsdc": "940000",
+          "aTokenBalance": "9700109",
+          "unsyncedYield": "0",
+          "backing": "10640109",
+          "liquidityIndex": "1.0345212811",
+          "supplyAprPct": "1.2470"
+        }
+      },
+      "explanation": "Fresh headline route (epoch 8, nonce 3) completes its own accounting: 1 USDC burned, 0.94 minted into headline vault, credited for 939,988 shares against 940,000 principal, supplied to Aave, all under route ID 0x93bbfdd1... totalAssets rose 7,820,109 -> 8,760,109 and totalShares 7,819,997 -> 8,759,985.",
+      "priorUncreditedExcess": {
+        "amountUsdc6dec": "1880000",
+        "note": "Two earlier 0.94 mints supplied to Aave but not credited because their route ID was already credited for the peg-gate route; remains excess backing with no shares against it, no dilution.",
+        "uncreditedMints": [
+          {
+            "mintTx": "0x36349a0f866b977f536b0d493a287a50f3a3b828461e2ce60959203b8d14424b",
+            "amountUsdc6dec": "940000",
+            "supplyTx": "0xd977eff06a7252e096abc88df9f5af9aa918eb81d6a1c5cf4b52d3e6f1581602"
+          },
+          {
+            "mintTx": "0x9e7baecf8f272993b9a1bc050bcfe174d91e798c0ea513cf6d0cf8b0d830022b",
+            "amountUsdc6dec": "940000",
+            "supplyTx": "0xe43e8fc872b97f8459785d610799378a310040688a475595f51d72d2e00b8428",
+            "note": "headline 2-of-3 threshold route mint"
+          }
+        ],
+        "previouslyCreditedRouteId": "0xb63c368ce88550f55adbf41a1335e4e10334faedc730f0849bdff76e73d8dddd",
+        "previouslyCreditedTx": "0x43159f2ca739b319af4f3027c5a18cbbf4e27e8170561735e79601e68d8a2254"
+      }
+    }
+  },
+  "e2eRun20261218": {
+    "startedAtUtc": "2026-12-18T21:48:55Z",
+    "note": "Fresh end-to-end run directed by the project owner. Free testnets only (Stellar testnet, Base Sepolia). Prior proof fields preserved; all new tx hashes recorded here. Attack/demo equivalents used where original scripts would overwrite prior fields (attack.mjs overwrites deployments.attacks; demo.mjs overwrites txs.attest/routeId/nextNonce).",
+    "tests": {
+      "contracts": {
+        "command": "cargo test --workspace",
+        "passed": 20,
+        "failed": 0,
+        "seconds": 24.634,
+        "exit": 0
+      },
+      "cli": {
+        "command": "cd cli && npm test",
+        "passed": 19,
+        "failed": 0,
+        "seconds": 1.165,
+        "exit": 0
+      },
+      "circuits": {
+        "command": "cd circuits && npm test",
+        "passed": 43,
+        "failed": 0,
+        "seconds": 5.478,
+        "exit": 0
+      },
+      "evm": {
+        "command": "cd evm && npm test",
+        "passed": 26,
+        "failed": 0,
+        "seconds": 46.72,
+        "exit": 0
+      },
+      "totalPassed": 108,
+      "totalFailed": 0
+    },
+    "verify": {
+      "command": "node cli/bin/scrub.js verify",
+      "exit": 0,
+      "seconds": 2.78,
+      "result": "all public-data checks passed",
+      "latestLedger": 6321394,
+      "note": "Verifier INFO line still labels Axelar/LayerZero MOCKED and vault yield simulated (stale copy in cli verify; not edited per instructions)."
+    },
+    "preState": {
+      "routerPaused": false,
+      "quorumMaxStalenessSecs": "10800",
+      "quorumMaxDeviationBps": 50,
+      "chainlinkMaxStalenessSecs": "90000",
+      "routerUsdcStroops": "50000000",
+      "routerUsdc": "5.00",
+      "deployerUsdcStroops": "0",
+      "deployerXlm": "9950.9166910",
+      "nonceUsed": {
+        "0": false,
+        "1": true,
+        "2": true,
+        "3": false,
+        "4": false
+      },
+      "nextNonceBefore": 3,
+      "vaultV2": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+      "vaultV2TotalAssetsBefore": "4940001",
+      "vaultV2LiquidBefore": "940000",
+      "vaultV2ATokenBefore": "4000001",
+      "vaultV2AavePrincipalBefore": "4000000",
+      "vaultV2UnsyncedYieldBefore": "1",
+      "evmDeployer": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
+      "evmDeployerEthBefore": "0.033800465576180401"
+    },
+    "attackLabFirstRun": {
+      "script": "scripts/attack.mjs equivalent (output redirected to /tmp, deployments.json untouched)",
+      "result": "7/9 blocked",
+      "exit": 1,
+      "seconds": 31.348,
+      "finding": "Scenarios 'valuation no oracle agrees with' and 'stale oracle readings' returned Error(Contract, #14) VaultNotAllowed before reaching quorum, because attack.mjs builds vault32 from deployments.evmVault, which now holds ScrubVault v1 (0xB0896bc89c2292ee22089c87164A48ede14ec9ac), never allowlisted on router (the EOA placeholder was). Fix applied in rerun: allowlist ScrubVaultV2 on router and point attack equivalent at vaultV2.",
+      "txs": {
+        "attestBadValuation": "90a235a2748c6183ce0f8f94af1d398698b556f0075e5cf7feea81b5d7df3f4c",
+        "setStaleness1s": "ec71e7f852dbe1001b25201b714139c9688603bffab80a71b3d5f3de12e09fee",
+        "restoreStaleness10800": "bb9955e54bd820e9a3ad6dd4044dca95201047482e1bff68dcde5172b4d4dc4e",
+        "pause": "2acf8b023ab87d48d9a55028f2bcec4c28f790252f43a6b635f3921b77892160",
+        "unpause": "22e5232f772212348f3866b18d8eb9020c343b84e2854c8b8621bfcc163e6892"
+      }
+    },
+    "allowVaultV2": {
+      "vault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+      "tx": "16e5695ae9572f47c91e19f1e06200317ee3eaf1d8533680c91573b2ee3f2195"
+    },
+    "attackLab": {
+      "script": "scripts/attack.mjs equivalent pointed at ScrubVaultV2 (allowlisted first), output to /tmp so deployments.attacks prior field preserved",
+      "result": "9/9 blocked by a named gate",
+      "note": "Process printed 9/9 then hung in snarkjs worker; killed after completion (SIGTERM). All 9 scenarios BLOCKED in results file.",
+      "scenarios": [
+        {
+          "name": "reserves below liabilities",
+          "gate": "ZK reserves proof",
+          "expected": "/./",
+          "result": "BLOCKED",
+          "detail": "proof generation failed: Error: Assert Failed. Error in template Num2Bits_5 line: 38\nError in template Reserves_80 line: 69\n"
+        },
+        {
+          "name": "proof bound to a different report",
+          "gate": "ZK proof bound to signed report (CommitmentMismatch #3)",
+          "expected": "/Error\\(Contract, #3\\)/",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Contract, #3)"
+        },
+        {
+          "name": "valuation no oracle agrees with",
+          "gate": "oracle quorum (QuorumFailed #4)",
+          "expected": "/Error\\(Contract, #4\\)/",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Contract, #4)"
+        },
+        {
+          "name": "stale oracle readings",
+          "gate": "oracle quorum staleness (StaleOracle #5)",
+          "expected": "/Error\\(Contract, #5\\)/",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Contract, #5)"
+        },
+        {
+          "name": "flipped treasurer signature",
+          "gate": "ML-DSA-65 authorization (host trap, CAP-87)",
+          "expected": "/Error\\(Crypto|InvalidSignature|trap/i",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Crypto, InvalidInput)"
+        },
+        {
+          "name": "replayed route nonce",
+          "gate": "policy/replay (NonceUsed #6)",
+          "expected": "/Error\\(Contract, #6\\)/",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Contract, #6)"
+        },
+        {
+          "name": "expired route authorization",
+          "gate": "ML-DSA route expiry (Expired #7)",
+          "expected": "/Error\\(Contract, #7\\)/",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Contract, #7)"
+        },
+        {
+          "name": "amount over policy cap",
+          "gate": "policy limit (PolicyLimit #8)",
+          "expected": "/Error\\(Contract, #8\\)/",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Contract, #8)"
+        },
+        {
+          "name": "route while paused",
+          "gate": "circuit breaker (Paused #9)",
+          "expected": "/Error\\(Contract, #9\\)/",
+          "result": "BLOCKED",
+          "detail": "HostError: Error(Contract, #9)"
+        }
+      ],
+      "txs": {
+        "attestBadValuation": "f6065a6e4c3b032ea7e8196d35b717932199f4d892b2bfc5ad0cfba8e6c74e42",
+        "setStaleness1s": "83dfa81e3f9388385d1c45d7611fa9a207606130067a4a91dca6d8b1571277fc",
+        "restoreStaleness10800": "c1a4ebd629141841ffe192d8ff3aa2fea2eab31e79e48537c14a58d6f5fe8b5e",
+        "pause": "9adec6cb4a26718c6407412a4853710866a08d73d83c607f17594917bbe9e69f",
+        "unpause": "a126c8231042b42d6f49f13103fe6d2261bf5b60dd0b10296e9e368d68596ce1"
+      }
+    },
+    "freshRoute": {
+      "vault": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+      "destDomain": 6,
+      "rail": 0,
+      "railLabel": "CCTP (real burn, Circle Forwarding Service hook)",
+      "valuationBtcUsd1e7": "459066271683",
+      "valuationBtcUsd": 45906.6271683,
+      "quorumBeforeAttest": {
+        "value": [
+          {
+            "agree_count": 3,
+            "fresh_count": 3,
+            "readings": [
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "459066271683",
+                "source": "reflector",
+                "timestamp": "1797630900"
+              },
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "459937667696",
+                "source": "redstone",
+                "timestamp": "1797630895"
+              },
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "460468432135",
+                "source": "chainlink",
+                "timestamp": "1797630899"
+              }
+            ]
+          },
+          0
+        ],
+        "cpu": 4096714
+      },
+      "reservesCommitment": "168e5b7d150f4c6843c7c09d7c89e831729491aa3820c8bed68a4cc20fcfd17a",
+      "publicSignals": [
+        "10202406383159134003050157971233042723869490370684256710219756071925457080698",
+        "7",
+        "15000"
+      ],
+      "attestTx": "75115b22723bb964d0d33dc08db955a248174ebc02fcb0e43a5aaa3961fa1980",
+      "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
+      "attestCpu": 34709502,
+      "quorumAfterAttest": {
+        "value": [
+          {
+            "agree_count": 3,
+            "fresh_count": 3,
+            "readings": [
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "459066271683",
+                "source": "reflector",
+                "timestamp": "1797630900"
+              },
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "459937667696",
+                "source": "redstone",
+                "timestamp": "1797630895"
+              },
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "460468432135",
+                "source": "chainlink",
+                "timestamp": "1797630899"
+              }
+            ]
+          },
+          0
+        ],
+        "cpu": 4096714
+      },
+      "attestationStored": {
+        "attestor_id": 1,
+        "commitment": {
+          "0": 22,
+          "1": 142,
+          "2": 91,
+          "3": 125,
+          "4": 21,
+          "5": 15,
+          "6": 76,
+          "7": 104,
+          "8": 67,
+          "9": 199,
+          "10": 192,
+          "11": 157,
+          "12": 124,
+          "13": 137,
+          "14": 232,
+          "15": 49,
+          "16": 114,
+          "17": 148,
+          "18": 145,
+          "19": 170,
+          "20": 56,
+          "21": 32,
+          "22": 200,
+          "23": 190,
+          "24": 214,
+          "25": 138,
+          "26": 76,
+          "27": 194,
+          "28": 15,
+          "29": 207,
+          "30": 209,
+          "31": 122
+        },
+        "epoch": "7",
+        "expires_at": "1797634710",
+        "valuation_price": "459066271683"
+      },
+      "amountStroops": "20000000",
+      "amountUsdc": "2.00",
+      "nonce": 3,
+      "routeExpiry": 1797632910,
+      "cctpBurnTx": "1fc6d42cba6a0e5a65904f5aa4a0de5b644ab71df898f07973ca12ff1dc969fe",
+      "routeId": "ff5d294e6fbc1f69708628b607e5586c9fcf1001dd0436507208f8a0f3174c86",
+      "routeCpu": 11332476,
+      "nextNonceAfter": 4,
+      "vaultStateBeforeMint": {
+        "totalAssets": "4940002",
+        "accountedAssets": "4940000",
+        "totalShares": "4940000",
+        "sharePrice": "1000000336700336700",
+        "liquidBalance": "2880000",
+        "aTokenBalance": "4000002",
+        "aavePrincipal": "4000000",
+        "unsyncedYield": "2",
+        "totalRealYieldAccrued": "0",
+        "supplyRateRay": "12470308154542566718666597",
+        "usdcBalanceOf": "2880000"
+      },
+      "evmBlockBeforeMintCheck": 73546825,
+      "cctpAttestationStatus": "complete",
+      "cctpEventNonce": "0x82381a2c1e14704e679d12a18aac8351cbf022d3fa30e351cd6bef57bef58cdd",
+      "cctpMessage": "0x000000010000001b0000000682381a2c1e14704e679d12a18aac8351cbf022d3fa30e351cd6bef57bef58cddda6f9ee0786c812344d82817ef19b648b4af120f8bd10bf658e6b99eacff24b80000000000000000000000008fe6b999dc680ccfdd5bf7eb0974218be2542daa0000000000000000000000000000000000000000000000000000000000000000000007d0000007d0000000015045cd5ec0729a768fd5ad02505852df4f028dce830e5ac52209ba48483b2f01000000000000000000000000edd802e560abce0e98e4e35e30d2d3a607ea2d3a00000000000000000000000000000000000000000000000000000000001e8480aad8ef9eb54eb8f846a76a43412b77cc2cd4403976dff6bb9be3993e07c8919f000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000000000ea600000000000000000000000000000000000000000000000000000000000000000636374702d666f72776172640000000000000000000000000000000000000000",
+      "cctpAttestation": "0xcb914a11a20a6ec06045545ab04e4e657e2a3527ff8b5d88ebfc29cf2a29160e2e6b52c3c56e56a61a24dd0df1f8345d589f564e34bc98c40835a66085df85261b0e720a42b4b043e5739e88706e7d016fb3226665be5a4512373b8dd2134eb1011258ee9d1d21d3ff61e01a48f12f885ba19be504268b0bd314dfb8a2a61c1a8d1c",
+      "mintMethod": "Circle Forwarding Service (cctp-forward hook) submitted destination mint",
+      "usdcTransfersIntoVaultRecent": [
+        {
+          "tx": "0xc3c42fb514e3df19da40bbf1ca11e9027952749f9c38157e7991d6a6d5a497d6",
+          "block": 73546276,
+          "from": "0x0000000000000000000000000000000000000000",
+          "value": "1940000"
+        }
+      ],
+      "cctpMintTx": "0xc3c42fb514e3df19da40bbf1ca11e9027952749f9c38157e7991d6a6d5a497d6",
+      "mintedUsdc6dec": "1940000",
+      "vaultStateAfterMint": {
+        "totalAssets": "4940002",
+        "accountedAssets": "4940000",
+        "totalShares": "4940000",
+        "sharePrice": "1000000336700336700",
+        "liquidBalance": "2880000",
+        "aTokenBalance": "4000002",
+        "aavePrincipal": "4000000",
+        "unsyncedYield": "2",
+        "totalRealYieldAccrued": "0",
+        "supplyRateRay": "12470308154542566718666597",
+        "usdcBalanceOf": "2880000"
+      },
+      "positionCommitment": "0x06c598401c7ecaae5b3a58cfe7005e94fb7003930a5319abf29ac63c7f3349b5",
+      "positionSecretNote": "public test secret 424242424242424242424242, salt 98765432109876543211 (test position only)",
+      "creditRouteTx": "0x8142474fd9190077f60f5f94d42cabdf9a316682f0c029135744059a7213f85e",
+      "creditRouteBlock": 73546909,
+      "creditedRouteAfter": true,
+      "positionAfterCredit": {
+        "principal": "1940000",
+        "shares": "1939999",
+        "exists": true,
+        "active": true
+      },
+      "vaultStateAfterCredit": {
+        "totalAssets": "6880002",
+        "accountedAssets": "6880002",
+        "totalShares": "6879999",
+        "sharePrice": "1000000380710708212",
+        "liquidBalance": "2880000",
+        "aTokenBalance": "4000002",
+        "aavePrincipal": "4000002",
+        "unsyncedYield": "0",
+        "totalRealYieldAccrued": "2",
+        "supplyRateRay": "12470308154542566718666597",
+        "usdcBalanceOf": "2880000"
+      },
+      "supplyToAaveTx": "0x45f777f4bcfe386a28d0cc7a4eb2cff5c649cdc9ff7cbe350958fc9618dd08bb",
+      "supplyToAaveBlock": 73546931,
+      "suppliedUsdc6dec": "1940000",
+      "vaultStateAfterSupply": {
+        "totalAssets": "6880002",
+        "accountedAssets": "6880002",
+        "totalShares": "6879999",
+        "sharePrice": "1000000380710708212",
+        "liquidBalance": "940000",
+        "aTokenBalance": "5940001",
+        "aavePrincipal": "5940002",
+        "unsyncedYield": "0",
+        "totalRealYieldAccrued": "2",
+        "supplyRateRay": "12470297684609951844433803",
+        "usdcBalanceOf": "940000"
+      },
+      "evmDeployerEthAfter": "0.033797906102179785",
+      "cctpForwardingFeeUsdc6dec": "60000",
+      "noteVaultStateBeforeMint": "vaultStateBeforeMint was captured after forwarding mint had already landed (liquid 2880000); pre-run liquid 940000 in preState is the true before value."
+    },
+    "finalState": {
+      "checkedAtUtc": "2026-12-18T22:01:02.637Z",
+      "routerPaused": false,
+      "quorumConfig": {
+        "chainlink": "CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4",
+        "chainlink_data_id": {
+          "0": 1,
+          "1": 160,
+          "2": 180,
+          "3": 217,
+          "4": 32,
+          "5": 0,
+          "6": 3,
+          "7": 50,
+          "8": 0,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 0,
+          "13": 0,
+          "14": 0,
+          "15": 0,
+          "16": 0,
+          "17": 0,
+          "18": 0,
+          "19": 0,
+          "20": 0,
+          "21": 0,
+          "22": 0,
+          "23": 0,
+          "24": 0,
+          "25": 0,
+          "26": 0,
+          "27": 0,
+          "28": 0,
+          "29": 0,
+          "30": 0,
+          "31": 0
+        },
+        "chainlink_max_staleness_secs": "90000",
+        "dia": "CAEDPEZDRCEJCF73ASC5JGNKCIJDV2QJQSW6DJ6B74MYALBNKCJ5IFP4",
+        "max_deviation_bps": 50,
+        "max_staleness_secs": "10800",
+        "pyth_verifier": "CAYFT5JE3UQTKT4Q6ZOZK4FXVYVT6RE3MFC7STA4UB6WAEGBT65MRU52",
+        "redstone": "CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3",
+        "reflector": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63"
+      },
+      "routerUsdcStroops": "30000000",
+      "attestation": {
+        "attestor_id": 1,
+        "commitment": {
+          "0": 22,
+          "1": 142,
+          "2": 91,
+          "3": 125,
+          "4": 21,
+          "5": 15,
+          "6": 76,
+          "7": 104,
+          "8": 67,
+          "9": 199,
+          "10": 192,
+          "11": 157,
+          "12": 124,
+          "13": 137,
+          "14": 232,
+          "15": 49,
+          "16": 114,
+          "17": 148,
+          "18": 145,
+          "19": 170,
+          "20": 56,
+          "21": 32,
+          "22": 200,
+          "23": 190,
+          "24": 214,
+          "25": 138,
+          "26": 76,
+          "27": 194,
+          "28": 15,
+          "29": 207,
+          "30": 209,
+          "31": 122
+        },
+        "epoch": "7",
+        "expires_at": "1797634710",
+        "valuation_price": "459066271683"
+      },
+      "routeRecord": {
+        "amount": "20000000",
+        "attestation_id": {
+          "0": 8,
+          "1": 147,
+          "2": 96,
+          "3": 210,
+          "4": 110,
+          "5": 45,
+          "6": 30,
+          "7": 187,
+          "8": 170,
+          "9": 56,
+          "10": 199,
+          "11": 89,
+          "12": 158,
+          "13": 124,
+          "14": 215,
+          "15": 154,
+          "16": 168,
+          "17": 7,
+          "18": 252,
+          "19": 110,
+          "20": 231,
+          "21": 199,
+          "22": 119,
+          "23": 49,
+          "24": 6,
+          "25": 149,
+          "26": 242,
+          "27": 203,
+          "28": 234,
+          "29": 189,
+          "30": 87,
+          "31": 73
+        },
+        "dest_domain": 6,
+        "rail": 0,
+        "timestamp": "1797631115",
+        "transfer_id": {
+          "0": 255,
+          "1": 93,
+          "2": 41,
+          "3": 78,
+          "4": 111,
+          "5": 188,
+          "6": 31,
+          "7": 105,
+          "8": 112,
+          "9": 134,
+          "10": 40,
+          "11": 182,
+          "12": 7,
+          "13": 229,
+          "14": 88,
+          "15": 108,
+          "16": 159,
+          "17": 207,
+          "18": 16,
+          "19": 1,
+          "20": 221,
+          "21": 4,
+          "22": 54,
+          "23": 80,
+          "24": 114,
+          "25": 8,
+          "26": 248,
+          "27": 160,
+          "28": 243,
+          "29": 23,
+          "30": 76,
+          "31": 134
+        },
+        "vault": {
+          "0": 0,
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 0,
+          "5": 0,
+          "6": 0,
+          "7": 0,
+          "8": 0,
+          "9": 0,
+          "10": 0,
+          "11": 0,
+          "12": 237,
+          "13": 216,
+          "14": 2,
+          "15": 229,
+          "16": 96,
+          "17": 171,
+          "18": 206,
+          "19": 14,
+          "20": 152,
+          "21": 228,
+          "22": 227,
+          "23": 94,
+          "24": 48,
+          "25": 210,
+          "26": 211,
+          "27": 166,
+          "28": 7,
+          "29": 234,
+          "30": 45,
+          "31": 58
+        }
+      },
+      "nonceUsed": {
+        "0": false,
+        "1": true,
+        "2": true,
+        "3": true,
+        "4": false,
+        "5": false
+      },
+      "quorumAtStoredValuation": {
+        "value": [
+          {
+            "agree_count": 3,
+            "fresh_count": 3,
+            "readings": [
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "460803706426",
+                "source": "reflector",
+                "timestamp": "1797631200"
+              },
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "459937667696",
+                "source": "redstone",
+                "timestamp": "1797630895"
+              },
+              {
+                "agrees": true,
+                "fresh": true,
+                "price": "460468432135",
+                "source": "chainlink",
+                "timestamp": "1797630899"
+              }
+            ]
+          },
+          0
+        ],
+        "cpu": 4097700
+      },
+      "deployerBalances": [
+        {
+          "balance": "0.0000000",
+          "limit": "922337203685.4775807",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "last_modified_ledger": 6319855,
+          "is_authorized": true,
+          "is_authorized_to_maintain_liabilities": true,
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5"
+        },
+        {
+          "balance": "9950.8483788",
+          "buying_liabilities": "0.0000000",
+          "selling_liabilities": "0.0000000",
+          "asset_type": "native"
+        }
+      ],
+      "evmBlock": 73546992,
+      "vaultV2": {
+        "address": "0xedd802E560AbCe0E98E4E35E30d2d3a607Ea2d3A",
+        "totalAssets": "6880002",
+        "accountedAssets": "6880002",
+        "totalShares": "6879999",
+        "sharePrice": "1000000380710708212",
+        "liquidBalance": "940000",
+        "aTokenBalance": "5940001",
+        "aavePrincipal": "5940002",
+        "unsyncedYield": "0",
+        "totalRealYieldAccrued": "2",
+        "owner": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
+        "relayer": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
+        "paused": "false",
+        "supplyRateRay": "12470297684609951844433803",
+        "usdcBalanceOf": "940000",
+        "creditedNewRoute": true,
+        "creditedOldRoute": true,
+        "newPosition": {
+          "principal": "1940000",
+          "shares": "1939999",
+          "exists": true,
+          "active": true
+        },
+        "oldPosition": {
+          "principal": "4940000",
+          "shares": "4940000",
+          "exists": true,
+          "active": true
+        }
+      }
+    },
+    "finishedAtUtc": "2026-12-18T22:01:14Z",
+    "restoredStateAfterAttack": {
+      "routerPaused": false,
+      "quorumMaxStalenessSecs": "10800",
+      "quorumMaxDeviationBps": 50,
+      "confirmedInFinalState": true
+    }
+  },
+  "cpuActual": {
+    "submit_attestation": 33347037,
+    "route_rail_1": 8082461,
+    "route_rail_0": 10664063,
+    "ml_dsa_verify": 3074360,
+    "axelar_send": 1844655,
+    "layerzero_send": 18858010,
+    "note": "Actual cpu_insn from RPC core_metrics. cpu section holds envelope/simulation figures."
+  },
+  "previousContracts": {
+    "quorumPrePegGate": "CCORQKDT6PNN7ECJYLWEOFQP4MXYXNANDJ766UIHJ3SQM64YVNDSIWJQ",
+    "routerPrePegGate": "CCVNR346WVHLR6CGU5VEGQJLO7GCZVCAHF3N75V3TPRZSPQHZCIZ7JZK",
+    "quorumBeforeMatrix": "CARQEV5EJF7W6LALVR3HJ3NUDPEVRSLFGYMNIBWFEHOF4RT2KN27HOPY",
+    "routerBeforeMatrix": "CCCO6T5R7MKQ6RYO4TCG7Y5TJWTYN225OZTREVP4XL5AZ5OCCKOXQCNC"
+  },
+  "pegGate": {
+    "band": "USDC/USD 0.99-1.01 (100 bps)",
+    "readers": [
+      "reflector",
+      "redstone"
+    ],
+    "chainlink": "no USDC/USD testnet feed found, not in peg gate",
+    "pegMaxStalenessSecs": 43200,
+    "error": "PegBroken #19",
+    "quorum": "CDOBMDWF4CC3VHHEW77VHYDO5ZHIBPZ7LDFRYLIL4XMXMT4XFRJJMSUG",
+    "router": "CBAVHOA3ZDQKNSBQBLTM3UPLXKGNEWZXXFWQY6CF4YPSHCITGB4N7QML",
+    "liveRead": [
+      {
+        "agree_count": 3,
+        "fresh_count": 3,
+        "peg_agree_count": 2,
+        "peg_readings": [
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "9997845",
+            "source": "reflector",
+            "timestamp": "1797638700"
+          },
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "9997995",
+            "source": "redstone",
+            "timestamp": "1797614260"
+          }
+        ],
+        "readings": [
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "457485444280",
+            "source": "reflector",
+            "timestamp": "1797638700"
+          },
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "457371486202",
+            "source": "redstone",
+            "timestamp": "1797632430"
+          },
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "457741790484",
+            "source": "chainlink",
+            "timestamp": "1797633658"
+          }
+        ]
+      },
+      0
+    ]
+  },
+  "tests": {
+    "total": 116,
+    "contract": 24,
+    "cli": 20,
+    "circuit": 43,
+    "evm": 29
+  },
+  "evidenceMatrix": {
+    "updated": "2026-12-19",
+    "rows": [
+      {
+        "name": "reserves below liabilities",
+        "result": "BLOCKED",
+        "hash": null,
+        "detail": "ZK circuit assertion at proving time, no tx can exist: Error: Assert Failed. Error in template Num2Bits_5 line: 38"
+      },
+      {
+        "name": "proof bound to a different report",
+        "result": "BLOCKED",
+        "hash": "0c5ae696a699d916c9d47d6c05c0e5f3b4e2c288c8c03ebf8632c6378cf9df67",
+        "detail": "CommitmentMismatch #3; status=FAILED; HostError: Error(Contract, #3)"
+      },
+      {
+        "name": "flipped attestor signature",
+        "result": "BLOCKED",
+        "hash": "1ecdd837fd46cfd582a626c276626b52298a11d8f90160d49fb6fd24cdda875f",
+        "detail": "ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput)"
+      },
+      {
+        "name": "attest bad valuation (setup)",
+        "result": "PASS",
+        "hash": "9c9b08b2bd9e6162b35bb822d72e4ee63e0004ec67f10b24c5d36c0cb1df3f66",
+        "detail": "attestation stored; route must fail quorum"
+      },
+      {
+        "name": "stale oracle readings",
+        "result": "BLOCKED",
+        "hash": "7e58b5eb9013b7d49d6c4fa898e7d388081a4e53de7423a249572bdce7bb5b66",
+        "detail": "StaleOracle #5; status=FAILED; HostError: Error(Contract, #5)"
+      },
+      {
+        "name": "USDC peg broken",
+        "result": "BLOCKED",
+        "hash": "fb69e10d9e7300693f5f68b81dbf14b38ad91e6d8124506bc9aea35b5a6c95a7",
+        "detail": "PegBroken #19; status=FAILED; HostError: Error(Contract, #19)"
+      },
+      {
+        "name": "peg band restored",
+        "result": "PASS",
+        "hash": "6197cb005d35f4a871085715de8061dad28df7baa5ebee840cab1a38d573ff44",
+        "detail": "peg_band_bps back to 100"
+      },
+      {
+        "name": "flipped treasurer signature",
+        "result": "BLOCKED",
+        "hash": "95425df719386af86b8ac76703441d935c27e91956129e45e9e4f6df93af7785",
+        "detail": "ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput)"
+      },
+      {
+        "name": "replayed route nonce",
+        "result": "BLOCKED",
+        "hash": "8a5bcc9fa83808a3c91e26a8e0d5c3484964c7bf6d4c455de29e2858007a0e3b",
+        "detail": "NonceUsed #6; status=FAILED; HostError: Error(Contract, #6)"
+      },
+      {
+        "name": "expired route authorization",
+        "result": "BLOCKED",
+        "hash": "f0b0c72f8a3a592d791fcb8be4baa1057fbb0a72d1a6735d179b4a96149c60cb",
+        "detail": "Expired #7; status=FAILED; HostError: Error(Contract, #7)"
+      },
+      {
+        "name": "amount over policy cap",
+        "result": "BLOCKED",
+        "hash": "1e66f66fde32052acd36468db7236f64f7bb2d58a81f87fa3af1a620d0e91d5c",
+        "detail": "PolicyLimit #8; status=FAILED; HostError: Error(Contract, #8)"
+      },
+      {
+        "name": "destination not allowlisted",
+        "result": "BLOCKED",
+        "hash": "d5a90d2d6fb13ed05955ab5dcbe641f031d5f4dbf49d3ebb673adf932cd6ff94",
+        "detail": "DestinationNotAllowed #13; status=FAILED; HostError: Error(Contract, #13)"
+      },
+      {
+        "name": "vault not allowlisted",
+        "result": "BLOCKED",
+        "hash": "117d29a4ce8c04aa8dcf6c68df47d91033554cef67ad4ff9ceb16a2cb8099c66",
+        "detail": "VaultNotAllowed #14; status=FAILED; HostError: Error(Contract, #14)"
+      },
+      {
+        "name": "route while paused",
+        "result": "BLOCKED",
+        "hash": "3356f9c95d4f301d63752da6ac755434312a006f0710e6da0470576359026baa",
+        "detail": "Paused #9; status=FAILED; HostError: Error(Contract, #9)"
+      },
+      {
+        "name": "valuation no oracle agrees with",
+        "result": "BLOCKED",
+        "hash": "2ef1b96162f5332e1d9064942b34dc2a5909e2b7510dda83e597e5f5a5e2de12",
+        "detail": "QuorumFailed #4; status=FAILED; HostError: Error(Contract, #4)"
+      },
+      {
+        "name": "only one attestor signature",
+        "result": "BLOCKED",
+        "hash": "cbae83a18d88370f1a91a7b0c9fc68dabd15f8f8e5b6defd28bb93dc3074e2aa",
+        "detail": "ThresholdNotMet #20 (2-of-3); status=FAILED; HostError: Error(Contract, #20)"
+      },
+      {
+        "name": "duplicate attestor signer",
+        "result": "BLOCKED",
+        "hash": "9d6417deca2293c79058d6dbc1950fb515d944251e65846f2d15fe321d2fc8f2",
+        "detail": "DuplicateSigner #21; status=FAILED; HostError: Error(Contract, #21)"
+      },
+      {
+        "name": "unregistered attestor signer",
+        "result": "BLOCKED",
+        "hash": "db76d0cf7958459a872cfa9a25a78a8e09b543a77b6f9e763da81fd76eb28841",
+        "detail": "AttestorInactive #1; status=FAILED; HostError: Error(Contract, #1)"
+      },
+      {
+        "name": "USDC depeg 0.95 (test reader)",
+        "result": "BLOCKED",
+        "hash": "dddc0ca071b26f31ec083c705d64efdda5ebf13f65a8c127e02658d29f23f392",
+        "detail": "PegBroken #19 via labeled test peg reader CDC2B6G3GD5RPADTUI46X7SGNLILARUN2JSUXW7KQSKX3PW3XHHB66UQ returning 0.95; status=FAILED; HostError: Error(Contract, #19)"
+      },
+      {
+        "name": "axelar unapproved execution",
+        "result": "BLOCKED",
+        "hash": "0xfcfd73c2741d6249f0610bd8a00372785485996d9787783147a030a0099ff364",
+        "detail": "gateway validateContractCall false; status=0"
+      },
+      {
+        "name": "layerzero untrusted sender",
+        "result": "BLOCKED",
+        "hash": "0xecbc1e674d6b17922bf29d02a7c15c693b72c83590c310aedc0e6f7326fc6d2c",
+        "detail": "only endpoint may call lzReceive; status=0"
+      },
+      {
+        "name": "matrix vault deployed",
+        "result": "PASS",
+        "hash": "0x2295106c456a9ae27397f7759e41c620d373fd7c56b06d16521128f6f2a6c5e9",
+        "detail": "ScrubVaultV2 0x8F5Adc3517b4045d3Ae9d832092D2c032EF1bABE"
+      },
+      {
+        "name": "vault credit position",
+        "result": "PASS",
+        "hash": "0x6f6f0f732a2af37dba33f456f4c0f661d152861f6cd11c800ebacd83b1f894fe",
+        "detail": "0.20 USDC commitment position in matrix vault"
+      },
+      {
+        "name": "vault withdraw wrong proof",
+        "result": "BLOCKED",
+        "hash": "0x3a78fc37d121cd2879cfedfb19e4019bd17fe130c1a1ff54a61b11239517b245",
+        "detail": "Groth16 verifier rejects; status=0"
+      },
+      {
+        "name": "vault withdraw with proof",
+        "result": "PASS",
+        "hash": "0xdb14c0cc01800da106717b6c7a66588826880046e78190559877988b393769cc",
+        "detail": "payout 200000 USDC base units to deployer"
+      },
+      {
+        "name": "vault nullifier reuse",
+        "result": "BLOCKED",
+        "hash": "0x6fa99d841f7bb50d86efa722818e093d822585cc3af13000b4247613980729b7",
+        "detail": "nullifier already consumed; status=0"
+      },
+      {
+        "name": "yield accrual read-back",
+        "result": "PASS",
+        "hash": null,
+        "detail": "totalAssets 8760109 vs totalShares 8759985 after headline credit+supply 2026-12-19, aToken 9700109, liquidity index 1.0345212811, 1.247% APR; earlier tick 7,820,099 -> 7,820,100 in five minutes"
+      },
+      {
+        "name": "attest valid 2-of-3",
+        "result": "PASS",
+        "hash": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+        "detail": "2 distinct ML-DSA-65 attestor signatures + Groth16 proof, epoch 8, CPU 38.1M"
+      },
+      {
+        "name": "valuation quorum + peg gate pass",
+        "result": "PASS",
+        "hash": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+        "detail": "3-of-3 BTC/USD agreeing, USDC/USD peg 2-of-2 in band, read inside route"
+      },
+      {
+        "name": "route CCTP burn",
+        "result": "PASS",
+        "hash": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db",
+        "detail": "1 USDC burned on Stellar after all gates, nonce 3, route ID 93bbfdd1..."
+      },
+      {
+        "name": "CCTP mint into vault",
+        "result": "PASS",
+        "hash": "0xefeeeb2effc9cc574fba83715944661863db8408b89b5b49bdedbff56e1fc644",
+        "detail": "0.94 USDC minted directly into headline ScrubVaultV2"
+      },
+      {
+        "name": "Aave supply",
+        "result": "PASS",
+        "hash": "0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9",
+        "detail": "0.94 USDC supplied to Aave v3 legacy market, same route ID"
+      },
+      {
+        "name": "axelar send",
+        "result": "PASS",
+        "hash": "1d477e709d72c6bf08a69e76297d065a5ed45edd0aeda978f5cdc421af03c9bd",
+        "detail": "headline route ID GMP message from Stellar adapter"
+      },
+      {
+        "name": "axelar approve",
+        "result": "PASS",
+        "hash": "0x620edab260a8f67c8c08d1b03f4b9b4b7be94212abd1754b45c6b3f946a8536d",
+        "detail": "headline route approved on Base Sepolia gateway"
+      },
+      {
+        "name": "axelar execute",
+        "result": "PASS",
+        "hash": "0x618f0cdb141c51eb0f4757335c49e4a5c40341dd3259f2c96b0d90c415a95730",
+        "detail": "executed on receiver, executedCount=3, lastRouteId=0x93bbfdd1\u2026"
+      },
+      {
+        "name": "layerzero send",
+        "result": "PASS",
+        "hash": "dafd0009c488295d8c7f97ba7c22cf20cf25f178b2c5b358419130343703c092",
+        "detail": "headline route ID EndpointV2 send, nonce 3"
+      },
+      {
+        "name": "layerzero deliver",
+        "result": "PASS",
+        "hash": "0xf6ac400dd6a0dc2787dda5c8a52ca2aebe391a497e4538bf3d1b8d51d24c0cc0",
+        "detail": "delivered to Arbitrum Sepolia receiver, receivedCount=3"
+      },
+      {
+        "name": "vault credit headline route",
+        "result": "PASS",
+        "hash": "0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f",
+        "detail": "0.94 USDC credited in headline vault, same route ID as burn/mint, position principal 940000 shares 939988 active"
+      }
+    ],
+    "total": 38,
+    "pass": 17,
+    "blocked": 21
+  },
+  "testPegReader": {
+    "note": "TEST ONLY reader, not a live oracle; USDC fixed at 0.95 for depeg evidence",
+    "reader": "CDC2B6G3GD5RPADTUI46X7SGNLILARUN2JSUXW7KQSKX3PW3XHHB66UQ",
+    "readerDeployTx": "85f118017deb4fc77112eac82abb888199b90c722a9691319075b7d2bdfbef0a",
+    "testQuorum": "CCTGMH7L5VWWQ6UFLR44FMANYSTS3NIL2A4FWUTH4BL7TVZPUSZ4XX3S",
+    "testRouter": "CAQIKD2ROAQ336MG4VYLPJILXJMQZO75PSFUEDQ2453CNITNDTQJSYKF",
+    "attestTx": "643a6c7c0df57d35b197e0e466e9a8eaa55a600ae8cb2cfd9ba7a582fb70a366",
+    "depegRouteTx": "dddc0ca071b26f31ec083c705d64efdda5ebf13f65a8c127e02658d29f23f392",
+    "depegStatus": "FAILED"
+  },
+  "thresholdAttestors": {
+    "threshold": "2-of-3",
+    "attestors": [
+      1,
+      2,
+      3
+    ],
+    "attestTx": "be0e8ca9f59f3bdfbd43f14e4e2683676ddc908fcd11ad116299afe86b285006",
+    "routeTx": "b388578cb71685d2c78b3702a38581ec7d551c48200f34758ee975e1eb7750db"
+  },
+  "legacyTopLevelNote": "Top-level cctp/txs/gates/yield mix earlier routes; headlineRoute is the current headline. previousDispatches are historical records, pairings not relied on for claims."
+}

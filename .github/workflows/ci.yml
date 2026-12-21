@@ -54,6 +54,12 @@ jobs:
       # ganache's shrinkwrap). Without it `npm ci` fails on Linux with
       # EBADPLATFORM. Regenerating the lockfile with `npm install`
       # reintroduces the bug, so re-apply the flag after any regen.
+      - name: Ops tests
+        timeout-minutes: 5
+        run: node --test ops/test/*.test.mjs
+      - name: Check links
+        timeout-minutes: 5
+        run: node scripts/check-links.mjs
       - name: EVM vault tests
         timeout-minutes: 15
         working-directory: evm

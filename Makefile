@@ -8,12 +8,14 @@ test:
 	cd cli && npm test
 	cd evm && npm test
 	cd circuits && npm test
+	node --test ops/test/*.test.mjs
+	node scripts/check-links.mjs
 circuits:
 	cd circuits && ./build.sh
 deploy-testnet:
 	node scripts/deploy.mjs
 demo:
-	node scripts/demo.mjs all
+	node scripts/demo.mjs route-cctp
 verify:
 	node cli/bin/scrub.js verify
 attack:

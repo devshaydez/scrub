@@ -55,15 +55,6 @@ verifier). Submission shells out to `stellar` (stellar-cli 30.1.0, expected at
 node bin/scrub.js keygen --role attestor
 node bin/scrub.js keygen --role treasurer
 
-# LEGACY: signs locally only, refuses submission against the current
-# threshold ABI. Proven submission path is ../scripts/demo.mjs.
-node bin/scrub.js attest --report examples/report.json
-
-# LEGACY: signs locally only, refuses submission (see above).
-node bin/scrub.js route --amount 10.5 --dest base-sepolia \
-  --vault 0x<evm-vault-address> --nonce 1 \
-  [--expiry <unix-seconds>] [--attestation-id <64-hex>]
-
 # 5-step demo: [1/5] attestation ... [5/5] vault deposit, RESULT line
 # listing mocked components. Without a deployment every on-chain step says
 # UNVERIFIED and the exit code is non-zero; the local ML-DSA-65 cryptography
@@ -169,26 +160,6 @@ abababababababababababababababababababababababababababababababab
 Valuation price and amount are scaled 1e7 to match Stellar's 7-decimal USDC
 SAC. CCTP messages use 6 decimals; converting at burn time is the router
 contract's job, and the signed amount stays in 1e7 units.
-
-## Assumed contract invocation interface
-
-Until the router contract ABI is final, `attest`/`route` submit with
-stellar-cli using these defaults (overridable via `deployments.json` `cli`
-fields above). Byte arrays are passed as lowercase hex without `0x`:
-
-```sh
-stellar contract invoke --id <router> --source-account scrub --network testnet -- \
-  attest --epoch <u64> --valuation_price <i128> --commitment <64-hex> \
-         --attestor_id <u32> --signature <6618-hex>
-
-stellar contract invoke --id <router> --source-account scrub --network testnet -- \
-  route --amount <i128> --dest_domain <u32> --vault <64-hex-padded> \
-        --nonce <u64> --expiry <u64> --attestation_id <64-hex> \
-        --signature <6618-hex>
-```
-
-If invocation fails, the exact stellar-cli error is printed and the command
-exits non-zero; nothing is reported as submitted without a zero exit.
 
 ## Attack lab expectations
 

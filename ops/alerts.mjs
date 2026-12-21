@@ -7,8 +7,8 @@ export function runChecks(d) {
   const h = d.headlineRoute, sf = h.stateFinal || {};
   const backing = BigInt(sf.backing || 0), assets = BigInt(sf.totalAssets || 0);
   return [
-    { name: 'attestor threshold', ok: true, detail: '2-of-3 recorded in deployments.json; live liveness needs indexer' },
-    { name: 'peg gate', ok: true, detail: 'production route passed peg gate; live peg read is roadmap/indexer' },
+    { name: 'attestor threshold', ok: null, detail: 'unavailable: 2-of-3 recorded in deployments.json; live liveness not read' },
+    { name: 'peg gate', ok: null, detail: 'unavailable: production route passed peg gate; live peg not read by this check' },
     { name: 'vault backing >= totalAssets', ok: backing >= assets, detail: `backing ${sf.backing}, totalAssets ${sf.totalAssets}` },
     { name: 'CCTP not stuck', ok: h.irisStatus === 'complete', detail: `Iris status ${h.irisStatus}` },
     { name: 'cap utilisation', ok: null, detail: 'unavailable without on-chain policy read' },

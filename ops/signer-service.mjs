@@ -29,7 +29,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     res.setHeader('content-type', 'application/json');
     if (req.method !== 'POST' || req.url !== '/sign-route') { res.statusCode = 404; return res.end('{"error":"not found"}'); }
     const role = req.headers['x-scrub-role'];
-    if (role === 'auditor') { res.statusCode = 403; return res.end('{"error":"auditor role is read-only"}'); }
+    if (role !== 'treasurer') { res.statusCode = 403; return res.end('{"error":"only treasurer role may sign"}'); }
     const path = process.env.SCRUB_TREASURER_KEY;
     if (!path) { res.statusCode = 503; return res.end('{"error":"SCRUB_TREASURER_KEY not set on signer host"}'); }
     let body = ''; for await (const c of req) body += c;

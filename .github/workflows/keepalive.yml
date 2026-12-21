@@ -1,0 +1,21 @@
+name: TTL keepalive
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install script deps
+        working-directory: scripts
+        run: npm ci
+      - name: Extend contract TTLs
+        env:
+          STELLAR_SECRET: ${{ secrets.STELLAR_SECRET }}
+        run: node scripts/keepalive.mjs

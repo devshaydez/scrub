@@ -6,7 +6,7 @@ Scrub is a CCTP-settled, proof-gated cross-chain treasury router on Stellar, bui
 
 Live dashboard: https://devshaydez.github.io/scrub/dashboard/ (four gates, headline route with explorer links, attack lab; reads `deployments.json`).
 
-Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar (launched May 2026). Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
+Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet activated 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar (mainnet support added May 2026, [Circle release notes](https://developers.circle.com/release-notes/cctp-2026)). Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
 
 ## 30-second judge path
 
@@ -51,7 +51,7 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Credit | 0.94 USDC credited in the headline vault under the same route ID as the burn and mint (`0x93bbfdd1…`, nonce 3): position principal 940,000, shares 939,988, active; totalAssets 7,820,109 -> 8,760,109, totalShares 7,819,997 -> 8,759,985 | [credit tx](https://sepolia.basescan.org/tx/0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f) |
 | Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.247% APR. Read back 2026-12-19 07:14 UTC, block 73713136: liquidity index 1.0345212811, totalAssets 8,760,109 vs totalShares 8,759,985 base units. Interest accrues: totalAssets ticked 7,820,099 -> 7,820,100 in five minutes that morning (see note below) | [supply tx](https://sepolia.basescan.org/tx/0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9) |
 | Attack lab | 14 bad routes blocked, each by a named gate (13 run by `make attack`, plus duplicate attestor signer in the evidence matrix) | [table below](#attack-lab) |
-| Tests | 116 passing: 24 contract, 20 CLI, 43 circuit, 29 EVM, run locally by `make test`; CI runs the same suites on every push | `make test` |
+| Tests | 124 passing: 24 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push | `make test` |
 
 Note: backing at that read-back was 10,640,109 base units (0.94 USDC liquid + 9.70 aToken). The 1,880,000 excess over totalAssets is two earlier 0.94 mints supplied to Aave but not credited, because their route ID was already credited; no shares exist against it. Recorded in `deployments.json` as prior uncredited excess.
 
@@ -239,9 +239,9 @@ node cli/bin/scrub.js keygen --role attestor
 node cli/bin/scrub.js keygen --role treasurer
 make circuits        # compile circuits, trusted setup, proofs, negative tests
 make build           # Soroban contracts to wasm
-make test            # contract, CLI, circuit and EVM vault tests
-make deploy-testnet  # deploy to Stellar testnet, rewrites deployments.json
-make demo            # setup, quorum, attest, authorize, route
+make test            # contract, CLI, circuit, EVM and ops tests, plus check-links
+make deploy-testnet  # deploy to Stellar testnet (mock-rails test-only: node scripts/deploy.mjs --with-mock-rails), rewrites deployments.json
+make demo            # proven CCTP route path (scripts/demo.mjs route-cctp; router must be funded)
 make verify          # standalone re-check from public data
 make attack          # every bad route must be blocked by its named gate
 make dashboard       # gate status, route history, attack lab results
@@ -251,17 +251,17 @@ The evidence table above points at the recorded deployment, which stays in git h
 
 ## Roadmap
 
-Production path, ordered by what blocks a real treasury pilot: signer console with hardware/KMS signing, multi-party trusted-setup ceremony and audit, guardrails change management, a verified indexer, route recovery, alerting and a compliance packet. Full list in [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). Working testnet versions (signer console, indexer, alerts, ceremony tooling, audit packet) live in `ops/` and on the dashboard; independent audit, independent ceremony contributors and SSO remain roadmap.
+Production path, ordered by what blocks a real treasury pilot: signer console with hardware/KMS signing, multi-party trusted-setup ceremony and audit, guardrails change management, a verified indexer, route recovery, alerting and a compliance packet. Full list in [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). Working testnet versions live in `ops/` and on the dashboard: signer console, an indexer snapshot reader (reads recorded deployments plus live RPC balances, not a full event indexer), alert checks over recorded data, and ceremony transcript tooling (a local hash-chain transcript, not a trusted-setup ceremony); independent audit, independent ceremony contributors and SSO remain roadmap.
 
 ## Layout
 
 - `contracts/` Soroban workspace: router, quorum, attestor-registry, axelar-adapter, layerzero-adapter, mock-rails (local rail-selection adapter for tests), test-peg-reader (test only), spike, common.
 - `ARCHITECTURE.md` Contracts, gate flow, rails, trust boundaries, data contract.
 - `circuits/` Circom reserves and position circuits, setup, proof helpers.
-- `cli/` Scrub CLI: keygen, verify, attack. Legacy `attest`/`route` sign locally only and refuse submission against the current threshold ABI; the proven submission path is `scripts/demo.mjs`.
+- `cli/` Scrub CLI: keygen, verify, attack. The proven submission path is `scripts/demo.mjs`.
 - `dashboard/` Static dashboard over `deployments.json`: gate matrix, route history, attack lab results.
 - `evm/` ScrubVaultV2 on Base Sepolia with Aave v3 supply, Groth16 position verifier, Axelar and LayerZero receivers.
-- `ops/` Audit packet export (`node ops/audit-packet.mjs [--csv]`), signer service, indexer, alerts, ceremony tooling.
+- `ops/` Audit packet export (`node ops/audit-packet.mjs [--csv]`), signer service, indexer snapshot reader, alert checks over recorded data, ceremony transcript tooling.
 - `scripts/` Deploy, demo, attack, Axelar and LayerZero send, link audit.
 - `STATUS.md` Full status record with IDs and hashes.
 - `deployments.json` Machine-readable record of the headline route, contracts, evidence matrix and recorded results; some early historical hashes live only in STATUS.md (check-links lists them as INFO).

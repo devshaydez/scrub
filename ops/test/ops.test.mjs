@@ -34,3 +34,18 @@ test('ceremony transcript chains and labels non-independent', () => {
   assert.ok(c.transcript.every(t => t.independent === false));
   assert.match(c.vkHashes.reserves, /^[0-9a-f]{64}$/);
 });
+
+test('signer service default-deny: only treasurer role signs', async () => {
+  const { spawn } = await import('node:child_process');
+  const port = 18787;
+  const child = spawn(process.execPath, ['ops/signer-service.mjs'], { env: { ...process.env, SCRUB_SIGNER_PORT: String(port), SCRUB_TREASURER_KEY: '/nonexistent' }, stdio: 'ignore' });
+  try {
+    await new Promise(r => setTimeout(r, 800));
+    for (const role of [undefined, 'auditor', 'attestor', 'unknown', 'Treasurer']) {
+      const res = await fetch(`http://127.0.0.1:${port}/sign-route`, { method: 'POST', headers: role ? { 'x-scrub-role': role } : {}, body: '{}' });
+      assert.equal(res.status, 403, `role ${role}`);
+    }
+    const ok = await fetch(`http://127.0.0.1:${port}/sign-route`, { method: 'POST', headers: { 'x-scrub-role': 'treasurer' }, body: '{}' });
+    assert.notEqual(ok.status, 403);
+  } finally { child.kill(); }
+});
