@@ -27,6 +27,20 @@ load().then(d=>{
  document.getElementById('attacks').innerHTML=attacks.map(a=>`<tr><td>${esc(a.name)}</td><td>${esc(a.gate)}</td><td><span class="badge">${esc(a.result)}</span></td></tr>`).join('');
 const sf=h.stateFinal||{};
  document.getElementById('vault').innerHTML=`<p>Vault <a href="${ba(h.vault)}" target="_blank" rel="noopener">${esc(h.vault)}</a> · read back ${esc(sf.readAtUtc||'unavailable')} at Base Sepolia block ${esc(sf.block??'unavailable')}: totalAssets ${esc(sf.totalAssets??'unavailable')}, totalShares ${esc(sf.totalShares??'unavailable')}, aToken balance ${esc(sf.aTokenBalance??'unavailable')}, liquid USDC ${esc(sf.liquidUsdc??'unavailable')} (USDC base units, from deployments.json).</p>`;
+
+ const life=[['Requested','route parameters fixed in the signed authorization'],['Signed','attest tx '+h.attestTx],['Burned','burn tx '+h.burnTx],['CCTP pending','Circle Iris status: '+(h.irisStatus||'unavailable')],['Minted','mint tx '+h.mintTx],['Credited','credit tx '+h.creditTx],['Supplied','supply tx '+h.supplyTx]];
+ document.getElementById('lifecycle').innerHTML=life.map(x=>`<li><strong>${esc(x[0])}</strong> — ${esc(x[1])} <span class="badge">done</span></li>`).join('');
+ document.getElementById('iris').textContent='Resume rule: re-check Iris by burn tx; never re-burn. Mint recipient is the allowlisted vault, bound in the signed route.';
+ const burned=Number(h.amountBurnedUsdc), minted=Number(h.mintedUsdc6dec)/1e6, fee=burned-minted;
+ document.getElementById('fees').innerHTML=`<table><tbody>
+ <tr><td>Burned on Stellar</td><td>${burned.toFixed(2)} USDC</td></tr>
+ <tr><td>CCTP fee (burned minus minted, from deployments.json)</td><td>${fee.toFixed(2)} USDC</td></tr>
+ <tr><td>Minted into vault</td><td>${minted.toFixed(2)} USDC</td></tr>
+ <tr><td>Gas payer for mint</td><td>not recorded in deployments.json (unavailable, not guessed)</td></tr>
+ <tr><td>Vault liquid USDC (final read-back)</td><td>${esc(sf.liquidUsdc)} base units</td></tr>
+ <tr><td>Supplied to Aave (aToken balance)</td><td>${esc(sf.aTokenBalance)} base units at ${esc(sf.supplyAprPct)}% APR recorded</td></tr>
+ <tr><td>Withdrawal</td><td>Groth16 ownership proof + nullifier; position commitment hides owner, amounts public. No cooldown is recorded in deployments.json.</td></tr>
+ </tbody></table>`;
  const rows=[['Router (Stellar testnet)',d.contracts.router],['Quorum (Stellar testnet)',d.contracts.quorum],['Attestor registry (Stellar testnet)',d.contracts.attestorRegistry],['Axelar adapter (Stellar testnet)',d.contracts.axelarAdapter],['Vault (Base Sepolia)',h.vault]];
  document.getElementById('contracts').innerHTML=rows.map(r=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td></tr>`).join('');
 fetch('../errors.json').then(r=>r.json()).then(j=>{document.getElementById('errors').innerHTML=j.errors.map(e=>`<tr><td><details><summary>${esc(e.message)}</summary>Technical detail: #${e.code} ${esc(e.name)}</details></td><td>${esc(e.message)}</td><td>${esc(e.nextAction)}</td></tr>`).join('')}).catch(()=>{document.getElementById('errors').innerHTML='<tr><td colspan="3">unavailable</td></tr>'});

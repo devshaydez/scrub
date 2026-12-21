@@ -67,6 +67,24 @@ Headline route timestamps from Horizon (Stellar) and Base Sepolia block timestam
 | Credit to supply | 07:14:49Z | 07:14:51Z, block 73713113 | 2 seconds |
 | Attest to supply, end to end | 07:14:25Z | 07:14:51Z | 26 seconds |
 
+### Fees and yield, headline route
+
+| Item | Amount |
+|---|---|
+| Burned on Stellar | 1.00 USDC |
+| CCTP fee (burned minus minted, from `deployments.json`) | 0.06 USDC |
+| Minted into the vault | 0.94 USDC |
+| Gas payer for the mint | not recorded in `deployments.json`, stated as unavailable rather than guessed |
+| Vault liquid USDC, final read-back | 940,000 base units |
+| Supplied to Aave, aToken balance | 9,700,109 base units, 1.2470% APR recorded at read-back |
+
+Withdrawal uses a Groth16 ownership proof and a nullifier: the position
+commitment hides which depositor owns which position, amounts and hashes
+stay public, and no cooldown is recorded in `deployments.json`. Route
+lifecycle (requested, signed, burned, CCTP pending via Circle Iris, minted,
+credited, supplied) is shown on the dashboard from the same record; resume
+means re-checking Iris by burn tx, never re-burning.
+
 ### Audit-trail extras
 
 Not part of the settlement claim. The headline route ID (`0x93bbfdd1…`) is also dispatched over two messaging rails so an auditor can follow it cross-chain; no tokens move over either rail, CCTP settles the money.
