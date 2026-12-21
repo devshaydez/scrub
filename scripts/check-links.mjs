@@ -113,7 +113,7 @@ for (const o of occurrences.filter((x) => x.kind === "url")) {
         warnings.push(`${o.file}:${o.line}: ${hit[1]} URL ID not found elsewhere in corpus: ${o.value}`);
     }
   }
-  if (o.value.startsWith("http://") && !o.value.includes("localhost"))
+  if (o.value.startsWith("http://") && !o.value.includes("localhost") && !o.value.includes("127.0.0.1"))
     warnings.push(`${o.file}:${o.line}: plain http URL: ${o.value}`);
 }
 
