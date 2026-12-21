@@ -1358,9 +1358,9 @@
     ]
   },
   "tests": {
-    "total": 115,
+    "total": 116,
     "contract": 24,
-    "cli": 19,
+    "cli": 20,
     "circuit": 43,
     "evm": 29
   },

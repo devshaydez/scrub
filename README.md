@@ -51,7 +51,7 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Credit | 0.94 USDC credited in the headline vault under the same route ID as the burn and mint (`0x93bbfdd1…`, nonce 3): position principal 940,000, shares 939,988, active; totalAssets 7,820,109 -> 8,760,109, totalShares 7,819,997 -> 8,759,985 | [credit tx](https://sepolia.basescan.org/tx/0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f) |
 | Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.247% APR. Read back 2026-12-19 07:14 UTC, block 73713136: liquidity index 1.0345212811, totalAssets 8,760,109 vs totalShares 8,759,985 base units. Interest accrues: totalAssets ticked 7,820,099 -> 7,820,100 in five minutes that morning (see note below) | [supply tx](https://sepolia.basescan.org/tx/0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9) |
 | Attack lab | 14 bad routes blocked, each by a named gate (13 run by `make attack`, plus duplicate attestor signer in the evidence matrix) | [table below](#attack-lab) |
-| Tests | 115 passing: 24 contract, 19 CLI, 43 circuit, 29 EVM, run locally by `make test`; CI runs the same suites on every push | `make test` |
+| Tests | 116 passing: 24 contract, 20 CLI, 43 circuit, 29 EVM, run locally by `make test`; CI runs the same suites on every push | `make test` |
 
 Note: backing at that read-back was 10,640,109 base units (0.94 USDC liquid + 9.70 aToken). The 1,880,000 excess over totalAssets is two earlier 0.94 mints supplied to Aave but not credited, because their route ID was already credited; no shares exist against it. Recorded in `deployments.json` as prior uncredited excess.
 

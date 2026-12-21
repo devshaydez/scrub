@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { cmdAttack, cmdAttest, cmdDemo, cmdRoute, cmdVerify } from '../src/commands.js';
+import { cmdAttack, cmdAttest, cmdDemo, cmdErrors, cmdRoute, cmdVerify } from '../src/commands.js';
 import { generateKeypair, writeKeypairFile } from '../src/keys.js';
 
 // A deployments path that definitely does not exist: the honest-unverified
@@ -144,4 +144,13 @@ test('attack with recorded passing results in deployments.json exits zero and la
   assert.equal(code, 0);
   assert.match(text(), /recorded in deployments\.json/);
   assert.match(text(), /RESULT: all 9 attack scenarios/);
+});
+
+test('error registry covers codes 1-21 with plain English', () => {
+  const { io, text } = capture();
+  assert.equal(cmdErrors({}, io), 0);
+  for (let c = 1; c <= 21; c++) assert.match(text(), new RegExp(`#${c} `));
+  const one = capture();
+  assert.equal(cmdErrors({ code: 19 }, one.io), 0);
+  assert.match(one.text(), /PegBroken/);
 });

@@ -6,6 +6,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { ATTACK_SCENARIOS } from './attacks.js';
+import { explainError, loadErrorRegistry } from './errors.js';
 import { isDeployed, loadDeployments, routerId } from './deployments.js';
 import {
   ML_DSA_65_LENGTHS,
@@ -498,3 +499,12 @@ export async function cmdAttack({ deploymentsPath = undefined } = {}, io = defau
   io.log(`RESULT: UNVERIFIED/FAILED - ${failures} of 9 scenarios have no passing recorded result.`);
   return 1;
 }
+
+export function cmdErrors({ code = null } = {}, io = defaultIo) {
+  const errors = loadErrorRegistry();
+  const rows = code == null ? errors : errors.filter((e) => e.code === Number(code));
+  if (!rows.length) { io.error(`Unknown error code ${code}. Bad signatures trap in the host (CAP-87) and have no code.`); return 1; }
+  for (const e of rows) io.log(`#${e.code} ${e.name}: ${e.message} Next: ${e.nextAction}`);
+  return 0;
+}
+export { explainError };

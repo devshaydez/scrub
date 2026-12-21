@@ -1,0 +1,132 @@
+{
+  "source": "contracts/common/src/lib.rs ScrubError",
+  "note": "Single source for CLI and dashboard. Bad signatures trap in the host (CAP-87) and have no code.",
+  "errors": [
+    {
+      "code": 1,
+      "name": "AttestorInactive",
+      "message": "That attestor is not registered or not active.",
+      "nextAction": "Register or reactivate the attestor, then re-sign."
+    },
+    {
+      "code": 2,
+      "name": "BadProof",
+      "message": "The reserves proof did not verify.",
+      "nextAction": "Regenerate the proof from the current report and retry."
+    },
+    {
+      "code": 3,
+      "name": "CommitmentMismatch",
+      "message": "The proof is for a different report than the one signed.",
+      "nextAction": "Rebuild the proof against the signed report commitment."
+    },
+    {
+      "code": 4,
+      "name": "QuorumFailed",
+      "message": "Oracles do not agree on the valuation price.",
+      "nextAction": "Wait for fresh agreeing readings or check the report price."
+    },
+    {
+      "code": 5,
+      "name": "StaleOracle",
+      "message": "Oracle readings are too old to trust.",
+      "nextAction": "Wait for a fresh oracle update, then retry."
+    },
+    {
+      "code": 6,
+      "name": "NonceUsed",
+      "message": "This route nonce was already used (replay protection).",
+      "nextAction": "Sign a new route with the next nonce."
+    },
+    {
+      "code": 7,
+      "name": "Expired",
+      "message": "The authorization expired before submission.",
+      "nextAction": "Re-sign with a later expiry and submit promptly."
+    },
+    {
+      "code": 8,
+      "name": "PolicyLimit",
+      "message": "Amount is over the treasury policy cap.",
+      "nextAction": "Lower the amount or raise the cap through guardrails change management."
+    },
+    {
+      "code": 9,
+      "name": "Paused",
+      "message": "Routing is paused by the circuit breaker.",
+      "nextAction": "Wait for unpause; check the incident/runbook first."
+    },
+    {
+      "code": 10,
+      "name": "AttestationNotFound",
+      "message": "No attestation with that ID exists.",
+      "nextAction": "Submit the attestation first, then route against its ID."
+    },
+    {
+      "code": 11,
+      "name": "AttestationExpired",
+      "message": "The attestation is too old to route against.",
+      "nextAction": "Submit a fresh attestation."
+    },
+    {
+      "code": 12,
+      "name": "InvalidAmount",
+      "message": "Amount is invalid (zero, negative, or not convertible).",
+      "nextAction": "Use a positive amount that converts exactly to 6-decimal USDC."
+    },
+    {
+      "code": 13,
+      "name": "DestinationNotAllowed",
+      "message": "Destination domain is not allowlisted.",
+      "nextAction": "Use an allowlisted destination or update the allowlist via change management."
+    },
+    {
+      "code": 14,
+      "name": "VaultNotAllowed",
+      "message": "Destination vault is not allowlisted.",
+      "nextAction": "Use an allowlisted vault or update the allowlist via change management."
+    },
+    {
+      "code": 15,
+      "name": "OracleUnavailable",
+      "message": "An oracle could not be read; no reading counts as no agreement.",
+      "nextAction": "Retry when the feed is back; never treat missing data as agreement."
+    },
+    {
+      "code": 16,
+      "name": "PythNotConfigured",
+      "message": "Pyth reader is not configured (interface-only, paid subscription).",
+      "nextAction": "Use the live quorum feeds; Pyth is not in the live quorum."
+    },
+    {
+      "code": 17,
+      "name": "AlreadyInitialized",
+      "message": "Contract was already initialized.",
+      "nextAction": "Do not re-initialize; check the existing configuration."
+    },
+    {
+      "code": 18,
+      "name": "InvalidPublicSignals",
+      "message": "Proof public signals do not match the report.",
+      "nextAction": "Regenerate the proof with matching epoch, commitment and ratio."
+    },
+    {
+      "code": 19,
+      "name": "PegBroken",
+      "message": "USDC/USD is outside the peg band; the asset moving is off-peg.",
+      "nextAction": "Wait for the peg to recover inside the band, then retry."
+    },
+    {
+      "code": 20,
+      "name": "ThresholdNotMet",
+      "message": "Fewer than 2 distinct attestors signed.",
+      "nextAction": "Collect a second distinct active attestor signature."
+    },
+    {
+      "code": 21,
+      "name": "DuplicateSigner",
+      "message": "Same attestor signed twice; signatures must be distinct.",
+      "nextAction": "Replace the duplicate with a different active attestor."
+    }
+  ]
+}

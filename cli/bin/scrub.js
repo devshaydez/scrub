@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // scrub CLI entry point. Plain Node ESM, no build step.
-import { cmdAttack, cmdAttest, cmdDemo, cmdKeygen, cmdRoute, cmdVerify } from '../src/commands.js';
+import { cmdAttack, cmdAttest, cmdDemo, cmdErrors, cmdKeygen, cmdRoute, cmdVerify } from '../src/commands.js';
 
 const USAGE = `scrub - Scrub CLI (Stellar testnet)
 No stablecoin leaves the treasury unless reserves are proven and oracles agree.
@@ -13,6 +13,7 @@ Usage:
   scrub demo
   scrub verify [--router <C...>] [--route <tx-hash-or-route-id>]
   scrub attack
+  scrub errors [code]   plain-English contract error registry
 
 Notes:
   - Test keys only. Keys live in cli/keys/ (gitignored); never commit them.
@@ -46,7 +47,7 @@ function parseArgs(argv) {
 
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
-  const { flags } = parseArgs(rest);
+  const { positional, flags } = parseArgs(rest);
 
   switch (command) {
     case 'keygen':
@@ -67,6 +68,8 @@ async function main() {
       return cmdDemo();
     case 'verify':
       return cmdVerify({ router: flags.router || null, route: flags.route || null });
+    case 'errors':
+      return cmdErrors({ code: positional[0] ?? null });
     case 'attack':
       return cmdAttack();
     case undefined:

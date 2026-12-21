@@ -30,7 +30,7 @@ One route ID for burn, mint, credit and supply: `0x93bbfdd1d68390e054e95c4b842ea
 | Credit | 0.94 USDC credited under the same route ID, principal 940,000, shares 939,988, totalAssets 7,820,109 -> 8,760,109 | https://sepolia.basescan.org/tx/0x86e68c24d3d424592914be66965b38a7bcffa311e7cb80e690f7d529616e661f |
 | Yield | Supplied to Aave v3, 1.247% APR, read back 2026-12-19 07:14 UTC block 73713136, totalAssets 8,760,109 vs totalShares 8,759,985 | https://sepolia.basescan.org/tx/0xfc96e8f13ed6030b79f51368cfbe947ded374d86eda656278d1fa843e265a6a9 |
 | Attack lab | 14 bad routes blocked, each by a named gate (13 run by `make attack`, plus duplicate attestor signer in the evidence matrix) | README attack lab table |
-| Tests | 115 passing: 24 contract, 19 CLI, 43 circuit, 29 EVM | `make test` |
+| Tests | 116 passing: 24 contract, 20 CLI, 43 circuit, 29 EVM | `make test` |
 
 Measured, headline route, 19 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 6 seconds, mint to credit 13 seconds, credit to supply 2 seconds, attest to supply 26 seconds end to end.
 
