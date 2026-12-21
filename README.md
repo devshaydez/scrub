@@ -251,7 +251,7 @@ The evidence table above points at the recorded deployment, which stays in git h
 
 ## Roadmap
 
-Production path, ordered by what blocks a real treasury pilot: signer console with hardware/KMS signing, multi-party trusted-setup ceremony and audit, guardrails change management, a verified indexer, route recovery, alerting and a compliance packet. Full list in [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). Nothing there is claimed as built.
+Production path, ordered by what blocks a real treasury pilot: signer console with hardware/KMS signing, multi-party trusted-setup ceremony and audit, guardrails change management, a verified indexer, route recovery, alerting and a compliance packet. Full list in [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). Working testnet versions (signer console, indexer, alerts, ceremony tooling, audit packet) live in `ops/` and on the dashboard; independent audit, independent ceremony contributors and SSO remain roadmap.
 
 ## Layout
 

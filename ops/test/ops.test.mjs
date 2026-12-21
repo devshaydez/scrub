@@ -27,3 +27,10 @@ test('iris resume parses status, never re-burns', async () => {
   const fake = async () => ({ ok: true, json: async () => ({ messages: [{ status: 'complete' }] }) });
   assert.equal((await irisStatus('abc', fake)).status, 'complete');
 });
+import { runCeremony } from '../ceremony.mjs';
+test('ceremony transcript chains and labels non-independent', () => {
+  const c = runCeremony(['a', 'b']);
+  assert.equal(c.transcript.length, 2);
+  assert.ok(c.transcript.every(t => t.independent === false));
+  assert.match(c.vkHashes.reserves, /^[0-9a-f]{64}$/);
+});

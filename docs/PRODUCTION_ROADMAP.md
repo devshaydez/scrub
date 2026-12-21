@@ -1,8 +1,9 @@
 # Production roadmap
 
 What stands between the testnet build and a real treasury pilot, ordered by
-what blocks real funds first. Nothing here is claimed as built unless it says
-so; the proven testnet path is in the README.
+what blocks real funds first. Working testnet versions of most items now exist in `ops/` and the
+dashboard, labeled as testnet; production hardening (independent
+ceremony contributors, external audit, SSO, KMS/HSM) remains roadmap.
 
 ## P0 — before any real funds
 
