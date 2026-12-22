@@ -117,7 +117,7 @@ function extLink(href, label = 'Open in explorer') {
 
 function hashline(hash, opts = {}) {
   if (!hasValue(hash)) return `<span class="muted">${UNAVAILABLE}</span>`;
-  const { ctx = '', short = true, label = 'transaction hash', explorer = true } = opts;
+  const { ctx = '', short = true, explorer = true } = opts; const label = opts.label && !String(opts.label).startsWith('undefined') ? opts.label : 'transaction hash';
   const href = explorer ? explorerTx(hash, ctx) : null;
   return `<span class="hashline"><code class="mono">${esc(short ? shortHash(hash) : hash)}</code>${copyBtn(hash, label)}${extLink(href, label + ' in explorer')}</span>`;
 }
@@ -326,7 +326,7 @@ function headline(d) {
 
 function pegLive(d) {
   const pg = (d && d.pegGate) || {};
-  const live = first(pg.liveRead) || first(d?.oracles?.pegGate?.liveRead) || {};
+  const live = d?.headlineRoute?.oraclePricesAtAttest?.quorum || first(pg.liveRead) || first(d?.oracles?.pegGate?.liveRead) || {};
   return { pg, live };
 }
 
@@ -551,11 +551,11 @@ function renderSixSteps(el, d) {
     },
     {
       title: 'Price feeds checked',
-      desc: 'Price feeds are checked: USDC is worth $1 on two independent feeds, and BTC value is agreed by three feeds.',
+      desc: 'Price feeds are checked: USDC is worth $1 on two independent feeds, and BTC valuation must be agreed by at least two of three feeds.',
       gate: 'Prices',
       gateStep: 'step 3',
       gateId: 'gate-prices',
-      ev: `BTC/USD ${esc(hasValue(agree) ? `${agree} of ${readingCount ?? 3} feeds agreed` : UNAVAILABLE)} · USDC/USD ${esc(pegText || UNAVAILABLE)} · band ${esc(band)}`,
+      ev: `BTC/USD ${esc(hasValue(agree) ? `${agree} of ${readingCount ?? 3} feeds agreed at attest (rule: at least 2 of 3)` : UNAVAILABLE)} · USDC/USD ${esc(pegText || UNAVAILABLE)} · band ${esc(band)}`,
     },
     {
       title: 'Treasurer signs',
@@ -660,7 +660,7 @@ function renderGates(el, d) {
       <li><span class="reading__pair">USDC/USD</span>${pegReadings.length ? pegReadings.map((r) => `<span class="reading"><code class="mono">${esc(fmtPeg(r.price))}</code> ${esc(r.source)} ${badge(r.fresh === false ? 'Stale' : r.agrees === false ? 'Out of band' : 'In band', r.agrees === false || r.fresh === false ? 'blocked' : 'pass')}</span>`).join('') : `<span class="muted">${UNAVAILABLE}</span>`}</li>
       <li><span class="reading__pair">BTC/USD</span>${btcReadings.length ? btcReadings.map((r) => `<span class="reading"><code class="mono">${esc(fmtUsd1e7(r.price))}</code> ${esc(r.source)} ${badge(r.agrees === false ? 'Disagrees' : 'Agrees', r.agrees === false ? 'blocked' : 'pass')}</span>`).join('') : `<span class="muted">${UNAVAILABLE}</span>`}</li>
     </ul>
-    <p class="gate-evidence__foot">${esc(hasValue(live.agree_count) ? `${live.agree_count} of ${btcReadings.length || 3} BTC/USD feeds agreed · ${live.fresh_count ?? '?'} fresh` : 'Live read: ' + UNAVAILABLE)}</p>`;
+    <p class="gate-evidence__foot">${esc(hasValue(live.agree_count) ? `${live.agree_count} of ${btcReadings.length || 3} BTC/USD feeds agreed at attest (rule: at least 2 of 3) · ${live.fresh_count ?? '?'} fresh` : 'Live read: ' + UNAVAILABLE)}</p>`;
 
   const sigBlocked = [
     { name: 'only one attestor signature', label: 'Only one attestor signature' },
@@ -707,11 +707,11 @@ function renderGates(el, d) {
       id: 'gate-prices',
       num: 'Gate 2 of 4 · step 3',
       title: 'Prices',
-      desc: 'USDC is worth $1 on two independent feeds, and the BTC value is agreed by three feeds, read inside the same transaction.',
+      desc: 'USDC is worth $1 on two independent feeds, and the BTC valuation must be agreed by at least two of three feeds, read inside the same transaction.',
       status: g.usdcPegGate || g.oracleQuorum,
       evidence: priceList,
       techSummary: 'Technical detail: price feeds, quorum and the peg band',
-      techBody: `<p>USDC/USD must sit inside <code>${esc(orUnavailable(pg.band))}</code> on two independent feeds (${esc((pg.readers || []).join(', ') || UNAVAILABLE)}) or the route fails closed with <code>${esc(orUnavailable(pg.error))}</code>. Maximum reading age is ${esc(hasValue(pg.pegMaxStalenessSecs) ? fmtInt(pg.pegMaxStalenessSecs) + ' seconds' : UNAVAILABLE)}. BTC/USD needs three feeds to agree inside the quorum deviation; one divergent valuation fails with QuorumFailed #4 and old readings with StaleOracle #5. PythReader is unverified (${esc(orUnavailable(d.gates?.pythReader))}). DIA and Band are unavailable. Chainlink: ${esc(orUnavailable(pg.chainlink))}.</p>`,
+      techBody: `<p>USDC/USD must sit inside <code>${esc(orUnavailable(pg.band))}</code> on two independent feeds (${esc((pg.readers || []).join(', ') || UNAVAILABLE)}) or the route fails closed with <code>${esc(orUnavailable(pg.error))}</code>. Maximum reading age is ${esc(hasValue(pg.pegMaxStalenessSecs) ? fmtInt(pg.pegMaxStalenessSecs) + ' seconds' : UNAVAILABLE)}. BTC/USD needs at least two of three fresh feeds to agree with the signed valuation inside the quorum deviation (the headline route recorded 3 of 3 agreeing at attest); fewer than two agreeing fails with QuorumFailed #4 and old readings with StaleOracle #5. PythReader is unverified (${esc(orUnavailable(d.gates?.pythReader))}). DIA and Band are unavailable. Chainlink: ${esc(orUnavailable(pg.chainlink))}.</p>`,
     }),
     gateCard({
       id: 'gate-signatures',
@@ -724,7 +724,7 @@ function renderGates(el, d) {
         <p class="gate-evidence__line"><span>Route nonce</span><code class="mono">${esc(orUnavailable(h.nonce))}</code></p>
         ${sigBlocked.length ? `<ul class="gate-evidence__blocked">${sigBlocked
           .map(
-            (b) => `<li><span>${esc(b.label)}</span>${badge('Blocked', 'blocked')} ${b.hash ? hashline(b.hash, { ctx: b.name, label: b.label + ' transaction' }) : ''}</li>`
+            (b) => `<li><span>${esc(b.label)}</span>${badge('Blocked', 'blocked')} ${b.hash ? hashline(b.hash, { ctx: b.label, label: b.label + ' transaction' }) : ''}</li>`
           )
           .join('')}</ul>` : `<p class="gate-evidence__note">Signature attack rows: ${UNAVAILABLE}</p>`}`,
       techSummary: 'Technical detail: post-quantum signatures and trust assumptions',
@@ -739,7 +739,7 @@ function renderGates(el, d) {
       evidence: ruleBlocked.length
         ? `<ul class="gate-evidence__blocked">${ruleBlocked
             .map(
-              (b) => `<li><span>${esc(b.label)}</span>${badge('Blocked', 'blocked')} ${b.hash ? hashline(b.hash, { ctx: b.name, label: b.name + ' transaction' }) : ''}</li>`
+              (b) => `<li><span>${esc(b.label)}</span>${badge('Blocked', 'blocked')} ${b.hash ? hashline(b.hash, { ctx: b.label, label: b.label + ' transaction' }) : ''}</li>`
             )
             .join('')}</ul>`
         : `<p class="gate-evidence__note">Policy attack rows: ${UNAVAILABLE}</p>`,
@@ -863,7 +863,7 @@ function renderVault(el, d) {
                 ([item, value, source]) => `
               <tr>
                 <td data-label="Item"><span class="rowtitle">${esc(item)}</span></td>
-                <td data-label="Recorded value">${esc(value)}</td>
+                <td data-label="Recorded value">${String(value).includes('<span class="hashline">') ? value : esc(value)}</td>
                 <td data-label="Source">${source}</td>
               </tr>`
               )
