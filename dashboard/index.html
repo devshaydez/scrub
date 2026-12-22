@@ -117,13 +117,11 @@
         <div class="cover__copy">
           <h1 id="hero-title" class="cover__title">Money that refuses to move<br>unless the reserves are proven.</h1>
           <p class="cover__lead">Scrub checks reserves, prices and signatures on-chain before any USDC leaves the treasury. If a check fails, nothing moves.</p>
-          <div class="hero-verify">
-            <p class="hero-verify__label">Verify it yourself. One command, no keys.</p>
-            <div class="hero-verify__cmd">
-              <code>git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify</code>
-              <button class="hero-verify__copy" type="button" data-copy="git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify" aria-label="Copy verify command">Copy</button>
-            </div>
-            <p class="hero-verify__hint">Re-checks the contracts, hashes and route on public testnet data. <a href="proof.html">See a live route</a></p>
+          <div class="cover__actions">
+            <a class="cover-btn" href="proof.html">See a live route
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+            <a class="cover-btn cover-btn--ghost" href="report.html#verify">Verify it yourself</a>
           </div>
         </div>
 

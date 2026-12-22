@@ -3075,29 +3075,5 @@ function bindEvents() {
   initCoverBoomerang();
 }
 
-
-function initCollapsibles(){
-  document.querySelectorAll('main section.section').forEach(sec=>{
-    if(sec.classList.contains('report-intro')) return;
-    const wrap=sec.querySelector(':scope > .wrap'); if(!wrap) return;
-    const kids=[...wrap.children].filter(el=>!el.classList.contains('screen-bar'));
-    const head=kids.find(el=>el.classList.contains('section__head'));
-    const rest=kids.filter(el=>el!==head && !el.classList.contains('next') && !el.classList.contains('screen-nav'));
-    if(rest.length<3) return;
-    const keep=rest.slice(0,2), hide=rest.slice(2);
-    const d=document.createElement('details'); d.className='more';
-    const sum=document.createElement('summary'); sum.textContent='Show full detail';
-    const body=document.createElement('div'); body.className='more__body';
-    hide.forEach(el=>body.appendChild(el));
-    d.append(sum,body);
-    const anchor=keep[keep.length-1];
-    anchor.after(d);
-  });
-  const openHash=()=>{ if(!location.hash) return; const t=document.querySelector(location.hash); const d=t&&t.closest('details.more'); if(d) d.open=true; };
-  openHash(); window.addEventListener('hashchange',openHash);
-  document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(!a) return; const t=document.querySelector(a.getAttribute('href')); const d=t&&t.closest('details.more'); if(d) d.open=true; });
-}
-
-initCollapsibles();
 bindEvents();
 loadData();
