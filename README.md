@@ -6,7 +6,7 @@ USDC can't leave the treasury unless every gate passes. Scrub enforces a fund's 
 git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
 ```
 
-Live dashboard: https://devshaydez.github.io/scrub/dashboard/
+Live dashboard: https://devshaydez.github.io/scrub/dashboard/ (landing page and read-only evidence report: six route steps, four gates, attack lab, vault read-back, contracts and browser checks; reads `deployments.json`).
 
 The headline route ran **29 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply.
 
@@ -57,7 +57,7 @@ make test            # contract, CLI, circuit, EVM and ops tests, plus check-lin
 make deploy-testnet  # fresh testnet deploy, rewrites deployments.json
 make demo            # proven route path (scripts/demo.mjs route-cctp)
 make attack          # every bad route must be blocked by its named gate
-make dashboard       # gate status, route history, attack lab results
+make dashboard       # serve the dashboard locally at http://localhost:4173/dashboard/
 ```
 
 Environment variables for deploy, demo, ops and EVM scripts are listed in [docs/DETAILS.md](docs/DETAILS.md). None are needed for the judge path.
@@ -241,7 +241,7 @@ Production path, ordered by what blocks a real treasury pilot: signer console wi
 - `ARCHITECTURE.md` Contracts, gate flow, rails, trust boundaries, data contract.
 - `circuits/` Circom reserves and position circuits, setup, proof helpers.
 - `cli/` Scrub CLI: keygen, verify, attack. The proven submission path is `scripts/demo.mjs`.
-- `dashboard/` Static dashboard over `deployments.json`: gate matrix, route history, attack lab results.
+- `dashboard/` Landing page and read-only evidence report over `deployments.json`: six-step route, four gates, attack lab, vault read-back, contracts, build panels and browser checks.
 - `evm/` ScrubVaultV2 on Base Sepolia with Aave v3 supply, Groth16 position verifier, Axelar and LayerZero receivers.
 - `ops/` Audit packet export (`node ops/audit-packet.mjs [--csv]`), signer service, indexer snapshot reader, alert checks over recorded data, ceremony transcript tooling.
 - `scripts/` Deploy, demo, attack, Axelar and LayerZero send, link audit.
