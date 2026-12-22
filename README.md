@@ -6,7 +6,7 @@ USDC can't leave the treasury unless every gate passes. Scrub enforces a fund's 
 git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
 ```
 
-Live dashboard: https://devshaydez.github.io/scrub/dashboard/ (landing page and read-only evidence report: six route steps, four gates, attack lab, vault read-back, contracts and browser checks; reads `deployments.json`).
+Evidence site (16 screens, React + Vite): https://devshaydez.github.io/scrub/dashboard/ · mirror https://scrub-live.vercel.app/. Follow a real transfer step by step, try the treasurer workflow and watch the four gates respond, browse the 15 blocked attacks with their failed transactions, and re-check the chain live from your own browser on the Verify screen. No wallet and nothing to install.
 
 The headline route ran **29 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply.
 
@@ -62,6 +62,17 @@ make dashboard       # serve the dashboard locally at http://localhost:4173/scru
 
 Environment variables for deploy, demo, ops and EVM scripts are listed in [docs/DETAILS.md](docs/DETAILS.md). None are needed for the judge path.
 
+### Run the evidence site locally (optional)
+
+Node 24, no environment variables. It reads `deployments.json` and `errors.json` from the repo root.
+
+```sh
+cd frontend && npm ci
+npm run dev       # http://localhost:5173/scrub/dashboard/
+npm run build     # writes ../dashboard
+npm run preview   # http://localhost:4173/scrub/dashboard/
+```
+
 ## Who it is for
 
 A tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose treasurer moves USDC from Stellar, where the fund issues and settles, to a Base yield venue. Today that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
@@ -85,7 +96,7 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Credit | 0.94 USDC credited in the fresh headline vault under the same route ID as the burn and mint (`0x3b5f394f…`, nonce 1): position principal 940,000, shares 940,000, active; totalAssets 0 -> 940,000, totalShares 0 -> 940,000 | [credit tx](https://sepolia.basescan.org/tx/0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6) |
 | Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.2472% APR; accrual read back 2026-12-21 09:04 UTC, block 74610071 | [supply tx](https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3) |
 | Attack lab | 15 bad routes blocked, each by a named gate (14 run by `make attack`, plus duplicate attestor signer in the evidence matrix) | [table below](#attack-lab) |
-| Tests | 125 passing: 25 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push | `make test` |
+| Tests | 125 passing: 25 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push, and CI fails if the committed `dashboard/` differs from the `frontend/` source | `make test` |
 
 
 ### Measured
@@ -231,6 +242,8 @@ Known limits, stated plainly: distinct attestors are admin-registered with a pos
 
 Everything runs on free resources: friendbot XLM, testnet USDC bought on SDEX, free oracle reads and testnet ETH.
 
+Evidence site: every figure comes from deployments.json, the on-chain record of the headline route, and the Verify screen re-reads public Stellar and Base RPCs live from your browser. The workflow preview lets you change the amount, vault, expiry or inject a failure and watch the four gates respond, built from the attack-lab cases. Transfers themselves run from the CLI.
+
 ## Roadmap
 
 Production path, ordered by what blocks a real treasury pilot: signer console with hardware/KMS signing, multi-party trusted-setup ceremony and audit, guardrails change management, a verified indexer, route recovery, alerting and a compliance packet. Full list in [docs/PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). Working testnet versions live in `ops/` and on the dashboard: signer console, an indexer snapshot reader (reads recorded deployments plus live RPC balances, not a full event indexer), alert checks over recorded data, and ceremony transcript tooling; the deployed keys had three phase-2 contributions by non-independent contributors (`docs/CEREMONY_TRANSCRIPT.md`), and independent audit, independent ceremony contributors and SSO remain roadmap.
@@ -241,7 +254,8 @@ Production path, ordered by what blocks a real treasury pilot: signer console wi
 - `ARCHITECTURE.md` Contracts, gate flow, rails, trust boundaries, data contract.
 - `circuits/` Circom reserves and position circuits, setup, proof helpers.
 - `cli/` Scrub CLI: keygen, verify, attack. The proven submission path is `scripts/demo.mjs`.
-- `dashboard/` Committed production build of the landing and read-only evidence site: six-step route, four gates, attack lab, vault read-back, contracts, build panels and browser checks. Source lives in `frontend/` (Vite + React 19, hash-routed screens).
+- `frontend/` Source of the evidence site (Vite + React). `npm run build` writes the production build into `dashboard/`.
+- `dashboard/` Committed production build, served by GitHub Pages. Rebuild it from `frontend/`.
 - `evm/` ScrubVaultV2 on Base Sepolia with Aave v3 supply, Groth16 position verifier, Axelar and LayerZero receivers.
 - `ops/` Audit packet export (`node ops/audit-packet.mjs [--csv]`), signer service, indexer snapshot reader, alert checks over recorded data, ceremony transcript tooling.
 - `scripts/` Deploy, demo, attack, Axelar and LayerZero send, link audit.

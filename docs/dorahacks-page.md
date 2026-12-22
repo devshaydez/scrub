@@ -4,7 +4,8 @@ USDC can't leave the treasury unless every gate passes. Scrub enforces a fund's 
 
 Scrub is a proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit. A fund treasurer moving USDC from Stellar to a yield venue today waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves. Scrub makes the transfer itself pass the gates, and any failure means no burn.
 
-Dashboard: https://devshaydez.github.io/scrub/dashboard/
+Website: https://devshaydez.github.io/scrub/dashboard/
+Mirror: https://scrub-live.vercel.app/
 Repo: https://github.com/devshaydez/scrub
 
 Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet activated 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar (mainnet support added May 2026, https://developers.circle.com/release-notes/cctp-2026). Dates: https://developers.stellar.org/docs/networks/software-versions
@@ -106,4 +107,20 @@ The gap is documented. [RedStone Research (Oct 2026, data as of 16 Oct 2026)](ht
 
 ## Honest limits
 
-Not claimed: quantum-private (Groth16 on BN254 is not post-quantum), private yield (positions are commitment-based, amounts and hashes are public), that balances are true on any chain (the proof shows the attestors' stated balances cover liabilities), mainnet readiness, an audit, or a production trusted setup (hackathon-grade, disclosed, with a production multi-party ceremony plan). Axelar and LayerZero are audit-trail messaging extras, not settlement; no tokens move over either rail, CCTP settles the money. DIA reader code exists but is never called by `read_quorum` and its configured testnet instance is archived/gone; Pyth is a stub that always errors (no client, paid subscription required); Band has no contract code at all. None is in the live quorum. No customers or traction claimed. Testnet only. Known limits, stated plainly: distinct attestors are admin-registered with a possession proof at registration, so distinctness is still an admin-trust assumption (one operator could hold multiple IDs); quorum limit changes are bounded on-chain and emit events, and admin transfer is two-step, but the admin remains a trusted operator; contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses; Groth16 G1 and IC points are checked on-chain, while G2 on-curve/subgroup validation is whatever the Soroban pairing host function enforces (soroban-sdk 30 exposes no G2 check), stated in the code; the trusted setup had three phase-2 contributions by non-independent contributors (same operator/machine, `docs/CEREMONY_TRANSCRIPT.md`), not a production ceremony; mock-rails and spike contracts remain in the repo for tests but are not deployed and not wired into the router (non-CCTP rails revert `RailNotAllowed` #22). The run-your-own path is `make deploy-testnet` (fresh Stellar + EVM deploy, rewrites `deployments.json`), fund the router, then `scripts/fresh-headline-route.mjs`; `make demo` runs setup/quorum/attest and the CCTP route is `scripts/demo.mjs route-cctp`.
+- Testnet only, small test amounts, no audit
+- The attestors still attest, Scrub makes their report enforceable and auditable and does not claim trustless solvency
+- Signatures are post-quantum, the reserves proof (Groth16 on BN254) is not
+- The trusted setup is hackathon-grade (three phase-2 contributions by one operator, not a production ceremony)
+- No customers or traction are claimed
+
+The full list, including admin-trust assumptions and test-only contracts, is in the README's Scope section. The production path is in its Roadmap.
+
+## Tech stack
+
+Soroban contracts (Rust), Circom Groth16 circuits, Circle CCTP, a Base Sepolia vault with Aave v3 supply, a Node CLI, and a read-only React site (Vite) for the evidence.
+
+## Links
+
+- Website: https://devshaydez.github.io/scrub/dashboard/
+- Mirror: https://scrub-live.vercel.app/
+- Repo: https://github.com/devshaydez/scrub

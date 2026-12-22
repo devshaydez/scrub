@@ -15,6 +15,15 @@ A pass ends with `RESULT: all public-data checks passed.`
 
 Full rebuild needs Rust 1.100.1, stellar-cli 30.1.0, circom 2.2.3 and Foundry for EVM work; see "How to run" in README.md.
 
+Evidence site locally (optional, Node 24, no env vars; reads `deployments.json` and `errors.json` from repo root):
+
+```sh
+cd frontend && npm ci
+npm run dev       # http://localhost:5173/scrub/dashboard/
+npm run build     # writes ../dashboard
+npm run preview   # http://localhost:4173/scrub/dashboard/
+```
+
 ## Test
 
 ```sh
