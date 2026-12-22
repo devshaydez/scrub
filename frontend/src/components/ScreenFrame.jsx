@@ -15,7 +15,7 @@ export function ScreenFrame({ screen, alt = false, tight = false, children, onOp
   const className = `section${alt ? ' section--alt' : ''}${tight ? ' section--tight' : ''}`;
   const total = String(TOTAL_SCREENS).padStart(2, '0');
   return (
-    <section className={className} id={screen.elementId} aria-labelledby={`${screen.id}-title`}>
+    <section className={className} id={screen.elementId} aria-labelledby={`${screen.id}-title`} style={{ counterReset: `chapter ${index}` }}>
       <div className="wrap">
         <div className="screen-bar">
           <span className="screen-bar__num">Screen {screen.num} / {total}</span>

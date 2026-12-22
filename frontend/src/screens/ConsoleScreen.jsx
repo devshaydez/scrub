@@ -74,7 +74,7 @@ function ConsoleView({ data, evidence }) {
         <form className="console__form" onSubmit={(e) => e.preventDefault()}>
           <div className="console__group">
             <h3 className="console__title">New route</h3>
-            <label className="field"><span>Amount (USDC)</span><input type="number" inputMode="decimal" min="0" step="0.0000001" value={form.amount} onChange={setVal('amount')} /></label>
+            <label className="field"><span>Amount (USDC)</span><input type="number" inputMode="decimal" step="0.0000001" value={form.amount} onChange={setVal('amount')} /><small>Cap: 100 USDC per route, set at deploy in scripts/deploy.mjs (max_route_amount 1,000,000,000 base units; 1 USDC = 10,000,000 base units).</small></label>
             <label className="field">
               <span>Vault</span>
               <select value={form.vault} onChange={setVal('vault')}>
@@ -149,7 +149,7 @@ function ConsoleView({ data, evidence }) {
                     : UNAVAILABLE}
                 </dd>
               </div>
-              <div><dt>Spending cap</dt><dd>{UNAVAILABLE} in deployments.json</dd></div>
+              <div><dt>Spending cap</dt><dd>100 USDC per route · set at deploy in scripts/deploy.mjs</dd></div>
             </dl>
           </div>
         </div>
@@ -171,7 +171,7 @@ function ConsoleView({ data, evidence }) {
         </ol>
       </div>
       <div className="console__foot">
-        <button className="btn btn--primary" type="button" disabled aria-disabled="true">Send transfer (disabled · read-only site)</button>
+        <p><a href="https://github.com/devshaydez/scrub#how-to-run" target="_blank" rel="noreferrer">Run it yourself: README “How to run”</a></p>
         <p className="console__note">This preview is deterministic and illustrative: it cannot connect a wallet, sign or send. The recorded policy values are real reads from the testnet record; the injected failures are simulated, not live chain results.</p>
       </div>
     </div>
