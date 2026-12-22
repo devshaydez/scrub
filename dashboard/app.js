@@ -144,6 +144,9 @@ const state = {
   evidenceQuery: '',
   attacks: [],
   evidence: [],
+  errors: [],
+  errorsNote: '',
+  errorsError: '',
 };
 
 const ATTACK_GATE = {
@@ -161,6 +164,7 @@ const ATTACK_GATE = {
   'route while paused': 'Rules',
   'destination not allowlisted': 'Rules',
   'vault not allowlisted': 'Rules',
+  'non-production rail': 'Rules',
 };
 
 const ATTACK_PLAIN = {
@@ -178,6 +182,7 @@ const ATTACK_PLAIN = {
   'destination not allowlisted': 'The destination was not on the approved list.',
   'vault not allowlisted': 'The vault was not on the approved list.',
   'duplicate attestor signer': 'The same attestor signed twice; signers must be distinct.',
+  'non-production rail': 'That rail is not a production rail. Only Circle CCTP (rail 0) settles USDC.',
 };
 
 /* ---------- error / empty states ---------- */
@@ -295,7 +300,16 @@ function pegLive(d) {
 }
 
 function readBack(d) {
-  return d?.yield?.readBack20261219 || d?.headlineRoute?.stateFinal || {};
+  const stateRead = d?.headlineRoute?.stateFinal || d?.yield?.stateAfterSupply || {};
+  const latest = d?.yield?.readBack || d?.headlineRoute?.yieldReadBack || d?.yieldReadBack || {};
+  if (!hasValue(latest.totalAssetsAfter)) return stateRead;
+  return {
+    ...stateRead,
+    totalAssets: latest.totalAssetsAfter,
+    readAtUtc: latest.readAtAfterUtc || stateRead.readAtUtc,
+    block: latest.blockAfter ?? stateRead.block,
+    latestRead: latest,
+  };
 }
 
 function attackList(d) {
@@ -433,6 +447,7 @@ function renderProofStrip(el, d) {
     hasValue(tests.cli) ? `${tests.cli} CLI` : '',
     hasValue(tests.circuit) ? `${tests.circuit} circuit` : '',
     hasValue(tests.evm) ? `${tests.evm} EVM` : '',
+    hasValue(tests.ops) ? `${tests.ops} ops` : '',
   ]
     .filter(Boolean)
     .join(' · ');
@@ -655,7 +670,7 @@ function renderGates(el, d) {
             : 'Attack records: ' + UNAVAILABLE
         }</p>`,
       techSummary: 'Technical detail: how the reserves proof works',
-      techBody: `<p>On-chain proof is Groth16 over BN254, verified with Soroban host functions. The proof is bound to the signed report&rsquo;s Poseidon commitment, so a proof generated for a different report fails with CommitmentMismatch #3. Only the statements &ldquo;reserves cover liabilities&rdquo; and the report commitment are revealed; individual balances stay private. Recorded status in <code>deployments.json</code>: <code>${esc(orUnavailable(g.zkReservesProof))}</code>.</p>`,
+      techBody: `<p>On-chain proof is Groth16 over BN254, verified with Soroban host functions. The proof is bound to the signed report&rsquo;s Poseidon commitment, so a proof generated for a different report fails with CommitmentMismatch #3. Only the statements &ldquo;reserves cover liabilities&rdquo; and the report commitment are revealed; individual balances stay private. G1 and IC points are checked on-chain; G2 validation is whatever the Soroban pairing host function enforces. Recorded status in <code>deployments.json</code>: <code>${esc(orUnavailable(g.zkReservesProof))}</code>.</p>`,
     }),
     gateCard({
       id: 'gate-prices',
@@ -682,7 +697,7 @@ function renderGates(el, d) {
           )
           .join('')}</ul>` : `<p class="gate-evidence__note">Signature attack rows: ${UNAVAILABLE}</p>`}`,
       techSummary: 'Technical detail: post-quantum signatures and trust assumptions',
-      techBody: `<p>Signatures are ML-DSA-65, verified through Stellar&rsquo;s native CAP-87 host function. The treasurer signature covers amount, destination, expiry and route nonce; a bad signature traps the host verifier (no numbered contract error). The treasurer signature does not bind rail choice and the attestor signature does not bind <code>min_ratio_bps</code>. Distinct attestors are admin-registered, so distinctness is an admin-trust assumption. Recorded status: <code>${esc(orUnavailable(g.mlDsaAuthorization))}</code>.</p>`,
+      techBody: `<p>Signatures are ML-DSA-65, verified through Stellar&rsquo;s native CAP-87 host function. The treasurer signature covers amount, destination, vault, nonce, expiry and rail choice; the attestor signatures bind <code>min_ratio_bps</code>. A bad signature traps the host verifier (no numbered contract error). Distinct attestors are admin-registered with a possession proof at registration, so distinctness is still an admin-trust assumption. Recorded status: <code>${esc(orUnavailable(g.mlDsaAuthorization))}</code>.</p>`,
     }),
     gateCard({
       id: 'gate-rules',
@@ -698,7 +713,7 @@ function renderGates(el, d) {
             .join('')}</ul>`
         : `<p class="gate-evidence__note">Policy attack rows: ${UNAVAILABLE}</p>`,
       techSummary: 'Technical detail: the policy circuit breaker',
-      techBody: `<p>Policy is checked on Stellar before the burn: spending cap (PolicyLimit #8), destination allowlist (DestinationNotAllowed #13), vault allowlist (VaultNotAllowed #14), single-use route nonce (NonceUsed #6), route expiry (Expired #7) and an emergency pause (Paused #9). The admin can change quorum limits without on-chain bounds and core contracts do not extend their own TTL. Recorded status: <code>${esc(orUnavailable(g.policyCircuitBreaker))}</code>.</p>`,
+      techBody: `<p>Policy is checked on Stellar before the burn: spending cap (PolicyLimit #8), destination allowlist (DestinationNotAllowed #13), vault allowlist (VaultNotAllowed #14), single-use route nonce (NonceUsed #6), route expiry (Expired #7), rail allowlist (RailNotAllowed #22) and an emergency pause (Paused #9). Quorum limit changes are bounded on-chain (LimitOutOfBounds #23) and emit events, and admin transfer is two-step, though the admin remains a trusted operator. Contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses. Recorded status: <code>${esc(orUnavailable(g.policyCircuitBreaker))}</code>.</p>`,
     }),
   ];
 
@@ -709,7 +724,12 @@ function renderGates(el, d) {
 
 function renderVault(el, d) {
   const y = d.yield || {};
+  const h = headline(d);
+  const stateRead = h.stateFinal || y.stateAfterSupply || {};
   const rb = readBack(d);
+  const latest = rb.latestRead || {};
+  const readBlock = rb.block ?? stateRead.block;
+  const readAt = rb.readAtUtc || stateRead.readAtUtc;
   const hasAny = rb && Object.keys(rb).length && (hasValue(rb.totalAssets) || hasValue(rb.totalShares));
   if (!hasAny) {
     showRegionEmptyVault();
@@ -718,15 +738,15 @@ function renderVault(el, d) {
 
   region('#vault-lead', (node) => {
     node.classList.remove('loading');
-    node.textContent = `The Base vault holds ${fmtUsdc(rb.totalAssets)} in assets against ${fmtUsdc(rb.totalShares)} shares. ${fmtUsdc(rb.aavePrincipal)} is supplied to Aave v3 and ${fmtUsdc(rb.liquidUsdc)} stays liquid. Read at block ${orUnavailable(rb.block)} on ${fmtDate(rb.readAtUtc)}.`;
+    node.textContent = `The Base vault holds ${fmtUsdc(rb.totalAssets)} in assets against ${fmtUsdc(rb.totalShares)} shares. ${fmtUsdc(rb.aavePrincipal)} is supplied to Aave v3 and ${fmtUsdc(rb.liquidUsdc)} stays liquid. Latest read at block ${orUnavailable(readBlock)} on ${fmtDate(readAt)}.`;
   });
 
   region('#vault-metrics', (node) => {
     const metrics = [
-      { label: 'Total assets in vault', value: fmtUsdc(rb.totalAssets), sub: `${fmtInt(rb.totalShares)} shares outstanding` },
+      { label: 'Total assets in vault', value: fmtUsdc(rb.totalAssets), sub: `${fmtInt(rb.totalShares)} shares from the state read at block ${orUnavailable(stateRead.block)}` },
       { label: 'Supplied to Aave v3', value: fmtUsdc(rb.aavePrincipal), sub: `aToken balance ${fmtUsdc(rb.aTokenBalance)}` },
       { label: 'Liquid buffer', value: fmtUsdc(rb.liquidUsdc), sub: 'kept in the vault for withdrawals' },
-      { label: 'Supply APR', value: fmtPct(rb.supplyAprPct, 3), sub: 'Aave v3 legacy market, read at the same block' },
+      { label: 'Supply APR', value: fmtPct(rb.supplyAprPct, 3), sub: `Aave v3 legacy market, recorded at block ${orUnavailable(stateRead.block)}` },
     ];
     node.innerHTML = metrics
       .map(
@@ -743,18 +763,24 @@ function renderVault(el, d) {
   region('#vault-accrual', (node) => {
     node.classList.remove('loading');
     let diffText = UNAVAILABLE;
+    let relationship = 'differs from';
     try {
       if (hasValue(rb.totalAssets) && hasValue(rb.totalShares)) {
         const diff = BigInt(String(rb.totalAssets)) - BigInt(String(rb.totalShares));
-        diffText = `${diff.toString()} base units (${fmtUnits(diff.toString(), 6)} USDC)`;
+        const abs = diff < 0n ? -diff : diff;
+        const unit = abs === 1n ? 'base unit' : 'base units';
+        relationship = diff >= 0n ? 'exceed' : 'are below';
+        diffText = `${abs.toString()} ${unit} (${fmtUnits(abs.toString(), 6)} USDC)`;
       }
     } catch (_) { /* stays unavailable */ }
-    node.textContent = `Shares record what depositors own; interest raises assets above shares. On this read, total assets exceed total shares by ${diffText} of accrued interest. Backing reads ${fmtUsdc(rb.backing)} and the liquidity index is ${orUnavailable(rb.liquidityIndex)}.`;
+    const yieldText =
+      hasValue(latest.totalAssetsBefore) && hasValue(latest.totalAssetsAfter)
+        ? ` The yield read-back took total assets from ${fmtUsdc(latest.totalAssetsBefore)} at block ${fmtInt(latest.blockBefore)} to ${fmtUsdc(latest.totalAssetsAfter)} at block ${fmtInt(latest.blockAfter)} (${fmtDate(latest.readAtAfterUtc)}).`
+        : '';
+    node.textContent = `Shares record what depositors own; interest raises assets above shares. On this read, total assets ${relationship} total shares by ${diffText} of accrued interest.${yieldText} Backing reads ${fmtUsdc(rb.backing)} and the liquidity index is ${orUnavailable(rb.liquidityIndex)}.`;
   });
 
   region('#vault-note', (node) => {
-    const prior = y.accountingReconciliation20261219?.priorUncreditedExcess;
-    const uncredited = Array.isArray(prior?.uncreditedMints) ? prior.uncreditedMints : [];
     const status = y.status || UNAVAILABLE;
     const venue = y.venue || UNAVAILABLE;
     node.innerHTML = `
@@ -763,41 +789,84 @@ function renderVault(el, d) {
         ${statusBadge(status)}
       </div>
       <p class="vault-note__line"><strong>Venue.</strong> ${esc(venue)}. ${esc(orUnavailable(y.assetNote))}</p>
-      ${
-        prior
-          ? `<p class="vault-note__line"><strong>Accounting note.</strong> ${esc(orUnavailable(prior.note))} (${esc(fmtUsdc(prior.amountUsdc6dec))}${
-              uncredited.length ? ` across ${uncredited.length} earlier mints` : ''
-            }).</p>`
-          : ''
-      }
-      <p class="vault-note__line"><strong>Recorded note.</strong> ${esc(orUnavailable(y.readBack20261219?.note))}</p>
+      <p class="vault-note__line"><strong>Simulated yield.</strong> ${esc(orUnavailable(y.simulatedYieldInV2))}</p>
+      <p class="vault-note__line"><strong>Fresh deployment.</strong> ${esc(orUnavailable(d.freshDeploy?.note))}</p>
+    `;
+  });
+
+  region('#fees', (node) => {
+    const burned = h.amountBurnedUsdc;
+    const minted = first(h.mintedUsdc6dec);
+    let feeRaw = h.cctpFeeUsdc6dec;
+    if (!hasValue(feeRaw) && hasValue(burned) && hasValue(minted)) {
+      const implied = Math.round((Number(burned) - Number(minted) / 1e6) * 1e6);
+      if (Number.isFinite(implied)) feeRaw = String(implied);
+    }
+    const latestText =
+      hasValue(latest.totalAssetsBefore) && hasValue(latest.totalAssetsAfter)
+        ? `${fmtUsdc(latest.totalAssetsBefore)} at block ${fmtInt(latest.blockBefore)} to ${fmtUsdc(latest.totalAssetsAfter)} at block ${fmtInt(latest.blockAfter)}`
+        : UNAVAILABLE;
+    const rows = [
+      ['Burned on Stellar', fmtUsdcWhole(burned), hasValue(h.burnTx) ? hashline(h.burnTx, { label: 'burn transaction' }) : UNAVAILABLE],
+      ['CCTP fee (burned minus minted)', fmtUsdc(feeRaw), 'From deployments.json'],
+      ['Minted into the vault', fmtUsdc(minted), hasValue(h.mintTx) ? hashline(h.mintTx, { label: 'mint transaction' }) : UNAVAILABLE],
+      ['Gas payer for the mint', hasValue(h.mintGasPayer) ? addrline(h.mintGasPayer, { chain: 'base', label: 'mint gas payer address' }) : UNAVAILABLE, 'Circle forwarding relayer, from the mint transaction'],
+      ['Vault liquid USDC, final state read', fmtUsdc(stateRead.liquidUsdc), `At block ${orUnavailable(stateRead.block)}`],
+      ['Supplied to Aave, aToken balance', fmtUsdc(stateRead.aTokenBalance), `${fmtPct(stateRead.supplyAprPct, 3)} supply APR recorded at block ${orUnavailable(stateRead.block)}`],
+      ['Latest yield read-back', latestText, hasValue(latest.readAtAfterUtc) ? fmtDate(latest.readAtAfterUtc) : UNAVAILABLE],
+    ];
+    node.innerHTML = `
+      <div class="fee-block__head">
+        <div>
+          <p class="eyebrow">Fees and yield, headline route</p>
+          <h3>Where each part of the transfer went.</h3>
+        </div>
+        <span class="tag-note">From deployments.json</span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table fee-table" aria-label="Fees and yield for the headline route">
+          <thead><tr><th scope="col">Item</th><th scope="col">Recorded value</th><th scope="col">Source</th></tr></thead>
+          <tbody>
+            ${rows
+              .map(
+                ([item, value, source]) => `
+              <tr>
+                <td data-label="Item"><span class="rowtitle">${esc(item)}</span></td>
+                <td data-label="Recorded value">${esc(value)}</td>
+                <td data-label="Source">${source}</td>
+              </tr>`
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Withdrawal uses a Groth16 ownership proof and a nullifier: the position commitment hides which depositor owns which position, amounts and hashes stay public, and no cooldown is recorded in <code>deployments.json</code>. Queue, time-to-settle and liquidity warnings are roadmap.</p>
     `;
   });
 
   region('#vault-tech-body', (node) => {
-    const mig = y.migration || {};
-    const prior = y.accountingReconciliation20261219?.priorUncreditedExcess;
-    const uncredited = Array.isArray(prior?.uncreditedMints) ? prior.uncreditedMints : [];
-    const uncreditedRows = uncredited.length
-      ? `<ul class="tech__list">${uncredited
+    const evidence = state.evidence;
+    const withdrawPass = evidence.find((r) => r && r.name === 'vault withdraw with proof');
+    const withdrawWrong = evidence.find((r) => r && r.name === 'vault withdraw wrong proof');
+    const nullifierBlock = evidence.find((r) => r && r.name === 'vault nullifier reuse');
+    const evidenceList = [withdrawPass, withdrawWrong, nullifierBlock].filter(Boolean);
+    const evidenceHtml = evidenceList.length
+      ? `<ul class="tech__list">${evidenceList
           .map(
-            (m) =>
-              `<li>Mint ${hashline(m.mintTx, { label: 'uncredited mint transaction' })} → supply ${hashline(
-                m.supplyTx,
-                { label: 'uncredited supply transaction' }
-              )} · ${esc(fmtUsdc(m.amountUsdc6dec))}</li>`
+            (r) =>
+              `<li>${esc(r.name)} ${badge(r.result === 'PASS' ? 'Passed' : r.result === 'BLOCKED' ? 'Blocked' : orUnavailable(r.result), r.result === 'PASS' ? 'pass' : r.result === 'BLOCKED' ? 'blocked' : 'neutral')} ${
+                r.hash ? hashline(r.hash, { ctx: 'vault withdraw', label: r.name + ' transaction' }) : ''
+              }</li>`
           )
           .join('')}</ul>`
-      : '';
+      : `<p>Recorded withdrawal evidence: ${UNAVAILABLE}.</p>`;
     node.innerHTML = `
-      <p>The vault is a contract on Base Sepolia. It tracks <code>totalAssets</code> and <code>totalShares</code>; interest accrues in Aave and is synced on credit, so assets exceed shares by accrued interest. Withdrawals from the test vault use a Groth16 position proof checked against a position verifier, and a nullifier stops the same proof being reused (nullifier reuse was blocked in the attack lab).</p>
-      <p>Simulated yield is disabled in this vault: <code>accrueSimulatedYield</code> reverts. Yield comes from Aave v3&rsquo;s legacy Base Sepolia market, which lists Circle USDC (the exact CCTP token). The current official Aave Base Sepolia market lists a faucet test token that cannot take CCTP-minted USDC.</p>
-      <p><strong>Migration from the earlier vault:</strong> ${esc(orUnavailable(mig.method))} Withdraw tx ${hashline(mig.withdrawTx, { label: 'migration withdraw transaction' })} · credit tx ${hashline(
-        mig.creditRouteTx,
-        { label: 'migration credit transaction' }
-      )} · ${esc(fmtUsdc(mig.amountUsdc6dec))}.</p>
-      <p><strong>Earlier uncredited mints:</strong> ${esc(orUnavailable(prior?.note))} Amount ${esc(fmtUsdc(prior?.amountUsdc6dec))}.</p>
-      ${uncreditedRows}
+      <p>The vault is a contract on Base Sepolia. It tracks <code>totalAssets</code> and <code>totalShares</code>; interest accrues in Aave and is synced on credit, so assets exceed shares by accrued interest. Withdrawals use a Groth16 position proof checked against the position verifier <code>${esc(orUnavailable(y.positionVerifier))}</code>, and a nullifier stops the same proof being reused.</p>
+      <p>Simulated yield is disabled in this vault: <code>accrueSimulatedYield</code> reverts (${esc(orUnavailable(y.simulatedYieldInV2))}). Yield comes from Aave v3&rsquo;s legacy Base Sepolia market, which lists Circle USDC (the exact CCTP token). The current official Aave Base Sepolia market lists a faucet test token that cannot take CCTP-minted USDC.</p>
+      <p><strong>Fresh deployment.</strong> ${esc(orUnavailable(d.evmVaultNote))}. Vault deploy tx ${hashline(y.vaultV2DeployTx, { label: 'vault deploy transaction' })}. Supply tx ${hashline(y.supplyTx, { label: 'Aave supply transaction' })} for ${esc(fmtUsdc(y.suppliedUsdc6dec))}.</p>
+      <p><strong>Previous deployment.</strong> ${esc(orUnavailable(d.previousDeployment))}.</p>
+      <p><strong>Recorded withdrawal evidence.</strong></p>
+      ${evidenceHtml}
     `;
   });
 }
@@ -811,6 +880,8 @@ function showRegionEmptyVault() {
   if (acc) { acc.classList.remove('loading'); acc.textContent = `Interest accrual: ${UNAVAILABLE}.`; }
   const note = $('#vault-note');
   if (note) note.innerHTML = '';
+  const fees = $('#fees');
+  if (fees) fees.innerHTML = emptyMarkup('No fee breakdown is recorded in deployments.json yet.');
   const techBody = $('#vault-tech-body');
   if (techBody) techBody.innerHTML = `<p class="muted">${UNAVAILABLE}.</p>`;
 }
@@ -1045,6 +1116,44 @@ function renderRoute(d) {
       .join('');
   });
 
+  region('#route-lifecycle', (node) => {
+    if (!hasRoute) {
+      node.innerHTML = `<li>${emptyMarkup('No route lifecycle is recorded in deployments.json.')}</li>`;
+      return;
+    }
+    const iris = orUnavailable(h.irisStatus);
+    const irisComplete = String(h.irisStatus || '').toLowerCase() === 'complete';
+    const stages = [
+      ['Requested', 'Route parameters fixed in the signed authorization.', hasValue(h.routeId) || hasValue(h.nonce), 'Recorded'],
+      ['Signed', 'Attestation transaction accepted on Stellar.', hasValue(h.attestTx), 'Done'],
+      ['Burned', 'USDC burned on Stellar through Circle CCTP.', hasValue(h.burnTx), 'Done'],
+      ['CCTP pending', `Circle Iris status: ${iris}.`, irisComplete && hasValue(h.mintTx), irisComplete ? 'Complete' : iris],
+      ['Minted', 'Circle minted USDC directly into the vault.', hasValue(h.mintTx), 'Done'],
+      ['Credited', 'The vault credited the route position.', hasValue(h.creditTx), 'Done'],
+      ['Supplied', 'The vault supplied the USDC to Aave v3.', hasValue(h.supplyTx), 'Done'],
+    ];
+    node.innerHTML = stages
+      .map(
+        ([name, desc, done, label], i) => `
+        <li class="lifecycle__item${done ? ' is-done' : ''}">
+          <span class="lifecycle__num">${String(i + 1).padStart(2, '0')}</span>
+          <span class="lifecycle__name">${esc(name)}</span>
+          <span class="lifecycle__desc">${esc(desc)}</span>
+          ${badge(label, done ? 'pass' : hasValue(label) && label !== UNAVAILABLE ? 'warn' : 'off')}
+        </li>`
+      )
+      .join('');
+  });
+
+  region('#route-iris', (node) => {
+    node.classList.remove('loading');
+    if (!hasRoute) {
+      node.textContent = `Route resume rule: ${UNAVAILABLE}.`;
+      return;
+    }
+    node.textContent = `Resume rule: re-check Iris by the burn transaction (${hasValue(h.burnTx) ? shortHash(h.burnTx) : UNAVAILABLE}) and never re-burn. The mint recipient is the allowlisted vault, bound in the signed route.`;
+  });
+
   region('#rail-grid', (node) => {
     const rows = state.evidence;
     const rowHash = (name) => {
@@ -1148,7 +1257,7 @@ function renderRoute(d) {
           )
           .join('')}
       </div>
-      <p class="tx-strip__note">${esc(orUnavailable(d.cpuActual?.note || 'Actual CPU instructions recorded for the headline route.'))}</p>
+      <p class="tx-strip__note">Actual CPU instructions recorded for the two Stellar transactions in <code>deployments.json</code>.</p>
     `;
   });
 }
@@ -1253,7 +1362,7 @@ function renderAttacks(d) {
     const t = d.tests || {};
     node.classList.remove('loading');
     const parts = [];
-    if (hasValue(t.total)) parts.push(`<strong>${esc(fmtInt(t.total))} tests</strong> in the repository (${esc(fmtInt(t.contract))} contract, ${esc(fmtInt(t.cli))} CLI, ${esc(fmtInt(t.circuit))} circuit, ${esc(fmtInt(t.evm))} EVM)`);
+    if (hasValue(t.total)) parts.push(`<strong>${esc(fmtInt(t.total))} tests</strong> in the repository (${esc(fmtInt(t.contract))} contract, ${esc(fmtInt(t.cli))} CLI, ${esc(fmtInt(t.circuit))} circuit, ${esc(fmtInt(t.evm))} EVM${hasValue(t.ops) ? `, ${esc(fmtInt(t.ops))} ops` : ''})`);
     else parts.push(`Test totals: ${UNAVAILABLE}`);
     const em = d.evidenceMatrix || {};
     if (hasValue(em.total)) parts.push(`<strong>${esc(fmtInt(em.total))} evidence rows</strong>: ${esc(fmtInt(em.pass))} passed, ${esc(fmtInt(em.blocked))} blocked (updated ${esc(orUnavailable(em.updated))})`);
@@ -1372,19 +1481,21 @@ function renderContracts(d) {
   region('#more-addresses-body', (node) => {
     const y = d.yield || {};
     const o = d.oracles || {};
-    const c = d.contracts || {};
     const ax = d.axelar || {};
     const lz = d.layerzero || {};
+    const tp = d.testPegReader || {};
     const rows = [
       ['Aave v3 pool (Base Sepolia)', y.pool, 'base'],
       ['Aave aToken (aBasSepUSDC)', y.aToken, 'base'],
       ['USDC asset (Circle CCTP token)', y.asset, 'base'],
       ['Position verifier', y.positionVerifier, 'base'],
       ['Aave pool addresses provider', y.poolAddressesProvider, 'base'],
-      ['Earlier vault v1 (migration source)', y.migration?.from, 'base'],
+      ['Matrix vault (destructive tests)', d.matrixVault?.address, 'base'],
+      ['Reflector oracle reader (Stellar)', o.reflector, 'stellar'],
+      ['RedStone oracle reader (Stellar)', o.redstone, 'stellar'],
       ['Chainlink BTC/USD proxy (Stellar)', o.chainlinkProxy, 'stellar'],
-      ['Mock rails (local option)', c.mockRails, 'stellar'],
-      ['Spike contract', c.spike, 'stellar'],
+      ['Test quorum for the depeg row (test only)', tp.testQuorum, 'stellar'],
+      ['Test router for the depeg row (test only)', tp.testRouter, 'stellar'],
       ['Axelar gateway (Stellar)', ax.gateway, 'stellar'],
       ['Axelar gas service (Stellar)', ax.gasService, 'stellar'],
       ['LayerZero endpoint (Stellar)', lz.endpoint, 'stellar'],
@@ -1451,6 +1562,7 @@ function updateRequestPreview(root) {
   if (!(Number(form.amount) > 0)) issues.push('Amount must be greater than zero. The router returns PolicyLimit #8.');
   else if (routeRequestJson(form).amount % 10 !== 0) issues.push('Amount has a sub-1e-6 remainder. The router returns InvalidAmount #12.');
   if (form.vault === '0x000000000000000000000000000000000000dEaD') issues.push('The example vault is not allowlisted. The router returns VaultNotAllowed #14.');
+  if (Number(form.rail) !== 0) issues.push('Only Circle CCTP (rail 0) settles USDC. Other rails revert RailNotAllowed #22.');
   warn.innerHTML = issues.length
     ? issues.map((i) => `<p class="build__warn-line">${esc(i)}</p>`).join('')
     : '<p class="muted">Shape check only. Nothing is signed, submitted or connected to a wallet here.</p>';
@@ -1494,30 +1606,6 @@ function renderBuild(el, d) {
       </details>
     </article>`;
 
-  const errors = [
-    [1, 'AttestorInactive', 'The attestor is not active in the registry.'],
-    [2, 'BadProof', 'The reserves proof did not verify.'],
-    [3, 'CommitmentMismatch', 'The proof is for a different report than the signed one.'],
-    [4, 'QuorumFailed', 'The price feeds do not agree.'],
-    [5, 'StaleOracle', 'A price reading is older than allowed.'],
-    [6, 'NonceUsed', 'This route nonce was already used.'],
-    [7, 'Expired', 'The treasurer authorization has expired.'],
-    [8, 'PolicyLimit', 'Over the spending cap, or an unsupported rail.'],
-    [9, 'Paused', 'The emergency stop is on.'],
-    [10, 'AttestationNotFound', 'No attestation exists for that ID.'],
-    [11, 'AttestationExpired', 'The attestation has expired.'],
-    [12, 'InvalidAmount', 'The amount is not a multiple of 10 stroops.'],
-    [13, 'DestinationNotAllowed', 'The destination domain is not allowlisted.'],
-    [14, 'VaultNotAllowed', 'The vault is not allowlisted.'],
-    [15, 'OracleUnavailable', 'An oracle could not be read.'],
-    [16, 'PythNotConfigured', 'Pyth is not configured (it is not in the quorum).'],
-    [17, 'AlreadyInitialized', 'The contract was already initialized.'],
-    [18, 'InvalidPublicSignals', 'The public signals do not match the proof.'],
-    [19, 'PegBroken', 'USDC is outside its $0.99-$1.01 band.'],
-    [20, 'ThresholdNotMet', 'Fewer than two of three attestors signed.'],
-    [21, 'DuplicateSigner', 'The same attestor signed twice.'],
-  ];
-
   el.innerHTML = `
     <div class="build">
       <div class="build__tabs" role="tablist" aria-label="Integration path">
@@ -1530,9 +1618,9 @@ function renderBuild(el, d) {
       <section class="build__panel" id="build-panel-scripts" role="tabpanel" aria-labelledby="build-tab-scripts" data-build-panel="scripts" tabindex="0">
         <p class="build__intro">The proven submission path is the repository scripts. They need funded testnet keys and the deployment already recorded in <code>deployments.json</code>.</p>
         <div class="build__recipe">
-          <div class="build__recipe-head"><h3>Full demo</h3><span class="tag-note">setup → quorum → attest → mock route → CCTP route</span></div>
+          <div class="build__recipe-head"><h3>Demo path</h3><span class="tag-note">setup → quorum → attest → CCTP route</span></div>
           ${cmdLine('node scripts/demo.mjs', 'demo command')}
-          <p class="build__note"><code>make demo</code> stops at the mock rail. Run only the real CCTP leg with <code>node scripts/demo.mjs route-cctp</code>.</p>
+          <p class="build__note"><code>node scripts/demo.mjs</code> runs setup, quorum setup and attest, then stops. After the router is funded, the CCTP leg is <code>make demo</code> or <code>node scripts/demo.mjs route-cctp</code>. Non-CCTP rails revert <code>RailNotAllowed #22</code>.</p>
         </div>
         <div class="build__recipe">
           <div class="build__recipe-head"><h3>Fresh headline route</h3><span class="tag-note">writes new hashes as each step lands</span></div>
@@ -1577,7 +1665,7 @@ function renderBuild(el, d) {
             note: 'Holds the treasury USDC, runs the four gates, then burns through Circle CCTP.',
             entries: [
               ['submit_attestation(signers, report, proof, public_signals)', 'Stores a signed reserves attestation after the proof and 2-of-3 signatures check out.'],
-              ['route(attestation_id, req, treasurer_sig)', 'Runs the four gates, then burns USDC through Circle CCTP.'],
+              ['route(attestation_id, req, treasurer_sig)', 'Runs the four gates, then burns USDC through Circle CCTP. Only rail 0 (CCTP) settles; other rails revert RailNotAllowed #22.'],
               ['pause() / unpause() / paused()', 'The emergency stop and its read.'],
               ['allow_destination(dest_domain, allowed)', 'Approves a CCTP destination domain.'],
               ['allow_vault(vault, allowed)', 'Approves a 32-byte EVM vault address.'],
@@ -1593,7 +1681,7 @@ function renderBuild(el, d) {
             addr: c.attestorRegistry,
             note: 'Admin-managed list of attestors and their signing keys.',
             entries: [
-              ['add_attestor(id, public_key)', 'Admin adds an attestor.'],
+              ['add_attestor(id, public_key, possession_proof)', 'Admin adds an attestor after a possession proof checks out.'],
               ['rotate_key(id, new_key)', 'Admin replaces an attestor key.'],
               ['deactivate(id)', 'Admin removes an attestor.'],
               ['is_active(id, key) / get_attestor(id)', 'Reads for the router and for people.'],
@@ -1606,8 +1694,8 @@ function renderBuild(el, d) {
             note: 'Reads the price feeds, checks freshness and agreement, and checks the USDC/USD peg band.',
             entries: [
               ['read_quorum(valuation_price)', 'Returns the price result and a status code the router maps to errors.'],
-              ['set_limits(max_staleness, max_deviation_bps)', 'Admin bounds for freshness and agreement.'],
-              ['set_peg_limits(peg_band_bps, peg_max_staleness)', 'Admin bounds for the USDC/USD band.'],
+              ['set_limits(max_staleness, max_deviation_bps)', 'Bounded admin update for freshness and agreement; out-of-bounds values revert LimitOutOfBounds #23 and changes emit events.'],
+              ['set_peg_limits(peg_band_bps, peg_max_staleness)', 'Bounded admin update for the USDC/USD band, with the same on-chain bounds and events.'],
               ['get_config()', 'Reads the current configuration.'],
             ],
           })}
@@ -1637,7 +1725,7 @@ function renderBuild(el, d) {
             <label class="field"><span>Vault</span><select data-req="vault"><option value="${esc(vault)}">Recorded vault · allowlisted</option><option value="0x000000000000000000000000000000000000dEaD">Example unlisted vault · 0x…dEaD</option></select></label>
             <label class="field"><span>Nonce</span><input type="number" min="0" step="1" value="${esc(h.nonce ?? 0)}" data-req="nonce"></label>
             <label class="field"><span>Expires in (minutes)</span><input type="number" min="1" step="1" value="30" data-req="expiry"></label>
-            <label class="field"><span>Rail</span><select data-req="rail"><option value="0">Circle CCTP · settles USDC</option><option value="1">Mock rail 1 · moves no funds</option><option value="2">Mock rail 2 · moves no funds</option></select></label>
+            <label class="field"><span>Rail</span><select data-req="rail"><option value="0">Circle CCTP · settles USDC</option><option value="1">Rail 1 · rejected (RailNotAllowed #22)</option><option value="2">Rail 2 · rejected (RailNotAllowed #22)</option></select></label>
           </div>
           <div class="req__out">
             <div class="req__out-head">
@@ -1652,15 +1740,6 @@ function renderBuild(el, d) {
       </section>
     </div>
 
-    <details class="tech tech--block">
-      <summary>Error code reference: what each contract error means</summary>
-      <div class="tech__body">
-        <ul class="code-list">
-          ${errors.map(([n, name, plain]) => `<li><span class="code-list__num">#${n}</span><code>${esc(name)}</code><span>${esc(plain)}</span></li>`).join('')}
-        </ul>
-        <p>There is deliberately no bad-signature code: the signature verifier traps the transaction instead of returning a numbered error.</p>
-      </div>
-    </details>
   `;
   updateRequestPreview(el);
 }
@@ -1760,11 +1839,11 @@ function renderConsole(el, d) {
     el.innerHTML = emptyMarkup('No headline route is recorded to illustrate a transfer request.');
     return;
   }
-  const e2e = d.e2eRun20261218 || {};
-  const finalState = e2e.finalState || {};
   const threshold = d.thresholdAttestors?.threshold;
-  const allowTx = e2e.allowVaultV2?.tx;
-  const destDomain = e2e.freshRoute?.destDomain;
+  const attestorIds = Array.isArray(d.thresholdAttestors?.attestors) ? d.thresholdAttestors.attestors.length : null;
+  const allowVaultTx = d.txs?.allow_vault;
+  const allowDestTx = d.txs?.allow_destination;
+  const pausedRow = state.evidence.find((r) => r && r.name === 'route while paused');
   const timeline = [
     ['Attest reserves', 'Stellar', h.attestTx, 'stellar'],
     ['Burn USDC', 'Stellar', h.burnTx, 'stellar'],
@@ -1813,10 +1892,10 @@ function renderConsole(el, d) {
           <div class="console__policy">
             <h3 class="console__title">What is recorded about the house rules</h3>
             <dl class="policy-grid">
-              <div><dt>Attestor threshold</dt><dd>${esc(orUnavailable(threshold))}</dd></div>
-              <div><dt>Vault allowlisted</dt><dd>${hasValue(allowTx) ? hashline(allowTx, { label: 'vault allowlist transaction' }) : UNAVAILABLE}</dd></div>
-              <div><dt>Destination domain</dt><dd>${esc(orUnavailable(destDomain))} · Base Sepolia</dd></div>
-              <div><dt>Router paused</dt><dd>${finalState.routerPaused === true ? 'Yes' : finalState.routerPaused === false ? 'No' : UNAVAILABLE}${hasValue(finalState.checkedAtUtc) ? ' · read ' + esc(fmtDate(finalState.checkedAtUtc)) : ''}</dd></div>
+              <div><dt>Attestor threshold</dt><dd>${esc(hasValue(threshold) ? `${threshold} of ${attestorIds ?? 3} distinct active attestors` : UNAVAILABLE)}</dd></div>
+              <div><dt>Vault allowlist tx</dt><dd>${hasValue(allowVaultTx) ? hashline(allowVaultTx, { label: 'vault allowlist transaction' }) : UNAVAILABLE}</dd></div>
+              <div><dt>Destination allowlist tx</dt><dd>${hasValue(allowDestTx) ? hashline(allowDestTx, { label: 'destination allowlist transaction' }) : UNAVAILABLE} · Base Sepolia (domain 6)</dd></div>
+              <div><dt>Paused route test</dt><dd>${pausedRow ? badge('Blocked', 'blocked') + ' ' + (pausedRow.hash ? hashline(pausedRow.hash, { label: 'paused route transaction' }) : '') : UNAVAILABLE}</dd></div>
               <div><dt>Spending cap</dt><dd>${UNAVAILABLE} in deployments.json</dd></div>
             </dl>
           </div>
@@ -1848,6 +1927,282 @@ function renderConsole(el, d) {
     </div>
   `;
   updateConsole(el);
+}
+
+/* ---------- plain-English error registry ---------- */
+
+function renderErrors() {
+  const body = $('#errors-body');
+  if (!body) return;
+  if (state.errorsError) {
+    body.innerHTML = `<tr><td colspan="3" class="state state--error" role="alert"><span class="state__title">Unavailable</span> The error registry could not be loaded from errors.json. ${esc(state.errorsError)} <button class="textlink state__retry" type="button" data-retry>Try again</button></td></tr>`;
+    return;
+  }
+  const errors = state.errors || [];
+  if (!errors.length) {
+    body.innerHTML = `<tr><td colspan="3" class="state state--empty"><span class="state__title">Empty</span> No error registry entries were loaded from errors.json.</td></tr>`;
+    return;
+  }
+  clearError(body);
+  body.innerHTML = errors
+    .map(
+      (e) => `
+      <tr>
+        <td data-label="What it means"><span class="rowtitle">${esc(orUnavailable(e.message))}</span></td>
+        <td data-label="Next action">${esc(orUnavailable(e.nextAction))}</td>
+        <td data-label="Technical detail">${tech(
+          'Technical detail',
+          `<p><code>#${esc(orUnavailable(e.code))} ${esc(orUnavailable(e.name))}</code></p>`
+        )}</td>
+      </tr>`
+    )
+    .join('');
+  const note = $('#errors-note');
+  if (note) {
+    note.textContent = state.errorsNote || 'Bad signatures trap in the host (CAP-87) and have no code.';
+  }
+}
+
+/* ---------- operations desk (testnet stubs) ---------- */
+
+function renderOps(d) {
+  const h = headline(d);
+  const rb = readBack(d);
+  const y = d.yield || {};
+
+  region('#statuspage', (node) => {
+    const items = [
+      {
+        label: 'Headline route',
+        value: hasValue(h.supplyTx) ? 'Supplied to Aave v3' : UNAVAILABLE,
+        sub: hasValue(h.routeId) ? `Route ${shortHash(h.routeId)}` : 'No route recorded',
+      },
+      {
+        label: 'Circle Iris status',
+        value: orUnavailable(h.irisStatus),
+        sub: 'CCTP attestation status recorded for the burn',
+      },
+      {
+        label: 'Vault total assets',
+        value: fmtUsdc(rb.totalAssets),
+        sub: `Base Sepolia block ${orUnavailable(rb.block)}`,
+      },
+      {
+        label: 'Yield venue',
+        value: orUnavailable(y.venue),
+        sub: orUnavailable(y.status),
+      },
+    ];
+    node.innerHTML = `
+      <div class="summary-row">
+        ${items
+          .map(
+            (it) => `
+          <div class="summary-card">
+            <span class="summary-card__label">${esc(it.label)}</span>
+            <strong class="summary-card__value">${esc(it.value)}</strong>
+            <span class="summary-card__sub">${esc(it.sub)}</span>
+          </div>`
+          )
+          .join('')}
+      </div>
+      <p class="ops-status__note">Recorded status: headline route ${hasValue(h.supplyTx) ? 'supplied' : UNAVAILABLE}, Iris ${esc(orUnavailable(h.irisStatus))}, vault total assets ${esc(fmtUsdc(rb.totalAssets))} at Base block ${esc(orUnavailable(rb.block))}. Live checks: <code>node ops/alerts.mjs</code>. Incident history: none recorded in <code>deployments.json</code>.</p>
+      <div class="ops-status__cmd cmd"><code>node ops/alerts.mjs</code>${copyBtn('node ops/alerts.mjs', 'alerts command')}</div>
+    `;
+  });
+
+  const setIfEmpty = (id, value) => {
+    const el = document.getElementById(id);
+    if (el && !el.value && hasValue(value)) el.value = String(value);
+  };
+  setIfEmpty('c-vault', h.vault);
+  setIfEmpty('c-nonce', (Number(h.nonce) || 0) + 1);
+  setIfEmpty('c-expiry', Math.floor(Date.now() / 1000) + 3600);
+}
+
+function signerReceiptFromPage() {
+  const d = state.data || {};
+  const h = headline(d);
+  const role = document.getElementById('role')?.value || 'treasurer';
+  const org = document.getElementById('org')?.value || '';
+  return {
+    role,
+    org: org || 'unlabeled',
+    amount: document.getElementById('c-amount')?.value ?? '',
+    destination: 'base-sepolia',
+    vault: document.getElementById('c-vault')?.value ?? '',
+    nonce: Number(document.getElementById('c-nonce')?.value),
+    expiry: Number(document.getElementById('c-expiry')?.value),
+    attestationId: h.attestationId || '',
+    remainingCap: 'unavailable (read on-chain before signing)',
+    oracleAge: 'unavailable (check freshness before signing)',
+    gateResults: 'preflight: node ops/preflight.mjs',
+  };
+}
+
+function handleSignerReceipt() {
+  const out = document.getElementById('receipt-out');
+  if (!out) return;
+  if (!state.loaded) {
+    out.textContent = 'deployments.json is not loaded, so no route receipt can be built.';
+    return;
+  }
+  out.textContent = JSON.stringify(signerReceiptFromPage(), null, 2);
+}
+
+async function handleSignerSign() {
+  const out = document.getElementById('receipt-out');
+  const btn = document.getElementById('sign');
+  if (!out) return;
+  if (!state.loaded) {
+    out.textContent = 'deployments.json is not loaded, so no route receipt can be signed.';
+    return;
+  }
+  const receipt = signerReceiptFromPage();
+  if (receipt.role === 'auditor') {
+    out.textContent = 'Auditor role is read-only.';
+    return;
+  }
+  const previous = btn ? btn.textContent : '';
+  if (btn) { btn.disabled = true; btn.textContent = 'Signing via local service...'; }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const resp = await fetch('http://127.0.0.1:8787/sign-route', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-scrub-role': receipt.role },
+      body: JSON.stringify(receipt),
+      signal: ctrl.signal,
+    });
+    let body;
+    try { body = await resp.json(); } catch (_) { body = { error: `Signer service returned HTTP ${resp.status}` }; }
+    out.textContent = JSON.stringify(body, null, 2);
+  } catch (_) {
+    out.textContent = 'Signer service unavailable: run SCRUB_TREASURER_KEY=<keyfile> node ops/signer-service.mjs on your machine. No key was entered in the browser.';
+  } finally {
+    clearTimeout(timer);
+    if (btn) { btn.disabled = false; btn.textContent = previous; }
+  }
+}
+
+function handleGuardrailsSim() {
+  const out = document.getElementById('g-out');
+  if (!out) return;
+  const capRaw = document.getElementById('g-cap')?.value ?? '';
+  const thresholdRaw = document.getElementById('g-threshold')?.value ?? '';
+  const threshold = Number(thresholdRaw);
+  const problems = [];
+  if (capRaw !== '' && !(Number(capRaw) > 0)) problems.push('cap must be positive');
+  if (!Number.isFinite(threshold)) problems.push('threshold must be a number');
+  else if (threshold < 2) problems.push('threshold below 2 removes threshold protection');
+  const diff = [
+    { field: 'capUsdc', from: null, to: capRaw !== '' && Number.isFinite(Number(capRaw)) ? Number(capRaw) : null },
+    { field: 'threshold', from: null, to: Number.isFinite(threshold) ? threshold : null },
+  ];
+  out.textContent = JSON.stringify(
+    {
+      note: 'Current cap and threshold are not recorded in deployments.json; these proposed values are checked only.',
+      diff,
+      problems,
+      requires: 'two-person approval, then admin transaction, then on-chain verify read-back',
+    },
+    null,
+    2
+  );
+}
+
+function handleWithdrawalCheck() {
+  const out = document.getElementById('w-out');
+  if (!out) return;
+  if (!state.loaded) {
+    out.textContent = 'deployments.json is not loaded, so no withdrawal evidence can be read.';
+    return;
+  }
+  const h = headline(state.data);
+  const y = state.data.yield || {};
+  const names = ['vault withdraw with proof', 'vault withdraw wrong proof', 'vault nullifier reuse'];
+  const rows = state.evidence
+    .filter((r) => r && names.includes(r.name))
+    .map((r) => ({ name: r.name, result: orUnavailable(r.result), tx: orUnavailable(r.hash), detail: r.detail || '' }));
+  out.textContent = JSON.stringify(
+    {
+      vault: orUnavailable(h.vault),
+      positionVerifier: orUnavailable(y.positionVerifier),
+      recorded: rows,
+      note: 'Groth16 ownership proof + nullifier. No cooldown is recorded in deployments.json. Queue, time-to-settle and liquidity warnings are roadmap.',
+    },
+    null,
+    2
+  );
+}
+
+function buildAuditPacket(d) {
+  const h = headline(d);
+  const burned = Number(h.amountBurnedUsdc);
+  const minted = Number(h.mintedUsdc6dec) / 1e6;
+  return {
+    generatedFrom: 'deployments.json',
+    network: d.network,
+    routeId: hasValue(h.routeId) ? '0x' + String(h.routeId).replace(/^0x/, '') : UNAVAILABLE,
+    amountBurnedUsdc: hasValue(h.amountBurnedUsdc) ? h.amountBurnedUsdc : UNAVAILABLE,
+    mintedUsdc: Number.isFinite(minted) ? minted : UNAVAILABLE,
+    cctpFeeUsdc: Number.isFinite(burned) && Number.isFinite(minted) ? Math.round((burned - minted) * 1e6) / 1e6 : UNAVAILABLE,
+    irisStatus: orUnavailable(h.irisStatus),
+    vault: orUnavailable(h.vault),
+    contracts: d.contracts || {},
+    steps: {
+      attest: orUnavailable(h.attestTx),
+      burn: orUnavailable(h.burnTx),
+      mint: orUnavailable(h.mintTx),
+      credit: orUnavailable(h.creditTx),
+      supply: orUnavailable(h.supplyTx),
+    },
+    vaultFinal: h.stateFinal || {},
+    attacks: d.attacks || [],
+    tests: d.tests || {},
+    verifierCommand: 'node cli/bin/scrub.js verify',
+    limits: 'Testnet only. Trusted setup hackathon-grade. No audit claimed.',
+  };
+}
+
+function packetCsv(p) {
+  const rows = [
+    ['field', 'value'],
+    ['routeId', p.routeId],
+    ['burnedUsdc', p.amountBurnedUsdc],
+    ['mintedUsdc', p.mintedUsdc],
+    ['cctpFeeUsdc', p.cctpFeeUsdc],
+    ['irisStatus', p.irisStatus],
+    ...Object.entries(p.steps).map(([k, v]) => [`step.${k}`, v]),
+    ['verifierCommand', p.verifierCommand],
+  ];
+  return rows.map((r) => r.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n') + '\n';
+}
+
+function downloadTextFile(name, text, type) {
+  const blob = new Blob([text], { type });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`Downloaded ${name}`);
+}
+
+function handleAuditDownload(kind) {
+  if (!state.loaded) {
+    showToast('deployments.json is not loaded');
+    return;
+  }
+  const packet = buildAuditPacket(state.data);
+  if (kind === 'csv') {
+    downloadTextFile('scrub-audit-packet.csv', packetCsv(packet), 'text/csv');
+  } else {
+    downloadTextFile('scrub-audit-packet.json', JSON.stringify(packet, null, 2), 'application/json');
+  }
 }
 
 /* ---------- live browser checks ---------- */
@@ -2016,6 +2371,8 @@ const LOADING_TEXT = {
   'route-lead': 'Loading route record…',
   routebar: 'Loading route header…',
   'route-summary': 'Loading route summary…',
+  'route-lifecycle': 'Loading route lifecycle…',
+  'route-iris': 'Loading route resume rule…',
   'route-steps': 'Loading route steps…',
   'rail-grid': 'Loading rail audit trail…',
   'tx-strip': 'Loading transaction budgets…',
@@ -2028,12 +2385,15 @@ const LOADING_TEXT = {
   'vault-metrics': 'Loading vault read-back…',
   'vault-accrual': 'Loading interest accrual…',
   'vault-note': null,
+  'fees': 'Loading fees and yield…',
   'vault-tech-body': 'Loading vault technical detail…',
   'contracts-body': 'Loading contracts…',
   'more-addresses-body': 'Loading supporting addresses…',
   'evidence-lead': 'Loading evidence matrix…',
   'evidence-body': 'Loading evidence matrix…',
   'build-body': 'Loading the integration path…',
+  'errors-body': 'Loading error registry…',
+  'statuspage': 'Loading recorded status…',
   'console-mockup': 'Loading the workflow preview…',
 };
 
@@ -2081,10 +2441,27 @@ async function loadData() {
     return;
   }
 
+  let registry = null;
+  let errorsErr = '';
+  for (const url of ['../errors.json', './errors.json', '/errors.json']) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) { errorsErr = `HTTP ${res.status} for ${url}`; continue; }
+      const parsed = await res.json();
+      if (parsed && Array.isArray(parsed.errors)) { registry = parsed; break; }
+      errorsErr = `Empty or invalid error registry at ${url}`;
+    } catch (err) {
+      errorsErr = err && err.message ? err.message : String(err);
+    }
+  }
+
   state.data = data;
   state.loaded = true;
   state.attacks = attackList(data);
   state.evidence = Array.isArray(data.evidenceMatrix?.rows) ? data.evidenceMatrix.rows : [];
+  state.errors = registry ? registry.errors : [];
+  state.errorsNote = registry && registry.note ? registry.note : '';
+  state.errorsError = registry ? '' : errorsErr || 'errors.json could not be loaded';
   renderAll();
 
   const status = $('#data-status');
@@ -2096,6 +2473,9 @@ function handleLoadError(detail) {
   state.loaded = false;
   state.attacks = [];
   state.evidence = [];
+  state.errors = [];
+  state.errorsNote = '';
+  state.errorsError = '';
   const box = $('#load-error');
   if (box) {
     box.hidden = false;
@@ -2123,7 +2503,7 @@ function renderAll() {
     renderRoute(d);
   } catch (err) {
     console.error('[scrub] route render failed', err);
-    ['route-lead', 'routebar', 'route-summary', 'route-steps', 'rail-grid', 'tx-strip'].forEach((k) =>
+    ['route-lead', 'routebar', 'route-summary', 'route-lifecycle', 'route-iris', 'route-steps', 'rail-grid', 'tx-strip'].forEach((k) =>
       showRegionError(live[k], err && err.message)
     );
   }
@@ -2134,7 +2514,7 @@ function renderAll() {
     renderVault(document.querySelector('#vault'), d);
   } catch (err) {
     console.error('[scrub] vault render failed', err);
-    ['vault-lead', 'vault-metrics', 'vault-accrual', 'vault-note', 'vault-tech-body'].forEach((k) =>
+    ['vault-lead', 'vault-metrics', 'vault-accrual', 'vault-note', 'fees', 'vault-tech-body'].forEach((k) =>
       showRegionError(live[k], err && err.message)
     );
   }
@@ -2161,6 +2541,21 @@ function renderAll() {
   }
 
   region(live['build-body'], renderBuild, 'build-body');
+
+  try {
+    renderErrors();
+  } catch (err) {
+    console.error('[scrub] errors registry render failed', err);
+    showRegionError(live['errors-body'], err && err.message);
+  }
+
+  try {
+    renderOps(d);
+  } catch (err) {
+    console.error('[scrub] operations desk render failed', err);
+    showRegionError(live['statuspage'], err && err.message);
+  }
+
   region(live['console-mockup'], renderConsole, 'console-mockup');
 }
 
@@ -2510,6 +2905,30 @@ function bindEvents() {
     const retry = e.target.closest('[data-retry]');
     if (retry) {
       loadData();
+      return;
+    }
+    if (e.target.closest('#receipt')) {
+      handleSignerReceipt();
+      return;
+    }
+    if (e.target.closest('#sign')) {
+      handleSignerSign();
+      return;
+    }
+    if (e.target.closest('#g-sim')) {
+      handleGuardrailsSim();
+      return;
+    }
+    if (e.target.closest('#w-check')) {
+      handleWithdrawalCheck();
+      return;
+    }
+    if (e.target.closest('#dl-json')) {
+      handleAuditDownload('json');
+      return;
+    }
+    if (e.target.closest('#dl-csv')) {
+      handleAuditDownload('csv');
       return;
     }
     const af = e.target.closest('[data-attack-filter]');

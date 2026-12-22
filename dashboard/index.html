@@ -89,6 +89,7 @@
         <a class="nav__sheet-link" href="#contracts">Contracts and evidence</a>
         <a class="nav__sheet-link" href="#build">Build and integrate</a>
         <a class="nav__sheet-link" href="#verify">Verify it yourself</a>
+        <a class="nav__sheet-link" href="#ops">Operations desk</a>
         <a class="nav__sheet-link" href="#limits">Honest limits</a>
         <a class="nav__sheet-link" href="#faq">Treasurer FAQ and pilot</a>
         <a class="nav__sheet-link" href="#console">Workflow preview</a>
@@ -331,6 +332,17 @@
           <p class="loading">Loading route header…</p>
         </div>
 
+        <div class="lifecycle-block">
+          <div class="lifecycle-block__head">
+            <h3>Route lifecycle</h3>
+            <span class="tag-note">Requested → signed → burned → CCTP → minted → credited → supplied</span>
+          </div>
+          <ol class="lifecycle" id="route-lifecycle" data-live="route-lifecycle">
+            <li class="loading">Loading route lifecycle…</li>
+          </ol>
+          <p class="lifecycle-note" id="route-iris" data-live="route-iris">Loading route resume rule…</p>
+        </div>
+
         <div class="summary-row" id="route-summary" data-live="route-summary">
           <p class="loading">Loading route summary…</p>
         </div>
@@ -411,7 +423,7 @@
 
         <p class="next">
           <span class="next__label">Next</span>
-          <a class="next__link" href="#verify">Verify it yourself
+          <a class="next__link" href="#vault">Vault and yield
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
         </p>
       </div>
@@ -435,6 +447,10 @@
         </div>
 
         <div class="vault-note" id="vault-note" data-live="vault-note"></div>
+
+        <div class="fee-block" id="fees" data-live="fees">
+          <p class="loading">Loading fees and yield…</p>
+        </div>
 
         <details class="tech tech--block" id="vault-tech">
           <summary>Technical detail: private withdrawals and the Aave market</summary>
@@ -490,6 +506,8 @@
           <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/STATUS.md" target="_blank" rel="noopener">STATUS.md</a>
           <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/README.md" target="_blank" rel="noopener">README.md</a>
           <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">ARCHITECTURE.md</a>
+          <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/docs/DETAILS.md" target="_blank" rel="noopener">docs/DETAILS.md</a>
+          <a class="textlink" href="../errors.json" target="_blank" rel="noopener">errors.json</a>
           <a class="textlink" href="../deployments.json" target="_blank" rel="noopener">deployments.json</a>
         </div>
 
@@ -552,6 +570,33 @@
 
         <div id="build-body" data-live="build-body">
           <p class="loading">Loading the integration path…</p>
+        </div>
+
+        <div class="error-registry" id="error-registry">
+          <div class="error-registry__head">
+            <div>
+              <p class="eyebrow">Plain-English error registry</p>
+              <h3>What a blocked route means.</h3>
+              <p class="section__lead">Every contract error from the single source in <code>errors.json</code>, with what it means and the next action. Raw codes and names stay behind technical detail.</p>
+            </div>
+            <a class="textlink" href="../errors.json" target="_blank" rel="noopener">Open errors.json
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
+          </div>
+          <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Plain-English error registry">
+            <table class="data-table" aria-label="Contract errors and next actions">
+              <thead>
+                <tr>
+                  <th scope="col">What it means</th>
+                  <th scope="col">Next action</th>
+                  <th scope="col">Technical detail</th>
+                </tr>
+              </thead>
+              <tbody id="errors-body" data-live="errors-body">
+                <tr><td colspan="3" class="loading">Loading error registry…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note" id="errors-note">Bad signatures trap in the host (CAP-87) and have no code.</p>
         </div>
 
         <p class="next">
@@ -617,6 +662,83 @@
 
         <p class="next">
           <span class="next__label">Next</span>
+          <a class="next__link" href="#ops">Operations desk
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 8b. Operations desk ============ -->
+    <section class="section section--alt" id="ops" aria-labelledby="ops-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Operations desk</p>
+          <h2 id="ops-title">The working testnet tools, close to the transfer.</h2>
+          <p class="section__lead">Working testnet versions of the signer console, guardrails check, withdrawal evidence check and audit packet. They read the recorded deployment; only the signer console attempts a local call, and keys never enter the browser.</p>
+        </header>
+
+        <div class="ops-status" id="statuspage" data-live="statuspage">
+          <p class="loading">Loading recorded status…</p>
+        </div>
+
+        <div class="ops-panel ops-signer">
+          <div class="ops-panel__head">
+            <div>
+              <h3>Signer console</h3>
+              <p class="ops-panel__lead">Testnet stub: build a pre-sign receipt, then ask the local signer service to sign it. Keys stay on your machine.</p>
+            </div>
+            <span class="badge badge--warn">SSO-ready stub, not connected</span>
+          </div>
+          <div class="ops-form-grid">
+            <label class="field"><span>Role</span>
+              <select id="role"><option value="treasurer">Treasurer · signs routes</option><option value="attestor">Attestor · signs reports</option><option value="auditor">Auditor · read-only</option></select>
+            </label>
+            <label class="field"><span>Org profile (label only)</span><input id="org" type="text" placeholder="fund name (label only)" autocomplete="organization"></label>
+            <label class="field"><span>Amount USDC</span><input id="c-amount" type="number" inputmode="decimal" min="0" step="0.000001" value="1"></label>
+            <label class="field"><span>Vault</span><input id="c-vault" type="text" spellcheck="false" autocomplete="off"></label>
+            <label class="field"><span>Nonce</span><input id="c-nonce" type="number" min="0" step="1"></label>
+            <label class="field"><span>Expiry (unix seconds)</span><input id="c-expiry" type="number" step="1"></label>
+          </div>
+          <div class="ops-actions">
+            <button class="btn btn--secondary" type="button" id="receipt">Show pre-sign receipt</button>
+            <button class="btn btn--primary" type="button" id="sign">Sign via local signer service</button>
+          </div>
+          <pre class="ops-out" id="receipt-out" aria-live="polite">Keys never enter the browser: signing happens in ops/signer-service.mjs on your machine (env key path). Auditor role is read-only.</pre>
+          <p class="ops-panel__note">The local service listens on 127.0.0.1:8787 and accepts POST /sign-route; only the treasurer role may sign. Run it with <code>SCRUB_TREASURER_KEY=&lt;keyfile&gt; node ops/signer-service.mjs</code>. The org profile is a label only; SSO is roadmap.</p>
+        </div>
+
+        <div class="ops-grid">
+          <article class="ops-panel" id="guardrails-panel">
+            <div class="ops-panel__head"><h3>Guardrails change</h3><span class="badge badge--neutral">Simulate only</span></div>
+            <p class="ops-panel__lead">Simulate, diff and check proposed cap and threshold changes before any admin transaction. Current cap and threshold are not recorded in deployments.json.</p>
+            <div class="ops-form-grid ops-form-grid--two">
+              <label class="field"><span>Proposed cap USDC</span><input id="g-cap" type="number" min="0" step="0.01" placeholder="e.g. 25"></label>
+              <label class="field"><span>Proposed threshold</span><input id="g-threshold" type="number" min="0" step="1" value="2"></label>
+            </div>
+            <div class="ops-actions"><button class="btn btn--secondary btn--sm" type="button" id="g-sim">Simulate diff</button></div>
+            <pre class="ops-out" id="g-out" aria-live="polite">Execute needs two-person approval and an admin transaction; this page never submits.</pre>
+          </article>
+
+          <article class="ops-panel" id="withdrawal-panel">
+            <div class="ops-panel__head"><h3>Withdrawal</h3><span class="badge badge--neutral">Evidence check</span></div>
+            <p class="ops-panel__lead">Position proof + nullifier withdrawal: prove ownership of a commitment position without revealing which depositor owns it; the nullifier stops reuse. Queue, time-to-settle and liquidity warnings are roadmap.</p>
+            <div class="ops-actions"><button class="btn btn--secondary btn--sm" type="button" id="w-check">Check recorded withdrawal evidence</button></div>
+            <pre class="ops-out" id="w-out" aria-live="polite">Select Check recorded withdrawal evidence to read the recorded proof, wrong-proof and nullifier-reuse rows from deployments.json.</pre>
+          </article>
+
+          <article class="ops-panel" id="audit-panel">
+            <div class="ops-panel__head"><h3>Audit packet</h3><span class="badge badge--neutral">JSON and CSV</span></div>
+            <p class="ops-panel__lead">Route receipt, hashes and verifier command, generated in your browser from deployments.json. Full export: <code>node ops/audit-packet.mjs</code>.</p>
+            <div class="ops-actions">
+              <button class="btn btn--secondary btn--sm" type="button" id="dl-json">Download JSON</button>
+              <button class="btn btn--secondary btn--sm" type="button" id="dl-csv">Download CSV</button>
+            </div>
+            <p class="ops-panel__note">The download contains the route ID, step hashes, fees, vault final state, attacks, test totals and the verify command. No new data is invented.</p>
+          </article>
+        </div>
+
+        <p class="next">
+          <span class="next__label">Next</span>
           <a class="next__link" href="#limits">Honest limits
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
         </p>
@@ -643,7 +765,7 @@
           </li>
           <li>
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
-            <span><strong>The proof system&rsquo;s setup is hackathon-grade, not production.</strong> A single-contribution ceremony, disclosed in the repository.</span>
+            <span><strong>The proof system&rsquo;s setup is hackathon-grade, not production.</strong> Three phase-2 contributions by non-independent contributors (same operator/machine), disclosed in the repository.</span>
           </li>
           <li>
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
@@ -662,7 +784,7 @@
         <details class="tech tech--block limits-more">
           <summary>Technical detail: known limits in the deployed contracts</summary>
           <div class="tech__body">
-            <p>Stated plainly in the repository rather than changed silently: the treasurer signature does not bind the rail choice and the attestor signature does not bind <code>min_ratio_bps</code>; distinct attestors are admin-registered, so distinctness is an admin-trust assumption; the admin can change quorum limits without on-chain bounds; core contracts do not extend their own TTL; Groth16 G2 and IC points are not fully checked on-chain; <code>mock-rails</code> remains wired as a local rail option and the spike contract is deployed by the deploy script. Fixing these needs a redeploy, which would rewrite every recorded hash.</p>
+            <p>Stated plainly in the repository rather than changed silently: distinct attestors are admin-registered with a possession proof at registration, so distinctness is still an admin-trust assumption (one operator could hold multiple IDs); quorum limit changes are bounded on-chain and emit events, and admin transfer is two-step, but the admin remains a trusted operator; contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses; Groth16 G1 and IC points are checked on-chain, while G2 validation is whatever the Soroban pairing host function enforces; the trusted setup had three phase-2 contributions by non-independent contributors, not a production ceremony; <code>mock-rails</code> and spike contracts remain in the repo for tests but are not deployed and not wired into the router (non-CCTP rails revert <code>RailNotAllowed</code> #22).</p>
             <p><a class="textlink" href="https://github.com/devshaydez/scrub#scope-what-is-real-and-what-is-not-claimed" target="_blank" rel="noopener">Read the full scope in the README
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></p>
           </div>
@@ -725,7 +847,7 @@
           <details class="faq-item">
             <summary>Is it audited or ready for real funds?</summary>
             <div class="faq-item__body">
-              <p>No. This is a hackathon build on public testnets: small test amounts, no audit, a hackathon-grade single-contribution setup ceremony, admin-registered attestors and known contract limits documented in the repository. Nothing here is mainnet-ready.</p>
+              <p>No. This is a hackathon build on public testnets: small test amounts, no audit, a hackathon-grade setup ceremony with three phase-2 contributions by non-independent contributors, admin-registered attestors with possession proofs and known contract limits documented in the repository. Nothing here is mainnet-ready.</p>
             </div>
           </details>
           <details class="faq-item">
