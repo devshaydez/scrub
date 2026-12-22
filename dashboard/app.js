@@ -19,7 +19,7 @@ load().then(d=>{
   ['Burn',`${h.amountBurnedUsdc} USDC burned on Stellar via Circle CCTP after every gate passed`,sx(h.burnTx),h.burnTx],
   ['Mint',`${(Number(h.mintedUsdc6dec)/1e6).toFixed(2)} USDC minted by Circle directly into the vault`,bx(h.mintTx),h.mintTx],
   ['Credit',`Credited under the same route ID: principal ${h.position.principal}, shares ${h.position.shares}`,bx(h.creditTx),h.creditTx],
-  ['Supply','Supplied to Aave v3 on Base Sepolia; interest accrues (see README read-back)',bx(h.supplyTx),h.supplyTx]];
+  ['Supply','Supplied to Aave v3 on Base Sepolia; accrual read back (see README)',bx(h.supplyTx),h.supplyTx]];
  document.getElementById('steps').innerHTML=steps.map(s=>`<li><strong>${esc(s[0])}</strong> — ${esc(s[1])}<br><a href="${s[2]}" target="_blank" rel="noopener">${esc(s[3])}</a></li>`).join('');
  const dup=(d.evidenceMatrix.rows||[]).find(r=>r.name==='duplicate attestor signer');
  const attacks=dup?[...d.attacks,{name:dup.name,gate:'attestor threshold (DuplicateSigner #21)',result:dup.result}]:d.attacks;

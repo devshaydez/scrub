@@ -1,6 +1,6 @@
 # Scrub
 
-**No stablecoin leaves the treasury unless reserves are proven and oracles agree.**
+USDC can't leave the treasury unless every gate passes. Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
 
 Scrub is a proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit. A fund treasurer moving USDC from Stellar to a yield venue today waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves. Scrub makes the transfer itself pass the gates, and any failure means no burn.
 
@@ -35,7 +35,7 @@ One route ID for burn, mint, credit and supply: `0x3b5f394f8902bc6ce6e8793e2c349
 | Burn | 1 USDC burned on Stellar after every gate passed | https://stellar.expert/explorer/testnet/tx/f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6 |
 | Mint | 0.94 USDC minted by Circle directly into the vault | https://sepolia.basescan.org/tx/0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9 |
 | Credit | 0.94 USDC credited under the same route ID, principal 940,000, shares 940,000, totalAssets 0 -> 940,000 | https://sepolia.basescan.org/tx/0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6 |
-| Yield | Supplied to Aave v3, 1.2472% APR, read back 2026-12-21 09:04 UTC block 74610071, totalAssets 940,001 vs totalShares 940,000 | https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3 |
+| Yield | Supplied to Aave v3, 1.2472% APR; accrual read back 2026-12-21 09:04 UTC, block 74610071 | https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3 |
 | Attack lab | 15 bad routes blocked, each by a named gate (14 run by `make attack`, plus duplicate attestor signer in the evidence matrix); evidence matrix 39 rows, 17 PASS, 22 BLOCKED | README attack lab table |
 | Tests | 125 passing: 25 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops | `make test` |
 

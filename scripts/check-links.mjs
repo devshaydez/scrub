@@ -23,6 +23,7 @@ const FILES = [
   "deployments.json",
   "cli/README.md",
   "evm/README.md",
+  "docs/DETAILS.md",
   ...fs
     .readdirSync(path.join(ROOT, "dashboard"))
     .filter((f) => /\.(md|html|js|css)$/.test(f))
@@ -174,7 +175,8 @@ for (const [value, at] of proseOnly) infos.push(`not in deployments.json: ${valu
 // Matrix vs audit-extras consistency: rail rows must match extras hashes/counts.
 {
   const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  const extras = (readme.split("### Audit-trail extras")[1] || "").split("\n## ")[0];
+  const details = fs.readFileSync(path.join(ROOT, "docs/DETAILS.md"), "utf8");
+  const extras = (details.split("## Audit-trail extras")[1] || "").split("\n## ")[0];
   for (const name of ["axelar send","axelar approve","axelar execute","layerzero send","layerzero deliver"]) {
     const row = readme.split("\n").find(l => l.startsWith(`| ${name} |`));
     const hash = row && (row.match(/tx\/(0x[0-9a-f]{64}|[0-9a-f]{64})/) || [])[1];
@@ -183,7 +185,7 @@ for (const [value, at] of proseOnly) infos.push(`not in deployments.json: ${valu
   }
   const dep = JSON.parse(fs.readFileSync(path.join(ROOT, "deployments.json"), "utf8"));
   for (const c of [`executedCount=${dep.axelar?.executedCount}`, `receivedCount=${dep.layerzero?.arbSepolia?.receivedCount}`])
-    if ((readme.match(new RegExp(c, "g")) || []).length < 2) errors.push(`count ${c} not consistent in matrix and extras`);
+    if (((readme + details).match(new RegExp(c, "g")) || []).length < 2) errors.push(`count ${c} not consistent in matrix and extras`);
 }
 
 const counts = {};

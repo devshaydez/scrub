@@ -1,10 +1,14 @@
 # Scrub
 
-**No stablecoin leaves the treasury unless reserves are proven and oracles agree.**
+USDC can't leave the treasury unless every gate passes. Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
 
-Scrub is a CCTP-settled, proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit. On-chain gates must pass before USDC burns through Circle CCTP on Stellar and mints into a vault on Base Sepolia, where it is supplied to Aave v3 and interest accrues (read-back below).
+```sh
+git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
+```
 
-Live dashboard: https://devshaydez.github.io/scrub/dashboard/ (four gates, headline route with explorer links, attack lab; reads `deployments.json`).
+Live dashboard: https://devshaydez.github.io/scrub/dashboard/
+
+The headline route ran **29 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply.
 
 Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet activated 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar (mainnet support added May 2026, [Circle release notes](https://developers.circle.com/release-notes/cctp-2026)). Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
 
@@ -23,22 +27,13 @@ Mint tx:    https://sepolia.basescan.org/tx/0x4a8421daa5e9f41c54be2e5f63afc51db1
 Credit tx:  https://sepolia.basescan.org/tx/0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6
 Supply tx:  https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3
 Route ID:   0x3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca (same ID for burn, mint, credit, supply)
-Verify:     git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
 ```
-
-`verify` uses public RPC only, needs no keys and no funds, and prints one pass or fail per check. The heavy toolchain (Rust, stellar-cli, circom) is only for a full rebuild, at the bottom of this README.
 
 ## How to run
 
 ### Judge path (no keys, no funds)
 
-Prerequisite: Node 24 only (`.nvmrc`). No environment variables are needed for `verify`; it reads `deployments.json` and public testnet RPC endpoints with built-in defaults.
-
-```sh
-git clone https://github.com/devshaydez/scrub.git
-cd scrub/cli && npm ci && cd ..
-node cli/bin/scrub.js verify
-```
+Prerequisite: Node 24 only (`.nvmrc`). Run the one command at the top of this README. No keys, no funds and no environment variables are needed; it reads `deployments.json` and public testnet RPC endpoints with built-in defaults.
 
 A pass prints one `PASS` line per check (RPC health, router instance, route and attestation transactions, vault read-back, wasm and EVM code hashes) and ends with:
 
@@ -61,51 +56,15 @@ make build           # Soroban contracts to wasm
 make test            # contract, CLI, circuit, EVM and ops tests, plus check-links
 make deploy-testnet  # fresh testnet deploy, rewrites deployments.json
 make demo            # proven route path (scripts/demo.mjs route-cctp)
-make verify          # standalone re-check from public data
 make attack          # every bad route must be blocked by its named gate
 make dashboard       # gate status, route history, attack lab results
 ```
 
-### Environment variables
-
-None of these are needed for the judge-path `verify` command above; every one is optional with a public-testnet default, or only used by deploy, demo, ops or EVM scripts. Names only are listed in [`.env.example`](.env.example); never commit real values.
-
-| Variable | Used for |
-| --- | --- |
-| `AMOUNT_STROOPS` | Demo CCTP route amount override |
-| `ARBITRUM_SEPOLIA_RPC_URL` | Arbitrum Sepolia RPC for LayerZero delivery and gas bridging |
-| `AXELAR_POLL_SECS` | Axelar approval polling timeout |
-| `BASE_SEPOLIA_RPC_URL` | Base Sepolia RPC for vault, receivers and mint scripts |
-| `DEPLOYER_PRIVATE_KEY` | Testnet EVM deployer key for vault and receiver scripts |
-| `LZ_WAIT_SECS` | LayerZero delivery wait timeout |
-| `PORT` | Local dashboard server port |
-| `POSITION_SALT` | Vault position commitment salt for EVM credit scripts |
-| `POSITION_SECRET` | Vault position commitment secret for EVM credit scripts |
-| `POSITION_VERIFIER_ADDRESS` | Existing position verifier address for EVM deploy scripts |
-| `RELAYER_ADDRESS` | CCTP relayer address for EVM deploy scripts |
-| `RELAYER_PRIVATE_KEY` | Testnet relayer key for the CCTP mint script |
-| `SCRUB_ALERT_WEBHOOK` | Webhook URL for ops alert checks |
-| `SCRUB_ARB_RPC_URL` | Arbitrum Sepolia RPC override for CLI code-hash checks |
-| `SCRUB_BASE_RPC_URL` | Base Sepolia RPC override for CLI vault and code-hash checks |
-| `SCRUB_DEPLOYMENTS` | Path override for the deployments record the CLI reads |
-| `SCRUB_HORIZON_URL` | Horizon endpoint override for the CLI |
-| `SCRUB_RPC_URL` | Soroban RPC endpoint override for the CLI |
-| `SCRUB_SIGNER_PORT` | Local signer service port |
-| `SCRUB_SOURCE_ACCOUNT` | Source account override for CLI Stellar calls |
-| `SCRUB_TREASURER_KEY` | Path to the treasurer ML-DSA-65 key file for the local signer service |
-| `STELLAR_BIN` | Path to the stellar-cli binary |
-| `STELLAR_CLI_VERSION` | stellar-cli version pinned in CI (workflow only) |
-| `STELLAR_RPC_URL` | Soroban RPC endpoint override for deploy and demo scripts |
-| `STELLAR_SECRET` | Testnet Stellar secret for deploy, demo and keepalive (CI secret; keepalive falls back to a friendbot-funded throwaway key) |
-| `TARGET_CONTRACT` | Router contract override for the USDC funding script |
-| `TRANSFER_USDC` | USDC amount to transfer in the funding script |
-| `USDC_ADDRESS` | USDC token address override for EVM deploy scripts |
-| `USDC_AMOUNT` | USDC amount wanted by the funding script |
-| `VAULT_EVM_ADDRESS` | Destination vault override for the demo route |
+Environment variables for deploy, demo, ops and EVM scripts are listed in [docs/DETAILS.md](docs/DETAILS.md). None are needed for the judge path.
 
 ## Who it is for
 
-a tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose treasurer moves USDC from Stellar, where the fund issues and settles, to a Base yield venue. Today that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
+A tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose treasurer moves USDC from Stellar, where the fund issues and settles, to a Base yield venue. Today that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
 
 Scrub makes the transfer itself pass the gates: 2-of-3 attestors threshold-sign the report, a ZK proof shows reserves cover liabilities for that exact report, the primary USDC/USD peg gate checks the asset moving, a BTC/USD quorum checks NAV valuation of non-stablecoin reserves, and the treasurer signs the exact route. Any failure, no burn.
 
@@ -124,7 +83,7 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Burn | 1 USDC burned on Stellar after every gate passed, peg gate and 2-of-3 attestor threshold included | [tx](https://stellar.expert/explorer/testnet/tx/f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6) |
 | Mint | 0.94 USDC minted by Circle directly into the vault (forwarding fee taken from the amount) | [tx](https://sepolia.basescan.org/tx/0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9) |
 | Credit | 0.94 USDC credited in the fresh headline vault under the same route ID as the burn and mint (`0x3b5f394f…`, nonce 1): position principal 940,000, shares 940,000, active; totalAssets 0 -> 940,000, totalShares 0 -> 940,000 | [credit tx](https://sepolia.basescan.org/tx/0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6) |
-| Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.2472% APR. Read back 2026-12-21 09:04 UTC, block 74610071: totalAssets 940,001 vs totalShares 940,000 base units, 1 base unit of interest accrued since supply at 08:53:55 UTC | [supply tx](https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3) |
+| Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.2472% APR; accrual read back 2026-12-21 09:04 UTC, block 74610071 | [supply tx](https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3) |
 | Attack lab | 15 bad routes blocked, each by a named gate (14 run by `make attack`, plus duplicate attestor signer in the evidence matrix) | [table below](#attack-lab) |
 | Tests | 125 passing: 25 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push | `make test` |
 
@@ -141,32 +100,9 @@ Headline route timestamps from Horizon (Stellar) and Base Sepolia block timestam
 | Credit to supply | 08:53:50Z | 08:53:55Z, block 74606835 | 5 seconds |
 | Attest to supply, end to end | 08:53:26Z | 08:53:55Z | 29 seconds |
 
-### Fees and yield, headline route
+Fee breakdown, withdrawal and route-lifecycle detail: [docs/DETAILS.md](docs/DETAILS.md).
 
-| Item | Amount |
-|---|---|
-| Burned on Stellar | 1.00 USDC |
-| CCTP fee (burned minus minted, from `deployments.json`) | 0.06 USDC |
-| Minted into the vault | 0.94 USDC |
-| Gas payer for the mint | `0xeA144655E1bA19c4d428569266E21a25BFad7835` (Circle forwarding relayer, from the mint transaction) |
-| Vault liquid USDC, final read-back | 0 base units (all supplied) |
-| Supplied to Aave, aToken balance | 940,000 base units at supply, 1.2472% APR; totalAssets 940,001 at the 09:04 UTC read-back |
-
-Withdrawal uses a Groth16 ownership proof and a nullifier: the position
-commitment hides which depositor owns which position, amounts and hashes
-stay public, and no cooldown is recorded in `deployments.json`. Route
-lifecycle (requested, signed, burned, CCTP pending via Circle Iris, minted,
-credited, supplied) is shown on the dashboard from the same record; resume
-means re-checking Iris by burn tx, never re-burning.
-
-### Audit-trail extras
-
-Not part of the settlement claim. The headline route ID (`0x3b5f394f…`) is also dispatched over two messaging rails so an auditor can follow it cross-chain; no tokens move over either rail, CCTP settles the money.
-
-| Extra | Result | Evidence |
-|---|---|---|
-| Axelar | Headline route ID sent from Stellar, approved AND executed on the Base Sepolia receiver (`executedCount=1`, `lastRouteId=0x3b5f394f…`) | [send](https://stellar.expert/explorer/testnet/tx/c3efcef12624ae4db1f3722b906eb1249a56075af79e3ae4201b5c5bfdb00f06), [approve](https://sepolia.basescan.org/tx/0x420d7912103413ee776d4a4d811bb7ae78286362c6e681495612fa636eee7b8f), [execute](https://sepolia.basescan.org/tx/0xa4ebc6052b05ae0446a5bb371868c2ba80d76629041e190fe3cf0cdc5575dc7f) |
-| LayerZero | Headline route ID sent from Stellar through EndpointV2 and delivered to the Arbitrum Sepolia receiver (`receivedCount=1`, delivered message hash is keccak256 of `SCRUB:LAYERZERO:ROUTE:3b5f394f…`) | [send](https://stellar.expert/explorer/testnet/tx/ec07bcc959fcab80fbbe45bc721f3499ff23051ff84efb08a70c9b1d63c4cd3c), [delivery](https://sepolia.arbiscan.io/tx/0xae11556a1360598e0ac82a52d038df827941ea11a2e524d7d41ec6655bef5e0d) |
+Audit-trail extras (Axelar and LayerZero messaging, no tokens moved): [docs/DETAILS.md](docs/DETAILS.md).
 
 The previous deployment (18-19 Dec 2026, tag `v1-final`) is recorded in `deployments.v1.json`; every hash above is from the fresh 21 Dec 2026 deployment in `deployments.json`, including wasm and EVM bytecode hashes that `verify` re-checks against live chain state.
 
@@ -180,18 +116,6 @@ Base Sepolia:
 [ScrubVaultV2](https://sepolia.basescan.org/address/0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A),
 [position verifier](https://sepolia.basescan.org/address/0xe7ff8DE1F74c31bbAcAc6ff5C8A5638e72F6E827).
 Every ID and hash is in [`deployments.json`](deployments.json), with the full record in [STATUS.md](STATUS.md).
-
-## Check it yourself
-
-No keys, no funds, about a minute. With Node 24:
-
-```sh
-git clone https://github.com/devshaydez/scrub.git
-cd scrub/cli && npm ci && cd ..
-node cli/bin/scrub.js verify
-```
-
-`verify` re-checks the deployed router, attestation, route, vault state and every recorded wasm/EVM runtime code hash from public Stellar, Base Sepolia and Arbitrum Sepolia data, one pass or fail per check. `node scripts/check-links.mjs` audits every ID, hash and link in the docs against `deployments.json`. Run `verify` before anything that deploys, because `make deploy-testnet` writes a new `deployments.json`.
 
 ## The four gates
 
@@ -286,14 +210,14 @@ Withdraw and nullifier rows run on the matrix vault, a test deployment of the sa
 
 **Transaction 2, route.** The router checks the attestation is fresh, the nonce is unused and the request unexpired, verifies the treasurer's ML-DSA-65 signature over the domain-separated route, applies policy limits and allowlists, reads the USDC/USD peg gate and BTC/USD oracle quorum, and only then calls the rail. Every gate decision emits an event. Splitting the flow keeps each transaction well inside Soroban's 100M CPU limit.
 
-**Rails.** Circle CCTP settles the USDC (Stellar domain 27 to Base Sepolia domain 6, with a forwarding hook so no destination gas is needed). The Axelar adapter sends a GMP message carrying the route ID through the real Axelar gateway to a receiver contract that validates gateway approval and records execution. The LayerZero adapter sends through the real EndpointV2 with an explicit DVN and executor configuration, delivered to a receiver on Arbitrum Sepolia. Axelar and LayerZero are the messaging trail, CCTP is the settlement trail, on different destination chains only because Base Sepolia has no LayerZero receive library for Stellar EID 40600; in production both trails land on the same chain once that library exists. No tokens move over Axelar or LayerZero.
+**Rails.** Circle CCTP settles the USDC (Stellar domain 27 to Base Sepolia domain 6, with a forwarding hook so no destination gas is needed). Axelar and LayerZero carry the same route ID as an audit trail only; no tokens move over either rail. Detail in [docs/DETAILS.md](docs/DETAILS.md).
 
 **Vault.** ScrubVaultV2 credits shares per route ID once the CCTP mint lands, supplies the USDC to Aave v3, records commitment-based positions, and supports withdrawal with a Groth16 ownership proof and a nullifier. Which depositor owns which position is hidden. Total assets, total shares and transaction hashes are visible.
 
 ## Scope: what is real and what is not claimed
 
 **Real, proven by the transactions above:**
-the ZK reserves proof, the 2-of-3 attestor threshold, the 2-of-3 valuation quorum, the USDC/USD peg gate, ML-DSA-65 authorization, policy limits and circuit breaker, the CCTP burn and direct mint into the vault, share accounting, commitment positions with nullifier withdrawal, Aave v3 supply with interest accruing (read-back above). Axelar and LayerZero messaging are audit-trail extras, proven in their section above, not settlement.
+the ZK reserves proof, the 2-of-3 attestor threshold, the 2-of-3 valuation quorum, the USDC/USD peg gate, ML-DSA-65 authorization, policy limits and circuit breaker, the CCTP burn and direct mint into the vault, share accounting, commitment positions with nullifier withdrawal, Aave v3 supply with interest accruing (read-back above). Axelar and LayerZero messaging are audit-trail extras, proven in [docs/DETAILS.md](docs/DETAILS.md), not settlement.
 
 Notes that are facts, not caveats on the above: Aave yield comes from its legacy Base Sepolia market because that is the market listing Circle USDC; its current market lists a faucet token and cannot take CCTP-minted USDC. LayerZero delivery lands on Arbitrum Sepolia because Base Sepolia has no receive library for Stellar testnet EID 40600 (verified by the `LZ_UnsupportedEid` revert); Arbitrum Sepolia, Ethereum Sepolia and BSC testnet do. DIA reader code exists but is never called by `read_quorum` and its configured testnet instance is archived/gone; Pyth is a stub that always errors (no client, paid subscription required); Band has no contract code at all. None is in the live quorum ([details](STATUS.md)). The live quorum is exactly Reflector, RedStone and Chainlink for valuation, plus Reflector and RedStone for the peg gate. An unavailable oracle counts as no reading, never as agreement.
 
@@ -306,26 +230,6 @@ Notes that are facts, not caveats on the above: Aave yield comes from its legacy
 Known limits, stated plainly: distinct attestors are admin-registered with a possession proof at registration, so distinctness is still an admin-trust assumption (one operator could hold multiple IDs); quorum limit changes are bounded on-chain and emit events, and admin transfer is two-step, but the admin remains a trusted operator; contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses; Groth16 G1 and IC points are checked on-chain, while G2 on-curve/subgroup validation is whatever the Soroban pairing host function enforces (soroban-sdk 30 exposes no G2 check), stated in the code; the trusted setup had three phase-2 contributions by non-independent contributors (same operator/machine, `docs/CEREMONY_TRANSCRIPT.md`), not a production ceremony; mock-rails and spike contracts remain in the repo for tests but are not deployed and not wired into the router (non-CCTP rails revert `RailNotAllowed` #22). The run-your-own path is `make deploy-testnet` (fresh Stellar + EVM deploy, rewrites `deployments.json`), fund the router, then `scripts/fresh-headline-route.mjs`; `make demo` runs setup/quorum/attest and the CCTP route is `scripts/demo.mjs route-cctp`.
 
 Everything runs on free resources: friendbot XLM, testnet USDC bought on SDEX, free oracle reads and testnet ETH.
-
-## Run your own deployment
-
-Prerequisites, pinned: Rust 1.100.1 (`rust-toolchain.toml`, wasm32v1-none), stellar-cli 30.1.0, Node 24 (`.nvmrc`), circom 2.2.3 (only to rebuild circuits). Proving keys, witness wasm files and the design PDF are committed as real binaries; clone and run, no decode step. CI runs the same suites on every push.
-
-```sh
-cd cli && npm ci && cd ../circuits && npm ci && cd ../evm && npm ci && cd ../scripts && npm ci && cd ..
-node cli/bin/scrub.js keygen --role attestor
-node cli/bin/scrub.js keygen --role treasurer
-make circuits        # compile circuits, trusted setup, proofs, negative tests
-make build           # Soroban contracts to wasm
-make test            # contract, CLI, circuit, EVM and ops tests, plus check-links
-make deploy-testnet  # fresh deploy: Stellar registry/quorum/router/adapters + EVM verifier/vault/receivers, rewrites deployments.json (node scripts/deploy.mjs --fresh)
-make demo            # setup + quorum + attest (scripts/demo.mjs); CCTP burn is scripts/demo.mjs route-cctp after funding the router
-make verify          # standalone re-check from public data
-make attack          # every bad route must be blocked by its named gate
-make dashboard       # gate status, route history, attack lab results
-```
-
-The evidence table above points at the recorded deployment, which stays in git history after you redeploy.
 
 ## Roadmap
 
