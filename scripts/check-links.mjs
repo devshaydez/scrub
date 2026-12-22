@@ -3,7 +3,7 @@
 //
 // Extracts Stellar contract/account IDs, 64-hex hashes (Stellar tx, EVM tx,
 // route/attestation IDs), EVM addresses and URLs from README.md, STATUS.md,
-// deployments.json, cli/README.md, dashboard/ and evm/README.md, then checks:
+// deployments.json, cli/README.md, frontend/, dashboard/ and evm/README.md, then checks:
 //   - format (length/charset, lowercase Stellar hashes, 0x lengths)
 //   - cross-file consistency (same hash spelled the same way everywhere,
 //     near-duplicate hashes/IDs that look like one-character typos)
@@ -17,6 +17,15 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+function walkFiles(dir, exts) {
+  const out = [];
+  for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) out.push(...walkFiles(rel, exts));
+    else if (exts.some((ext) => entry.name.endsWith(ext))) out.push(rel);
+  }
+  return out.sort();
+}
 const FILES = [
   "README.md",
   "STATUS.md",
@@ -24,6 +33,8 @@ const FILES = [
   "cli/README.md",
   "evm/README.md",
   "docs/DETAILS.md",
+  "frontend/index.html",
+  ...walkFiles("frontend/src", [".js", ".jsx", ".css"]),
   ...fs
     .readdirSync(path.join(ROOT, "dashboard"))
     .filter((f) => /\.(md|html|js|css)$/.test(f))
@@ -103,8 +114,8 @@ const EXPLORERS = [
 for (const o of occurrences.filter((x) => x.kind === "url")) {
   if (/stellar\.expert|basescan|axelarscan|layerzeroscan/.test(o.value)) {
     const hit = EXPLORERS.find(([re]) => re.test(o.value));
-    // dashboard/app.js builds explorer URLs by concatenation: bare prefix
-    // ending in "/" is a template, not a link to a specific ID.
+    // Explorer URLs built by concatenation may end in "/": that is a template,
+    // not a link to a specific ID.
     const isTemplate = o.value.endsWith("/");
     if (!hit && !isTemplate) {
       errors.push(`${o.file}:${o.line}: explorer URL matches no known pattern: ${o.value}`);

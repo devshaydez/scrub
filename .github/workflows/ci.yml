@@ -60,6 +60,10 @@ jobs:
       - name: Check links
         timeout-minutes: 5
         run: node scripts/check-links.mjs
+      - name: Dashboard build
+        timeout-minutes: 10
+        working-directory: frontend
+        run: npm ci && npm run build
       - name: EVM vault tests
         timeout-minutes: 15
         working-directory: evm

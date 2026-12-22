@@ -1,10 +1,9 @@
-// Tiny static server for the Scrub dashboard. No dependencies.
-// Serves the project root directory (this file's parent's parent) so that
-// /dashboard/ and /deployments.json are both reachable, which is what
-// dashboard/app.js expects when it fetches ../deployments.json.
+// Tiny static server for the built Scrub dashboard. No dependencies.
+// Serves the repository root so /scrub/dashboard/ mirrors the GitHub Pages
+// path, with ../deployments.json and ../errors.json resolving to the repo root.
 //
-// Usage: node dashboard/serve.mjs [port]   (default 4173)
-// Then open http://localhost:4173/dashboard/
+// Usage: node scripts/dashboard-serve.mjs [port]   (default 4173)
+// Then open http://localhost:4173/scrub/dashboard/
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, normalize, sep } from 'node:path';
@@ -31,12 +30,14 @@ const TYPES = {
 const server = createServer(async (req, res) => {
   try {
     let urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
-    if (urlPath === '/' || urlPath === '/dashboard') {
-      res.writeHead(302, { location: '/dashboard/' }).end();
+    if (['/', '/dashboard', '/dashboard/', '/scrub', '/scrub/', '/scrub/dashboard'].includes(urlPath)) {
+      res.writeHead(302, { location: '/scrub/dashboard/' }).end();
       return;
     }
-    if (urlPath.endsWith('/')) urlPath += 'index.html';
-    const filePath = normalize(join(ROOT, urlPath));
+    // Mirror GitHub Pages project path: /scrub/<repo path> maps to <repo root>/<path>.
+    let fileUrlPath = urlPath.startsWith('/scrub/') ? urlPath.slice('/scrub'.length) : urlPath;
+    if (fileUrlPath.endsWith('/')) fileUrlPath += 'index.html';
+    const filePath = normalize(join(ROOT, fileUrlPath));
     if (filePath !== ROOT && !filePath.startsWith(ROOT + sep)) {
       res.writeHead(403).end('forbidden');
       return;
@@ -90,6 +91,6 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Scrub dashboard: http://localhost:${PORT}/dashboard/`);
-  console.log(`Serving ${ROOT} (deployments.json at http://localhost:${PORT}/deployments.json)`);
+  console.log(`Scrub dashboard: http://localhost:${PORT}/scrub/dashboard/`);
+  console.log(`Data: http://localhost:${PORT}/scrub/deployments.json`);
 });

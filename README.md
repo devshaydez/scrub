@@ -57,7 +57,7 @@ make test            # contract, CLI, circuit, EVM and ops tests, plus check-lin
 make deploy-testnet  # fresh testnet deploy, rewrites deployments.json
 make demo            # proven route path (scripts/demo.mjs route-cctp)
 make attack          # every bad route must be blocked by its named gate
-make dashboard       # serve the dashboard locally at http://localhost:4173/dashboard/
+make dashboard       # serve the dashboard locally at http://localhost:4173/scrub/dashboard/
 ```
 
 Environment variables for deploy, demo, ops and EVM scripts are listed in [docs/DETAILS.md](docs/DETAILS.md). None are needed for the judge path.
@@ -241,7 +241,7 @@ Production path, ordered by what blocks a real treasury pilot: signer console wi
 - `ARCHITECTURE.md` Contracts, gate flow, rails, trust boundaries, data contract.
 - `circuits/` Circom reserves and position circuits, setup, proof helpers.
 - `cli/` Scrub CLI: keygen, verify, attack. The proven submission path is `scripts/demo.mjs`.
-- `dashboard/` Landing page and read-only evidence report over `deployments.json`: six-step route, four gates, attack lab, vault read-back, contracts, build panels and browser checks.
+- `dashboard/` Committed production build of the landing and read-only evidence site: six-step route, four gates, attack lab, vault read-back, contracts, build panels and browser checks. Source lives in `frontend/` (Vite + React 19, hash-routed screens).
 - `evm/` ScrubVaultV2 on Base Sepolia with Aave v3 supply, Groth16 position verifier, Axelar and LayerZero receivers.
 - `ops/` Audit packet export (`node ops/audit-packet.mjs [--csv]`), signer service, indexer snapshot reader, alert checks over recorded data, ceremony transcript tooling.
 - `scripts/` Deploy, demo, attack, Axelar and LayerZero send, link audit.

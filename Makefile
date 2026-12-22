@@ -21,4 +21,4 @@ verify:
 attack:
 	node scripts/attack.mjs
 dashboard:
-	node dashboard/serve.mjs
+	node scripts/dashboard-serve.mjs
