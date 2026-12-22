@@ -28,6 +28,81 @@ Verify:     git clone https://github.com/devshaydez/scrub.git && cd scrub/cli &&
 
 `verify` uses public RPC only, needs no keys and no funds, and prints one pass or fail per check. The heavy toolchain (Rust, stellar-cli, circom) is only for a full rebuild, at the bottom of this README.
 
+## How to run
+
+### Judge path (no keys, no funds)
+
+Prerequisite: Node 24 only (`.nvmrc`). No environment variables are needed for `verify`; it reads `deployments.json` and public testnet RPC endpoints with built-in defaults.
+
+```sh
+git clone https://github.com/devshaydez/scrub.git
+cd scrub/cli && npm ci && cd ..
+node cli/bin/scrub.js verify
+```
+
+A pass prints one `PASS` line per check (RPC health, router instance, route and attestation transactions, vault read-back, wasm and EVM code hashes) and ends with:
+
+```text
+RESULT: all public-data checks passed.
+```
+
+Any failure prints `FAIL` for that check and exits non-zero.
+
+### Full rebuild
+
+Only needed to rebuild or redeploy everything yourself. Prerequisites, pinned: Node 24, Rust 1.100.1 (`rust-toolchain.toml`, wasm32v1-none target), stellar-cli 30.1.0, circom 2.2.3 (circuits only), and Foundry (EVM contract work only; the recorded deployment does not need it). Proving keys and witness wasm files are committed as real binaries, so there is no decode step.
+
+```sh
+cd cli && npm ci && cd ../circuits && npm ci && cd ../evm && npm ci && cd ../scripts && npm ci && cd ..
+node cli/bin/scrub.js keygen --role attestor
+node cli/bin/scrub.js keygen --role treasurer
+make circuits        # compile circuits, trusted setup, proofs, negative tests
+make build           # Soroban contracts to wasm
+make test            # contract, CLI, circuit, EVM and ops tests, plus check-links
+make deploy-testnet  # fresh testnet deploy, rewrites deployments.json
+make demo            # proven route path (scripts/demo.mjs route-cctp)
+make verify          # standalone re-check from public data
+make attack          # every bad route must be blocked by its named gate
+make dashboard       # gate status, route history, attack lab results
+```
+
+### Environment variables
+
+None of these are needed for the judge-path `verify` command above; every one is optional with a public-testnet default, or only used by deploy, demo, ops or EVM scripts. Names only are listed in [`.env.example`](.env.example); never commit real values.
+
+| Variable | Used for |
+| --- | --- |
+| `AMOUNT_STROOPS` | Demo CCTP route amount override |
+| `ARBITRUM_SEPOLIA_RPC_URL` | Arbitrum Sepolia RPC for LayerZero delivery and gas bridging |
+| `AXELAR_POLL_SECS` | Axelar approval polling timeout |
+| `BASE_SEPOLIA_RPC_URL` | Base Sepolia RPC for vault, receivers and mint scripts |
+| `DEPLOYER_PRIVATE_KEY` | Testnet EVM deployer key for vault and receiver scripts |
+| `LZ_WAIT_SECS` | LayerZero delivery wait timeout |
+| `PORT` | Local dashboard server port |
+| `POSITION_SALT` | Vault position commitment salt for EVM credit scripts |
+| `POSITION_SECRET` | Vault position commitment secret for EVM credit scripts |
+| `POSITION_VERIFIER_ADDRESS` | Existing position verifier address for EVM deploy scripts |
+| `RELAYER_ADDRESS` | CCTP relayer address for EVM deploy scripts |
+| `RELAYER_PRIVATE_KEY` | Testnet relayer key for the CCTP mint script |
+| `SCRUB_ALERT_WEBHOOK` | Webhook URL for ops alert checks |
+| `SCRUB_ARB_RPC_URL` | Arbitrum Sepolia RPC override for CLI code-hash checks |
+| `SCRUB_BASE_RPC_URL` | Base Sepolia RPC override for CLI vault and code-hash checks |
+| `SCRUB_DEPLOYMENTS` | Path override for the deployments record the CLI reads |
+| `SCRUB_HORIZON_URL` | Horizon endpoint override for the CLI |
+| `SCRUB_RPC_URL` | Soroban RPC endpoint override for the CLI |
+| `SCRUB_SIGNER_PORT` | Local signer service port |
+| `SCRUB_SOURCE_ACCOUNT` | Source account override for CLI Stellar calls |
+| `SCRUB_TREASURER_KEY` | Path to the treasurer ML-DSA-65 key file for the local signer service |
+| `STELLAR_BIN` | Path to the stellar-cli binary |
+| `STELLAR_CLI_VERSION` | stellar-cli version pinned in CI (workflow only) |
+| `STELLAR_RPC_URL` | Soroban RPC endpoint override for deploy and demo scripts |
+| `STELLAR_SECRET` | Testnet Stellar secret for deploy, demo and keepalive (CI secret; keepalive falls back to a friendbot-funded throwaway key) |
+| `TARGET_CONTRACT` | Router contract override for the USDC funding script |
+| `TRANSFER_USDC` | USDC amount to transfer in the funding script |
+| `USDC_ADDRESS` | USDC token address override for EVM deploy scripts |
+| `USDC_AMOUNT` | USDC amount wanted by the funding script |
+| `VAULT_EVM_ADDRESS` | Destination vault override for the demo route |
+
 ## Who it is for
 
 a tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose treasurer moves USDC from Stellar, where the fund issues and settles, to a Base yield venue. Today that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
