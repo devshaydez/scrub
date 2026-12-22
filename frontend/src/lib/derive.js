@@ -45,7 +45,7 @@ export function headline(d) {
 
 export function pegLive(d) {
   const pg = (d && d.pegGate) || {};
-  const live = first(pg.liveRead) || first(d?.oracles?.pegGate?.liveRead) || {};
+  const live = first(d?.headlineRoute?.oraclePricesAtAttest?.quorum) || first(pg.liveRead) || first(d?.oracles?.pegGate?.liveRead) || {};
   return { pg, live };
 }
 

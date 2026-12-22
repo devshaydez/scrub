@@ -585,10 +585,13 @@ div[id] {
   right: 14px;
   z-index: 75;
   max-width: 430px;
-  max-height: calc(100dvh - var(--nav-h) - 28px);
+  max-height: calc(100svh - var(--nav-h) - 28px);
   margin-inline: auto;
   padding: 22px 18px 20px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-gutter: stable;
   background: #fff;
   color: var(--nav-text);
   border-radius: 28px;
@@ -4554,7 +4557,7 @@ legend.console__title {
   width: 100%;
   max-width: 1024px;
   margin-top: auto;
-  padding: 0 clamp(16px, 3vw, 24px);
+  padding: clamp(28px, 5vh, 56px) clamp(16px, 3vw, 24px) 0;
 }
 
 .cover-panel__card {
@@ -10530,4 +10533,22 @@ main:focus {
   white-space: normal;
   overflow-wrap: anywhere;
   text-align: left;
+}
+
+@media (max-width: 720px) {
+  .nav__sheet {
+    padding-bottom: 28px;
+  }
+
+  .nav__sheet-link {
+    padding: 10px 4px 12px;
+  }
+
+  .cover__actions {
+    margin-bottom: 8px;
+  }
+
+  .cover__copy {
+    padding-bottom: 4px;
+  }
 }

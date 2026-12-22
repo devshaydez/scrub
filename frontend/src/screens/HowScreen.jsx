@@ -48,10 +48,10 @@ function SixSteps() {
     },
     {
       title: 'Price feeds checked',
-      desc: 'Price feeds are checked: USDC is worth $1 on two independent feeds, and BTC value is agreed by three feeds.',
+      desc: 'Price feeds are checked: USDC is worth $1 on two independent feeds, and BTC valuation must be agreed by at least two of three feeds.',
       gate: 'Prices',
       gateStep: 'step 3',
-      ev: <>BTC/USD {hasValue(agree) ? `${agree} of ${readingCount ?? 3} feeds agreed` : UNAVAILABLE} · USDC/USD {pegText || UNAVAILABLE} · band {band}</>,
+      ev: <>BTC/USD {hasValue(agree) ? `${agree} of ${readingCount ?? 3} feeds agreed at attest (rule: at least 2 of 3)` : UNAVAILABLE} · USDC/USD {pegText || UNAVAILABLE} · band {band}</>,
     },
     {
       title: 'Treasurer signs',

@@ -63,7 +63,7 @@ export function GateCards() {
       </ul>
       <p className="gate-evidence__foot">
         {hasValue(live.agree_count)
-          ? `${live.agree_count} of ${btcReadings.length || 3} BTC/USD feeds agreed · ${live.fresh_count ?? '?'} fresh`
+          ? `${live.agree_count} of ${btcReadings.length || 3} BTC/USD feeds agreed at attest (rule: at least 2 of 3) · ${live.fresh_count ?? '?'} fresh`
           : 'Live read: ' + UNAVAILABLE}
       </p>
     </>
@@ -105,7 +105,7 @@ export function GateCards() {
         <li key={b.name}>
           <span>{b.label}</span>
           <Badge kind="blocked">Blocked</Badge>{' '}
-          {b.hash ? <HashLine hash={b.hash} ctx={b.ctx} label={b.label + ' transaction'} /> : null}
+          {b.hash ? <HashLine hash={b.hash} ctx={b.label} label={b.label + ' transaction'} /> : null}
         </li>
       ))}
     </ul>
@@ -119,7 +119,7 @@ export function GateCards() {
         <li key={b.name}>
           <span>{b.label}</span>
           <Badge kind="blocked">Blocked</Badge>{' '}
-          {b.hash ? <HashLine hash={b.hash} ctx={b.ctx} label={b.name + ' transaction'} /> : null}
+          {b.hash ? <HashLine hash={b.hash} ctx={b.label} label={b.name + ' transaction'} /> : null}
         </li>
       ))}
     </ul>
@@ -157,13 +157,13 @@ export function GateCards() {
         id="gate-prices"
         num="Gate 2 of 4 · step 3"
         title="Prices"
-        desc="USDC is worth $1 on two independent feeds, and the BTC value is agreed by three feeds, read inside the same transaction."
+        desc="USDC is worth $1 on two independent feeds, and the BTC valuation must be agreed by at least two of three feeds, read inside the same transaction."
         status={g.usdcPegGate || g.oracleQuorum}
         evidence={priceList}
         techSummary="Technical detail: price feeds, quorum and the peg band"
         techBody={
           <p>
-            USDC/USD must sit inside <code>{orUnavailable(pg.band)}</code> on two independent feeds ({((pg.readers || []).join(', ')) || UNAVAILABLE}) or the route fails closed with <code>{orUnavailable(pg.error)}</code>. Maximum reading age is {hasValue(pg.pegMaxStalenessSecs) ? fmtInt(pg.pegMaxStalenessSecs) + ' seconds' : UNAVAILABLE}. BTC/USD needs three feeds to agree inside the quorum deviation; one divergent valuation fails with QuorumFailed #4 and old readings with StaleOracle #5. PythReader is unverified ({orUnavailable(data.gates?.pythReader)}). DIA and Band are unavailable. Chainlink: {orUnavailable(pg.chainlink)}.
+            USDC/USD must sit inside <code>{orUnavailable(pg.band)}</code> on two independent feeds ({((pg.readers || []).join(', ')) || UNAVAILABLE}) or the route fails closed with <code>{orUnavailable(pg.error)}</code>. Maximum reading age is {hasValue(pg.pegMaxStalenessSecs) ? fmtInt(pg.pegMaxStalenessSecs) + ' seconds' : UNAVAILABLE}. BTC/USD needs at least two of three fresh feeds to agree with the signed valuation inside the quorum deviation (the headline route recorded 3 of 3 agreeing at attest); fewer than two agreeing fails with QuorumFailed #4 and old readings with StaleOracle #5. PythReader is unverified ({orUnavailable(data.gates?.pythReader)}). DIA and Band are unavailable. Chainlink: {orUnavailable(pg.chainlink)}.
           </p>
         }
       />
