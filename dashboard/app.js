@@ -326,7 +326,7 @@ function headline(d) {
 
 function pegLive(d) {
   const pg = (d && d.pegGate) || {};
-  const live = d?.headlineRoute?.oraclePricesAtAttest?.quorum || first(pg.liveRead) || first(d?.oracles?.pegGate?.liveRead) || {};
+  const live = first(d?.headlineRoute?.oraclePricesAtAttest?.quorum) || first(pg.liveRead) || first(d?.oracles?.pegGate?.liveRead) || {};
   return { pg, live };
 }
 
