@@ -129,6 +129,37 @@ function addrline(addr, opts = {}) {
   return `<span class="hashline"><code class="mono">${esc(short ? shortHash(addr) : addr)}</code>${copyBtn(addr, label)}${extLink(href, label + ' in explorer')}</span>`;
 }
 
+const SECTION_PAGES = {
+  'attack-lab': 'report.html#attack-lab',
+  contracts: 'report.html#contracts',
+  build: 'report.html#build',
+  verify: 'report.html#verify',
+  ops: 'report.html#ops',
+  limits: 'report.html#limits',
+  faq: 'report.html#faq',
+  console: 'report.html#console',
+  how: 'how.html#how',
+  gates: 'how.html#gates',
+  route: 'proof.html#route',
+  vault: 'proof.html#vault',
+  problem: 'problem.html#problem',
+  'gate-proof': 'how.html#gate-proof',
+  'gate-prices': 'how.html#gate-prices',
+  'gate-signatures': 'how.html#gate-signatures',
+  'gate-rules': 'how.html#gate-rules',
+};
+
+function currentPage() {
+  return (window.location.pathname.split('/').pop() || 'index.html') || 'index.html';
+}
+
+function sectionHref(id) {
+  const mapped = SECTION_PAGES[id];
+  if (!mapped) return '#' + id;
+  const [page, hash] = mapped.split('#');
+  return page === currentPage() ? '#' + hash : mapped;
+}
+
 const badge = (text, kind = 'neutral') => `<span class="badge badge--${kind}">${esc(text)}</span>`;
 
 const tech = (summary, body, id = '') =>
@@ -461,7 +492,7 @@ function renderProofStrip(el, d) {
     <div class="proof-stat">
       <span class="proof-stat__label">Bad transfers blocked</span>
       <strong class="proof-stat__value">${esc(attacks.length ? `${attacks.length} of ${attacks.length}` : UNAVAILABLE)}</strong>
-      <span class="proof-stat__sub">${esc(attacks.length ? 'proof, prices, signatures and rules' : UNAVAILABLE)} · <a class="textlink" href="#attack-lab">see the cards</a></span>
+      <span class="proof-stat__sub">${esc(attacks.length ? 'proof, prices, signatures and rules' : UNAVAILABLE)} · <a class="textlink" href="${sectionHref('attack-lab')}">see the cards</a></span>
     </div>
     <div class="proof-stat">
       <span class="proof-stat__label">Automated tests passing</span>
@@ -480,7 +511,7 @@ function renderProofStrip(el, d) {
     <div class="proof-stat">
       <span class="proof-stat__label">Verify it yourself</span>
       <strong class="proof-stat__value">One command</strong>
-      <span class="proof-stat__sub">No keys, no funds · <a class="textlink" href="#verify">see what it checks</a></span>
+      <span class="proof-stat__sub">No keys, no funds · <a class="textlink" href="${sectionHref('verify')}">see what it checks</a></span>
     </div>
   `;
 }
@@ -558,7 +589,7 @@ function renderSixSteps(el, d) {
       <li class="step-card">
         <div class="step-card__top">
           <span class="step-card__num">${String(i + 1).padStart(2, '0')}</span>
-          <a class="gate-chip" href="#${s.gateId}">${esc(s.gate)} <span>${esc(s.gateStep)}</span></a>
+          <a class="gate-chip" href="${sectionHref(s.gateId)}">${esc(s.gate)} <span>${esc(s.gateStep)}</span></a>
         </div>
         <h3 class="step-card__title">${esc(s.title)}</h3>
         <p class="step-card__desc">${esc(s.desc)}</p>
@@ -2629,7 +2660,11 @@ function initScrollSpy() {
 function initCoverNav() {
   const cover = $('#overview');
   const nav = $('#site-nav');
-  if (!cover || !nav) return;
+  if (!nav) return;
+  if (!cover) {
+    document.body.classList.add('past-cover');
+    return;
+  }
   let queued = false;
   const update = () => {
     queued = false;

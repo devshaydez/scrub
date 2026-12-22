@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Evidence report | Scrub</title>
+  <meta name="description" content="The full Scrub testnet evidence: attack lab, contracts, build path, one-command verify, operations desk, honest limits and workflow preview.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://devshaydez.github.io/scrub/dashboard/report.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Scrub">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="Evidence report | Scrub">
+  <meta property="og:description" content="The full Scrub testnet evidence: attack lab, contracts, build path, one-command verify, operations desk, honest limits and workflow preview.">
+  <meta property="og:url" content="https://devshaydez.github.io/scrub/dashboard/report.html">
+  <meta property="og:image" content="https://devshaydez.github.io/scrub/dashboard/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Scrub: money that refuses to move unless the reserves are proven. Reserves, prices and signatures are checked on-chain before any USDC moves.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Evidence report | Scrub">
+  <meta name="twitter:description" content="The full Scrub testnet evidence: attack lab, contracts, build path, one-command verify, operations desk, honest limits and workflow preview.">
+  <meta name="twitter:image" content="https://devshaydez.github.io/scrub/dashboard/assets/og-image.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://db.onlinewebfonts.com">
+  <link rel="stylesheet" href="https://db.onlinewebfonts.com/c/9d4d074c9335825a23cce178ee03b498?family=P22+Mackinac+W01+Book">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="inner-page">
+  <a class="skip-link" href="#top">Skip to content</a>
+
+  <header class="nav" id="site-nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Scrub, back to the cover">
+        <span class="brand__badge">
+          <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#111111"/>
+            <path d="M8 10.5h16M8 16h9.5M8 21.5h16" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square"/>
+            <circle cx="23.5" cy="16" r="2.3" fill="#6fe3a4"/>
+          </svg>
+        </span>
+        <span class="brand__name">Scrub</span>
+      </a>
+      <nav class="nav__links" aria-label="Screens">
+        <a href="problem.html">The problem</a>
+        <a href="how.html">How it works</a>
+        <a href="proof.html">Live proof</a>
+        <a href="report.html" class="is-active" aria-current="page">Report</a>
+      </nav>
+      <div class="nav__actions">
+        <a class="nav__cta" href="index.html">Back to the cover</a>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav__overlay" id="nav-overlay" hidden></div>
+
+  <div class="nav__sheet" id="nav-sheet" hidden>
+    <nav aria-label="Screens (mobile)">
+      <p class="nav__sheet-note"><span class="net-badge">Testnet</span> Public testnets only · no real funds</p>
+        <a class="nav__sheet-link" href="index.html">Cover</a>
+        <a class="nav__sheet-link" href="problem.html">The problem</a>
+        <a class="nav__sheet-link" href="how.html">How it works</a>
+        <a class="nav__sheet-link" href="proof.html">Live proof</a>
+        <a class="nav__sheet-link is-active" href="report.html" aria-current="page">Evidence report</a>
+        <a class="nav__sheet-link" href="report.html#attack-lab">Attack lab</a>
+        <a class="nav__sheet-link" href="report.html#contracts">Contracts and evidence</a>
+        <a class="nav__sheet-link" href="report.html#build">Build and integrate</a>
+        <a class="nav__sheet-link" href="report.html#verify">Verify it yourself</a>
+        <a class="nav__sheet-link" href="report.html#ops">Operations desk</a>
+        <a class="nav__sheet-link" href="report.html#limits">Honest limits</a>
+        <a class="nav__sheet-link" href="report.html#faq">Treasurer FAQ and pilot</a>
+        <a class="nav__sheet-link" href="report.html#console">Workflow preview</a>
+      <a class="btn btn--primary nav__sheet-cta" href="report.html#console">Open the console</a>
+      <a class="nav__repo" href="https://github.com/devshaydez/scrub" target="_blank" rel="noopener">GitHub repository
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg>
+      </a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <div class="load-error" id="load-error" role="alert" hidden></div>
+    <!-- ============ 05. Evidence report ============ -->
+    <section class="section section--tight report-intro" id="report" aria-labelledby="report-title">
+      <div class="wrap">
+        <div class="screen-bar">
+          <span class="screen-bar__num">Screen 05 / 05</span>
+          <span class="screen-bar__line" aria-hidden="true"></span>
+          <span class="screen-bar__name">Evidence report</span>
+        </div>
+        <header class="report-hero">
+          <p class="eyebrow">The record behind the route</p>
+          <h1 id="report-title">Every claim, next to its evidence.</h1>
+          <p class="section__lead">The long-form report. Attack results, contracts, integration path, one-command verify, the operations desk and every honest limit. Every number and hash is read from <code>deployments.json</code> at load time.</p>
+          <nav class="report-toc" aria-label="Report sections">
+            <a href="#attack-lab">Attack lab</a>
+            <a href="#contracts">Contracts</a>
+            <a href="#build">Build</a>
+            <a href="#verify">Verify</a>
+            <a href="#ops">Ops desk</a>
+            <a href="#limits">Limits</a>
+            <a href="#faq">FAQ</a>
+            <a href="#console">Workflow preview</a>
+          </nav>
+        </header>
+      </div>
+    </section>
+
+<!-- ============ 5. Attack lab ============ -->
+    <section class="section" id="attack-lab" aria-labelledby="attack-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Attack lab</p>
+          <h2 id="attack-title">Bad transfers, and what stopped each one.</h2>
+          <p class="section__lead" id="attack-lead" data-live="attack-lead">Loading attack results…</p>
+        </header>
+
+        <div class="evidence-controls">
+          <div class="chips" role="group" aria-label="Filter bad transfers by gate">
+            <button class="chip" type="button" data-attack-filter="all" aria-pressed="true">All <span id="attack-count-all">0</span></button>
+            <button class="chip" type="button" data-attack-filter="Proof" aria-pressed="false">Proof <span id="attack-count-proof">0</span></button>
+            <button class="chip" type="button" data-attack-filter="Prices" aria-pressed="false">Prices <span id="attack-count-prices">0</span></button>
+            <button class="chip" type="button" data-attack-filter="Signatures" aria-pressed="false">Signatures <span id="attack-count-signatures">0</span></button>
+            <button class="chip" type="button" data-attack-filter="Rules" aria-pressed="false">Rules <span id="attack-count-rules">0</span></button>
+          </div>
+        </div>
+        <p class="evidence-count" id="attack-status" role="status" aria-live="polite"></p>
+
+        <div class="attack-grid" id="attack-grid" data-live="attack-grid">
+          <p class="loading">Loading bad transfers…</p>
+        </div>
+
+        <details class="tech tech--block" id="also-tested">
+          <summary>Also tested: more bad attempts blocked</summary>
+          <div class="tech__body" id="also-tested-body" data-live="also-tested-body">
+            <p class="loading">Loading additional tests…</p>
+          </div>
+        </details>
+
+        <p class="test-line" id="test-line" data-live="test-line">Loading test totals…</p>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="proof.html#vault">Vault and yield
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 7. Contracts and evidence ============ -->
+    <section class="section" id="contracts" aria-labelledby="contracts-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Contracts and evidence</p>
+          <h2 id="contracts-title">Every address, hash and source file.</h2>
+          <p class="section__lead">Current deployment only. Technical names live here; everywhere else they sit inside technical detail expanders.</p>
+        </header>
+
+        <div class="table-wrap contract-table-wrap" id="contracts-table-wrap">
+          <table class="data-table contract-table" id="contracts-table" aria-label="Current contracts">
+            <thead>
+              <tr>
+                <th scope="col">Contract</th>
+                <th scope="col">Chain</th>
+                <th scope="col">What it does</th>
+                <th scope="col">Address</th>
+              </tr>
+            </thead>
+            <tbody id="contracts-body" data-live="contracts-body">
+              <tr><td colspan="4" class="loading">Loading contracts…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note">The test matrix vault is a separate test deployment, used for destructive tests. Addresses are shown in full here, each with a copy action and an explorer link.</p>
+
+        <details class="tech tech--block" id="more-addresses">
+          <summary>More addresses: test reader, receivers and Aave</summary>
+          <div class="tech__body" id="more-addresses-body" data-live="more-addresses-body">
+            <p class="loading">Loading supporting addresses…</p>
+          </div>
+        </details>
+
+        <div class="source-row" aria-label="Source files">
+          <a class="textlink" href="https://github.com/devshaydez/scrub" target="_blank" rel="noopener">Source repository
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
+          <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/STATUS.md" target="_blank" rel="noopener">STATUS.md</a>
+          <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/README.md" target="_blank" rel="noopener">README.md</a>
+          <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">ARCHITECTURE.md</a>
+          <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/docs/DETAILS.md" target="_blank" rel="noopener">docs/DETAILS.md</a>
+          <a class="textlink" href="../errors.json" target="_blank" rel="noopener">errors.json</a>
+          <a class="textlink" href="../deployments.json" target="_blank" rel="noopener">deployments.json</a>
+        </div>
+
+        <div class="evidence-block" id="evidence">
+          <div class="evidence-block__head">
+            <div>
+              <h3>Evidence matrix</h3>
+              <p class="section__lead" id="evidence-lead" data-live="evidence-lead">Loading evidence matrix…</p>
+            </div>
+            <a class="textlink" href="../deployments.json" target="_blank" rel="noopener">Open the raw record
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
+          </div>
+
+          <div class="evidence-controls">
+            <div class="chips" role="group" aria-label="Filter evidence by result">
+              <button class="chip" type="button" data-evidence-filter="all" aria-pressed="true">All <span id="count-all">0</span></button>
+              <button class="chip" type="button" data-evidence-filter="PASS" aria-pressed="false">Passed <span id="count-pass">0</span></button>
+              <button class="chip" type="button" data-evidence-filter="BLOCKED" aria-pressed="false">Blocked <span id="count-blocked">0</span></button>
+            </div>
+            <label class="search">
+              <span class="sr-only">Filter evidence rows</span>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+              <input id="evidence-search" type="search" placeholder="Filter scenarios…" aria-label="Filter evidence scenarios" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+          <p class="evidence-count" id="evidence-count" role="status" aria-live="polite">Loading evidence rows…</p>
+
+          <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Evidence matrix results">
+            <table class="data-table" id="evidence-table">
+              <thead>
+                <tr>
+                  <th scope="col">Scenario</th>
+                  <th scope="col">Result</th>
+                  <th scope="col">Transaction</th>
+                </tr>
+              </thead>
+              <tbody id="evidence-body" data-live="evidence-body">
+                <tr><td colspan="3" class="loading">Loading evidence matrix…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="#build">Build and integrate
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 7b. Build and integrate ============ -->
+    <section class="section section--alt" id="build" aria-labelledby="build-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Build and integrate</p>
+          <h2 id="build-title">A working testnet path, without reading the whole repo.</h2>
+          <p class="section__lead">What exists today: operator scripts, the read-only CLI and the deployed contract entry points. Pick the layer you need, copy the commands, and check the route request shape before you sign anything. Testnet only.</p>
+        </header>
+
+        <div id="build-body" data-live="build-body">
+          <p class="loading">Loading the integration path…</p>
+        </div>
+
+        <div class="error-registry" id="error-registry">
+          <div class="error-registry__head">
+            <div>
+              <p class="eyebrow">Plain-English error registry</p>
+              <h3>What a blocked route means.</h3>
+              <p class="section__lead">Every contract error from the single source in <code>errors.json</code>, with what it means and the next action. Raw codes and names stay behind technical detail.</p>
+            </div>
+            <a class="textlink" href="../errors.json" target="_blank" rel="noopener">Open errors.json
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
+          </div>
+          <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="Plain-English error registry">
+            <table class="data-table" aria-label="Contract errors and next actions">
+              <thead>
+                <tr>
+                  <th scope="col">What it means</th>
+                  <th scope="col">Next action</th>
+                  <th scope="col">Technical detail</th>
+                </tr>
+              </thead>
+              <tbody id="errors-body" data-live="errors-body">
+                <tr><td colspan="3" class="loading">Loading error registry…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note" id="errors-note">Bad signatures trap in the host (CAP-87) and have no code.</p>
+        </div>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="#verify">Verify it yourself
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 8. Verify it yourself ============ -->
+    <section class="section" id="verify" aria-labelledby="verify-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Verify it yourself</p>
+          <h2 id="verify-title">Re-check everything with one command.</h2>
+          <p class="section__lead">No keys, no funds, about a minute. The command reads public Stellar and Base Sepolia data and prints one pass or fail per check.</p>
+        </header>
+
+        <div class="verify-grid">
+          <div class="verify-main">
+            <p class="code-label">Copy and paste into a terminal</p>
+            <div class="cmd cmd--big">
+              <code id="verify-command">git clone https://github.com/devshaydez/scrub.git &amp;&amp; cd scrub/cli &amp;&amp; npm ci &amp;&amp; cd .. &amp;&amp; node cli/bin/scrub.js verify</code>
+              <button class="icon-btn" type="button" data-copy="git clone https://github.com/devshaydez/scrub.git &amp;&amp; cd scrub/cli &amp;&amp; npm ci &amp;&amp; cd .. &amp;&amp; node cli/bin/scrub.js verify" aria-label="Copy verify command" title="Copy verify command">
+                <span class="ico-copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7c0-.66-.54-1.2-1.2-1.2H3.7c-.66 0-1.2.54-1.2 1.2v5.6c0 .66.54 1.2 1.2 1.2h1.8"/></svg></span>
+                <span class="ico-check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span>
+              </button>
+            </div>
+            <p class="verify-note">Sample output is not shown here because no recorded verify result is stored in <code>deployments.json</code>; the block is omitted rather than mocked.</p>
+          </div>
+
+          <div class="verify-side">
+            <h3 class="verify-subtitle">Three steps</h3>
+            <ol class="verify-steps">
+              <li><span>1</span><p><strong>Install Node 24.</strong> Nothing else is needed for the check.</p></li>
+              <li><span>2</span><p><strong>Paste the command.</strong> It clones the repository and installs the command-line dependencies.</p></li>
+              <li><span>3</span><p><strong>Read one pass or fail per check.</strong> No keys, no funds, public data only.</p></li>
+            </ol>
+            <h3 class="verify-subtitle">What it checks</h3>
+            <ul class="verify-checks">
+              <li>The deployed router on Stellar testnet</li>
+              <li>The stored attestation and route</li>
+              <li>The vault state on Base Sepolia</li>
+              <li>Public data only; nothing is signed or sent</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="live-verify" id="live-checks">
+          <div class="live-verify__head">
+            <div class="live-verify__copy">
+              <p class="eyebrow">Live browser check</p>
+              <h3>Run the read-only checks from this page.</h3>
+              <p class="live-verify__lead">Reads public Stellar testnet and Base Sepolia RPCs directly from your browser: RPC health, the two Stellar transactions, the vault contract and the three Base Sepolia transactions. No keys, nothing signed or sent.</p>
+            </div>
+            <button class="btn btn--primary" type="button" id="verify-run" data-verify-run>Run live checks</button>
+          </div>
+          <div id="verify-live" class="live-verify__out" aria-live="polite">
+            <p class="state state--empty">Not run yet. Select “Run live checks” to query public RPCs from this browser.</p>
+          </div>
+        </div>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="#ops">Operations desk
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 8b. Operations desk ============ -->
+    <section class="section section--alt" id="ops" aria-labelledby="ops-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Operations desk</p>
+          <h2 id="ops-title">The working testnet tools, close to the transfer.</h2>
+          <p class="section__lead">Working testnet versions of the signer console, guardrails check, withdrawal evidence check and audit packet. They read the recorded deployment; only the signer console attempts a local call, and keys never enter the browser.</p>
+        </header>
+
+        <div class="ops-status" id="statuspage" data-live="statuspage">
+          <p class="loading">Loading recorded status…</p>
+        </div>
+
+        <div class="ops-panel ops-signer">
+          <div class="ops-panel__head">
+            <div>
+              <h3>Signer console</h3>
+              <p class="ops-panel__lead">Testnet stub: build a pre-sign receipt, then ask the local signer service to sign it. Keys stay on your machine.</p>
+            </div>
+            <span class="badge badge--warn">SSO-ready stub, not connected</span>
+          </div>
+          <div class="ops-form-grid">
+            <label class="field"><span>Role</span>
+              <select id="role"><option value="treasurer">Treasurer · signs routes</option><option value="attestor">Attestor · signs reports</option><option value="auditor">Auditor · read-only</option></select>
+            </label>
+            <label class="field"><span>Org profile (label only)</span><input id="org" type="text" placeholder="fund name (label only)" autocomplete="organization"></label>
+            <label class="field"><span>Amount USDC</span><input id="c-amount" type="number" inputmode="decimal" min="0" step="0.000001" value="1"></label>
+            <label class="field"><span>Vault</span><input id="c-vault" type="text" spellcheck="false" autocomplete="off"></label>
+            <label class="field"><span>Nonce</span><input id="c-nonce" type="number" min="0" step="1"></label>
+            <label class="field"><span>Expiry (unix seconds)</span><input id="c-expiry" type="number" step="1"></label>
+          </div>
+          <div class="ops-actions">
+            <button class="btn btn--secondary" type="button" id="receipt">Show pre-sign receipt</button>
+            <button class="btn btn--primary" type="button" id="sign">Sign via local signer service</button>
+          </div>
+          <pre class="ops-out" id="receipt-out" aria-live="polite">Keys never enter the browser: signing happens in ops/signer-service.mjs on your machine (env key path). Auditor role is read-only.</pre>
+          <p class="ops-panel__note">The local service listens on 127.0.0.1:8787 and accepts POST /sign-route; only the treasurer role may sign. Run it with <code>SCRUB_TREASURER_KEY=&lt;keyfile&gt; node ops/signer-service.mjs</code>. The org profile is a label only; SSO is roadmap.</p>
+        </div>
+
+        <div class="ops-grid">
+          <article class="ops-panel" id="guardrails-panel">
+            <div class="ops-panel__head"><h3>Guardrails change</h3><span class="badge badge--neutral">Simulate only</span></div>
+            <p class="ops-panel__lead">Simulate, diff and check proposed cap and threshold changes before any admin transaction. Current cap and threshold are not recorded in deployments.json.</p>
+            <div class="ops-form-grid ops-form-grid--two">
+              <label class="field"><span>Proposed cap USDC</span><input id="g-cap" type="number" min="0" step="0.01" placeholder="e.g. 25"></label>
+              <label class="field"><span>Proposed threshold</span><input id="g-threshold" type="number" min="0" step="1" value="2"></label>
+            </div>
+            <div class="ops-actions"><button class="btn btn--secondary btn--sm" type="button" id="g-sim">Simulate diff</button></div>
+            <pre class="ops-out" id="g-out" aria-live="polite">Execute needs two-person approval and an admin transaction; this page never submits.</pre>
+          </article>
+
+          <article class="ops-panel" id="withdrawal-panel">
+            <div class="ops-panel__head"><h3>Withdrawal</h3><span class="badge badge--neutral">Evidence check</span></div>
+            <p class="ops-panel__lead">Position proof + nullifier withdrawal: prove ownership of a commitment position without revealing which depositor owns it; the nullifier stops reuse. Queue, time-to-settle and liquidity warnings are roadmap.</p>
+            <div class="ops-actions"><button class="btn btn--secondary btn--sm" type="button" id="w-check">Check recorded withdrawal evidence</button></div>
+            <pre class="ops-out" id="w-out" aria-live="polite">Select Check recorded withdrawal evidence to read the recorded proof, wrong-proof and nullifier-reuse rows from deployments.json.</pre>
+          </article>
+
+          <article class="ops-panel" id="audit-panel">
+            <div class="ops-panel__head"><h3>Audit packet</h3><span class="badge badge--neutral">JSON and CSV</span></div>
+            <p class="ops-panel__lead">Route receipt, hashes and verifier command, generated in your browser from deployments.json. Full export: <code>node ops/audit-packet.mjs</code>.</p>
+            <div class="ops-actions">
+              <button class="btn btn--secondary btn--sm" type="button" id="dl-json">Download JSON</button>
+              <button class="btn btn--secondary btn--sm" type="button" id="dl-csv">Download CSV</button>
+            </div>
+            <p class="ops-panel__note">The download contains the route ID, step hashes, fees, vault final state, attacks, test totals and the verify command. No new data is invented.</p>
+          </article>
+        </div>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="#limits">Honest limits
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 9. Honest limits ============ -->
+    <section class="section section--alt" id="limits" aria-labelledby="limits-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Honest limits</p>
+          <h2 id="limits-title">What is real, and what is not claimed.</h2>
+          <p class="section__lead">A hackathon build on public testnets (Stellar testnet, Base Sepolia, Arbitrum Sepolia). Small test amounts, no audit, no customers claimed.</p>
+        </header>
+
+        <ul class="limits-list">
+          <li>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+            <span><strong>Testnet only, small test amounts, no audit.</strong> Nothing here is mainnet-ready or production-ready.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+            <span><strong>The attestors still attest.</strong> Scrub makes their report enforceable and auditable but does not claim trustless solvency.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+            <span><strong>The proof system&rsquo;s setup is hackathon-grade, not production.</strong> Three phase-2 contributions by non-independent contributors (same operator/machine), disclosed in the repository.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+            <span><strong>Not quantum-private.</strong> Signatures are post-quantum, but the reserves proof is not, so balance privacy would not survive a large quantum computer.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+            <span><strong>No customers or traction are claimed.</strong> The two profiles on this page are illustrative, not customers.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+            <span><strong>Axelar and LayerZero carry the route ID as an audit trail.</strong> No money moves over them; Circle CCTP settles the USDC.</span>
+          </li>
+        </ul>
+
+        <details class="tech tech--block limits-more">
+          <summary>Technical detail: known limits in the deployed contracts</summary>
+          <div class="tech__body">
+            <p>Stated plainly in the repository rather than changed silently: distinct attestors are admin-registered with a possession proof at registration, so distinctness is still an admin-trust assumption (one operator could hold multiple IDs); quorum limit changes are bounded on-chain and emit events, and admin transfer is two-step, but the admin remains a trusted operator; contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses; Groth16 G1 and IC points are checked on-chain, while G2 validation is whatever the Soroban pairing host function enforces; the trusted setup had three phase-2 contributions by non-independent contributors, not a production ceremony; <code>mock-rails</code> and spike contracts remain in the repo for tests but are not deployed and not wired into the router (non-CCTP rails revert <code>RailNotAllowed</code> #22).</p>
+            <p><a class="textlink" href="https://github.com/devshaydez/scrub#scope-what-is-real-and-what-is-not-claimed" target="_blank" rel="noopener">Read the full scope in the README
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a></p>
+          </div>
+        </details>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="#faq">Treasurer FAQ and pilot
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 9b. Treasurer FAQ and pilot ============ -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Treasurer FAQ</p>
+          <h2 id="faq-title">The questions a treasury asks first.</h2>
+          <p class="section__lead">Plain answers, grounded in what this testnet build actually does and does not claim.</p>
+        </header>
+
+        <div class="faq-grid">
+          <details class="faq-item">
+            <summary>Who holds the money during a transfer?</summary>
+            <div class="faq-item__body">
+              <p>On Stellar, the router contract holds the USDC the treasury funds it with. When a route passes all four gates, the router burns USDC through Circle CCTP; Circle mints it directly into the vault on Base, and the vault supplies it to Aave v3. No Scrub server or staff wallet sits in the path. On testnet, all of it is test money.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>Who can move money out?</summary>
+            <div class="faq-item__body">
+              <p>No single key can. A route needs at least two of three registered attestors to sign the reserves report, a valid reserves proof bound to that report, fresh price feeds that agree and stay in band, the treasurer&rsquo;s signature over the exact route (amount, destination, vault, nonce and expiry), and the house rules: spending cap, allowlists and the emergency stop. Any failed check stops the route before the burn.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>What happens if a price feed goes stale or disagrees?</summary>
+            <div class="faq-item__body">
+              <p>The route fails closed. A missing, stale or disagreeing reading is never treated as agreement. The recorded evidence includes a stale-feed refusal and a USDC/USD peg failure refused with <code>PegBroken #19</code>; the peg failure was proven with a clearly labelled test price reader because live testnet USDC did not depeg. The live testnet quorum is Reflector and RedStone for USDC/USD, and Reflector, RedStone and Chainlink for BTC/USD.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>Can we stop transfers in an emergency?</summary>
+            <div class="faq-item__body">
+              <p>Yes. The router has a pause switch. While paused, attestations and routes are refused with <code>Paused #9</code>; the recorded attack lab includes a route attempted while paused. Unpausing resumes the normal checks. In this testnet build the admin role is a single testnet deployer key; production needs a multi-sig and a timelock.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>How do funds leave the vault?</summary>
+            <div class="faq-item__body">
+              <p>Positions are tracked by commitment inside the vault. A holder withdraws by proving ownership of their position, and each proof carries a one-time nullifier so the same position cannot be withdrawn twice. Amounts and transaction hashes remain public, so privacy covers who owns which position, not the size of the vault.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>What does it cost?</summary>
+            <div class="faq-item__body">
+              <p>On testnets everything is free test money. The intended production model is a per-route fee or a small fee on volume, paid by the fund, context only and not implemented in this build. Network fees on Stellar and Base would still apply on mainnet.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>Is it audited or ready for real funds?</summary>
+            <div class="faq-item__body">
+              <p>No. This is a hackathon build on public testnets: small test amounts, no audit, a hackathon-grade setup ceremony with three phase-2 contributions by non-independent contributors, admin-registered attestors with possession proofs and known contract limits documented in the repository. Nothing here is mainnet-ready.</p>
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>What would a testnet pilot involve?</summary>
+            <div class="faq-item__body">
+              <p>One real workflow on testnet: register attestors, set a cap and allowlists on the router, fund it with testnet USDC, run an attestation and a route through Circle CCTP into the vault, then re-check the result with the CLI. It takes a testnet deployment, test keys and the operator scripts in the repository, with no real funds.</p>
+            </div>
+          </details>
+        </div>
+
+        <div class="pilot-band" id="pilot">
+          <div class="pilot-band__copy">
+            <p class="eyebrow">Start a pilot</p>
+            <h3>Bring one treasury workflow to testnet.</h3>
+            <p>No customers are claimed and nothing here is mainnet-ready. A testnet pilot runs one route end to end (attestors, policy, attestation, burn, mint, credit and supply) and re-checks it from public data.</p>
+          </div>
+          <div class="pilot-band__actions">
+            <a class="btn btn--primary" href="https://github.com/devshaydez/scrub/issues/new?title=Testnet%20pilot%20request&body=-%20Team%20/%20fund%3A%0A-%20Treasury%20on%20Stellar%3F%3A%0A-%20What%20you%20want%20to%20move%20and%20where%3A%0A-%20Attestors%20you%20can%20bring%20%28at%20least%202%20of%203%29%3A%0A-%20Target%20testnet%20window%3A%0A-%20Anything%20Scrub%20should%20know%3A" target="_blank" rel="noopener">Open a pilot request
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg>
+            </a>
+            <button class="btn btn--secondary" type="button" data-copy="- Team / fund:&#10;- Treasury on Stellar?:&#10;- What you want to move and where:&#10;- Attestors you can bring (at least 2 of 3):&#10;- Target testnet window:&#10;- Anything Scrub should know:" data-copy-label="pilot brief">Copy pilot brief</button>
+          </div>
+          <p class="pilot-band__note">Opens a GitHub issue on the public repository. Nothing is sent from this page.</p>
+        </div>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="#console">Workflow preview
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 10. Treasurer workflow preview ============ -->
+    <section class="section section--alt" id="console" aria-labelledby="console-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Workflow preview · illustrative, testnet only</p>
+          <h2 id="console-title">Try the treasurer workflow before anything is signed.</h2>
+          <p class="section__lead">Change the amount, vault, nonce, expiry, pause state or gate scenario to see how the four gates respond. It is built from the recorded testnet data, and this page cannot connect a wallet, sign or send a transfer.</p>
+        </header>
+
+        <div id="console-mockup" data-live="console-mockup">
+          <p class="loading">Loading the workflow preview…</p>
+        </div>
+
+        <p class="next">
+          <span class="next__label">Back to</span>
+          <a class="next__link" href="index.html">Back to the cover
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8 13V3M4.5 6.5 8 3l3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer__top">
+        <div class="footer__brand">
+          <a class="brand" href="index.html" aria-label="Scrub, back to top">
+            <span class="brand__badge">
+              <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="7" fill="#111111"/>
+                <path d="M8 10.5h16M8 16h9.5M8 21.5h16" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square"/>
+                <circle cx="23.5" cy="16" r="2.3" fill="#6fe3a4"/>
+              </svg>
+            </span>
+            <span class="brand__name">Scrub</span>
+          </a>
+          <p class="footer__tagline">Money that refuses to move unless the reserves are proven.</p>
+          <p class="footer__meta">Testnet only · Test keys only · No real funds · No audit</p>
+        </div>
+        <div class="footer__verify">
+          <p class="footer__label">Verify it yourself</p>
+          <div class="cmd">
+            <code>node cli/bin/scrub.js verify</code>
+            <button class="icon-btn icon-btn--dark" type="button" data-copy="node cli/bin/scrub.js verify" aria-label="Copy verify command" title="Copy verify command">
+              <span class="ico-copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7c0-.66-.54-1.2-1.2-1.2H3.7c-.66 0-1.2.54-1.2 1.2v5.6c0 .66.54 1.2 1.2 1.2h1.8"/></svg></span>
+              <span class="ico-check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span>
+            </button>
+          </div>
+          <p class="footer__hint">Run from the repository root after <code>cd scrub/cli &amp;&amp; npm ci</code>. No keys, no funds, public data only.</p>
+        </div>
+      </div>
+      <nav class="footer__links" aria-label="Project links">
+        <a href="index.html">Cover</a>
+        <a href="problem.html">The problem</a>
+        <a href="how.html">How it works</a>
+        <a href="proof.html">Live proof</a>
+        <a href="report.html">Evidence report</a>
+        <a href="https://github.com/devshaydez/scrub" target="_blank" rel="noopener">GitHub repository
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/STATUS.md" target="_blank" rel="noopener">Status</a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        <a href="../deployments.json" target="_blank" rel="noopener">deployments.json</a>
+      </nav>
+      <div class="footer__legal">
+        <span>© 2026 Scrub · MIT License · Built for Stellar Hacks: Full Orbit</span>
+        <span>Read-only site · no wallet connects here</span>
+        <span id="data-status">Reading deployments.json…</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">This dashboard reads <code>deployments.json</code> in the browser, so JavaScript is required. The raw record and full evidence live in <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/README.md">README.md</a> and <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/STATUS.md">STATUS.md</a>.</p>
+  </noscript>
+
+  <script src="app.js"></script>
+</body>
+</html>

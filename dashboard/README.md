@@ -1,10 +1,12 @@
 # Scrub dashboard
 
 A read-only static site explaining Scrub and showing the recorded testnet evidence.
-No build step, no framework, no wallet connection. One page with in-page screens:
-Landing, The problem, How it works, Live route, Gate inspector, Attack lab, Vault
-and yield, Contracts and evidence, Build and integrate, Verify it yourself, Honest
-limits, Treasurer FAQ and pilot, Workflow preview.
+No build step, no framework, no wallet connection. The landing is five linked
+screens, each a separate HTML page with a shared nav, footer and prev/next flow:
+Cover (`index.html`), The problem (`problem.html`), How it works (`how.html`),
+Live proof (`proof.html`) and the Evidence report (`report.html`). The report keeps
+Attack lab, Contracts and evidence, Build and integrate, Verify it yourself,
+Operations desk, Honest limits, Treasurer FAQ and pilot, and Workflow preview.
 
 - Hosted: https://devshaydez.github.io/scrub/dashboard/
 - Local: `node dashboard/serve.mjs` then open http://localhost:4173/dashboard/
@@ -17,24 +19,24 @@ The whole page is one light editorial system on white `#FFFFFF` with ink
 (loaded from OnlineWebFonts, with Georgia fallback), one supporting sentence, two
 CTAs, and a translucent bottom panel anchored to the last pixel of the first
 viewport.
-The report below uses the same paper, ink, `#F4F3F3` soft panels, hairline rules
-and P22 Mackinac headlines, with Geist as the body and UI font and the local
-Geist Mono for code and hashes. Scrub's proof green stays a sparing accent for
-pass states and live regions.
+The inner screens and report use the same paper, ink, `#F4F3F3` soft panels,
+hairline rules and P22 Mackinac headlines, with Geist as the body and UI font and
+the local Geist Mono for code and hashes. Each landing screen carries a
+`Screen NN / 05` bar and a previous/next screen footer. Scrub's proof green stays
+a sparing accent for pass states and live regions.
 
 The nav is fixed and transparent over the top of the cover, then switches to a
 frosted white bar as soon as the page scrolls so the cover panel never slides
 under transparent links.
 
-Behind the cover is a boomerang video backdrop: the hero video
-(`hf_20260715_090628_...mp4` from the CloudFront CDN, requested with CORS) plays
-once while each frame is captured to an offscreen canvas (about 240 frames at
-24 fps, deduplicated by `currentTime`, capped at 960 px wide), then the frames
-ping-pong on a display canvas at 30 fps, forward to the end and back to the
-start, forever. While frames capture, the live video is shown;
-`assets/cover-poster.jpg` and a CSS background sit underneath when the video is
-still loading, blocked or has no codec. Reduced motion and Save-Data never start
-the video. Scrolling the cover out of view pauses drawing.
+Behind the cover is a local boomerang video backdrop:
+`assets/cover-video.mp4` plays once while each frame is captured to an offscreen
+canvas (about 240 frames at 24 fps, deduplicated by `currentTime`, capped at
+960 px wide), then the frames ping-pong on a display canvas at 30 fps, forward
+to the end and back to the start, forever. While frames capture, the live video
+is shown; `assets/cover-poster.jpg` and a CSS background sit underneath when the
+video is still loading, blocked or has no codec. Reduced motion and Save-Data
+never start the video. Scrolling the cover out of view pauses drawing.
 
 Fonts: body and UI text is the local variable Geist (`assets/fonts/geist-latin.woff2`,
 weight 100-900) and code and hashes use local Geist Mono; both are under the SIL
@@ -42,8 +44,9 @@ Open Font License 1.1 (`assets/fonts/OFL.txt`). Headlines are `P22 Mackinac W01
 Book` with Georgia fallback, loaded from OnlineWebFonts; self-host a licensed copy
 before production use. There are no Google Fonts requests.
 
-The cover video is loaded from a third-party CloudFront URL and the poster is a
-local fallback. Replace both with self-hosted, licensed media before production.
+The cover video is local (`assets/cover-video.mp4`) and the poster
+(`assets/cover-poster.jpg`) is a local fallback. Both are third-party/demo media
+assets; confirm licensing or replace with original footage before production.
 
 ## Data
 
@@ -81,11 +84,16 @@ copy-only because they do not resolve to a block-explorer page.
 
 ## Files
 
-- `index.html` - static markup, sections and live regions
+- `index.html` - cover screen (screen 01)
+- `problem.html` - The problem (screen 02)
+- `how.html` - How it works and gate inspector (screen 03)
+- `proof.html` - Live proof: route lifecycle, fees, vault and yield (screen 04)
+- `report.html` - Evidence report: attack lab, contracts, build, verify, ops desk, limits, FAQ, workflow preview (screen 05)
 - `styles.css` - all styling, responsive rules, reduced-motion rules
 - `app.js` - data loading, formatting, rendering, filters, copy, live checks, states
 - `serve.mjs` - dependency-free local static server with byte-range support
 - `assets/fonts/` - local Geist (variable latin) and Geist Mono fonts, plus their OFL license
+- `assets/cover-video.mp4` - local cover backdrop video, ping-ponged on canvas
 - `assets/cover-poster.jpg` - opening-cover poster and no-video fallback
 - `assets/og-image.png` - 1200x630 social card used by Open Graph and Twitter meta tags
 - `favicon.svg` - site icon

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>How it works | Scrub</title>
+  <meta name="description" content="Six steps and four gates stand between the treasury and the money. Proof, prices, signatures and rules are enforced before USDC moves.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://devshaydez.github.io/scrub/dashboard/how.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Scrub">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="How it works | Scrub">
+  <meta property="og:description" content="Six steps and four gates stand between the treasury and the money. Proof, prices, signatures and rules are enforced before USDC moves.">
+  <meta property="og:url" content="https://devshaydez.github.io/scrub/dashboard/how.html">
+  <meta property="og:image" content="https://devshaydez.github.io/scrub/dashboard/assets/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Scrub: money that refuses to move unless the reserves are proven. Reserves, prices and signatures are checked on-chain before any USDC moves.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How it works | Scrub">
+  <meta name="twitter:description" content="Six steps and four gates stand between the treasury and the money. Proof, prices, signatures and rules are enforced before USDC moves.">
+  <meta name="twitter:image" content="https://devshaydez.github.io/scrub/dashboard/assets/og-image.png">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://db.onlinewebfonts.com">
+  <link rel="stylesheet" href="https://db.onlinewebfonts.com/c/9d4d074c9335825a23cce178ee03b498?family=P22+Mackinac+W01+Book">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="inner-page">
+  <a class="skip-link" href="#top">Skip to content</a>
+
+  <header class="nav" id="site-nav">
+    <div class="wrap nav__inner">
+      <a class="brand" href="index.html" aria-label="Scrub, back to the cover">
+        <span class="brand__badge">
+          <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="7" fill="#111111"/>
+            <path d="M8 10.5h16M8 16h9.5M8 21.5h16" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square"/>
+            <circle cx="23.5" cy="16" r="2.3" fill="#6fe3a4"/>
+          </svg>
+        </span>
+        <span class="brand__name">Scrub</span>
+      </a>
+      <nav class="nav__links" aria-label="Screens">
+        <a href="problem.html">The problem</a>
+        <a href="how.html" class="is-active" aria-current="page">How it works</a>
+        <a href="proof.html">Live proof</a>
+        <a href="report.html">Report</a>
+      </nav>
+      <div class="nav__actions">
+        <a class="nav__cta" href="proof.html">See a live route</a>
+        <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-sheet" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="nav__overlay" id="nav-overlay" hidden></div>
+
+  <div class="nav__sheet" id="nav-sheet" hidden>
+    <nav aria-label="Screens (mobile)">
+      <p class="nav__sheet-note"><span class="net-badge">Testnet</span> Public testnets only · no real funds</p>
+        <a class="nav__sheet-link" href="index.html">Cover</a>
+        <a class="nav__sheet-link" href="problem.html">The problem</a>
+        <a class="nav__sheet-link is-active" href="how.html" aria-current="page">How it works</a>
+        <a class="nav__sheet-link" href="proof.html">Live proof</a>
+        <a class="nav__sheet-link" href="report.html">Evidence report</a>
+        <a class="nav__sheet-link" href="report.html#attack-lab">Attack lab</a>
+        <a class="nav__sheet-link" href="report.html#contracts">Contracts and evidence</a>
+        <a class="nav__sheet-link" href="report.html#build">Build and integrate</a>
+        <a class="nav__sheet-link" href="report.html#verify">Verify it yourself</a>
+        <a class="nav__sheet-link" href="report.html#ops">Operations desk</a>
+        <a class="nav__sheet-link" href="report.html#limits">Honest limits</a>
+        <a class="nav__sheet-link" href="report.html#faq">Treasurer FAQ and pilot</a>
+        <a class="nav__sheet-link" href="report.html#console">Workflow preview</a>
+      <a class="btn btn--primary nav__sheet-cta" href="report.html#console">Open the console</a>
+      <a class="nav__repo" href="https://github.com/devshaydez/scrub" target="_blank" rel="noopener">GitHub repository
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg>
+      </a>
+    </nav>
+  </div>
+
+  <main id="top">
+    <div class="load-error" id="load-error" role="alert" hidden></div>
+<!-- ============ 2. How it works ============ -->
+    <section class="section section--alt" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="screen-bar">
+          <span class="screen-bar__num">Screen 03 / 05</span>
+          <span class="screen-bar__line" aria-hidden="true"></span>
+          <span class="screen-bar__name">How it works</span>
+        </div>
+
+        <header class="section__head">
+          <p class="eyebrow">How it works</p>
+          <h1 id="how-title">Six steps stand between the treasury and the money.</h1>
+          <p class="section__lead">Every rule is enforced by the transfer itself, not by a person signing off. If any one check fails, nothing moves.</p>
+        </header>
+
+        <div class="how-overview">
+          <ol class="flow" aria-label="Route overview: Stellar, Circle CCTP, vault on Base, Aave v3">
+            <li class="flow__node"><span class="flow__chain">Stellar</span><strong>Treasury &amp; router</strong><span>Checks pass here before anything moves</span></li>
+            <li class="flow__arrow" aria-hidden="true"><span>Circle CCTP</span><i></i></li>
+            <li class="flow__node"><span class="flow__chain">Base</span><strong>Vault</strong><span>Receives the minted USDC under one route ID</span></li>
+            <li class="flow__arrow" aria-hidden="true"><span>Same vault</span><i></i></li>
+            <li class="flow__node"><span class="flow__chain">Aave v3</span><strong>Yield venue</strong><span>Supplied USDC earns interest</span></li>
+          </ol>
+          <aside class="flow-note">
+            <span class="badge badge--neutral">Audit trail, no money moves</span>
+            <p>Axelar and LayerZero carry the same route ID as an audit trail. No money moves over them; Circle CCTP moves the USDC.</p>
+          </aside>
+        </div>
+
+        <ol class="six-steps" id="six-steps" data-live="six-steps">
+          <li class="loading">Loading the six steps…</li>
+        </ol>
+
+        <div class="gatemap" aria-label="The four gates behind these steps">
+          <span class="gatemap__label">The four gates behind these steps</span>
+          <a class="gate-chip" href="#gates">Proof <span>step 2</span></a>
+          <a class="gate-chip" href="#gates">Prices <span>step 3</span></a>
+          <a class="gate-chip" href="#gates">Signatures <span>steps 1 and 4</span></a>
+          <a class="gate-chip" href="#gates">Rules <span>step 5</span></a>
+        </div>
+
+        <details class="tech tech--block">
+          <summary>Technical detail: built on Stellar&rsquo;s own primitives</summary>
+          <div class="tech__body">
+            <p>Built on Stellar&rsquo;s own primitives: Soroban&rsquo;s native ML-DSA-65 signature verification (CAP-87), BN254 host functions for on-chain Groth16 proof verification, and Circle CCTP on Stellar.</p>
+          </div>
+        </details>
+
+        <p class="next">
+          <span class="next__label">Next</span>
+          <a class="next__link" href="proof.html">Live proof
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 8h10M9.5 4.5 13 8l-3.5 3.5"/></svg></a>
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ 4. Gate inspector ============ -->
+    <section class="section section--alt" id="gates" aria-labelledby="gates-title">
+      <div class="wrap">
+        <header class="section__head">
+          <p class="eyebrow">Gate inspector</p>
+          <h2 id="gates-title">What each of the four gates saw on this transfer.</h2>
+          <p class="section__lead">The four gates behind the steps: Proof (step 2), Prices (step 3), Signatures (steps 1 and 4), Rules (step 5). Each panel shows the values recorded for the headline route.</p>
+        </header>
+
+        <div class="gate-grid" id="gate-grid" data-live="gate-grid">
+          <p class="loading">Loading the four gates…</p>
+        </div>
+
+        <p class="gate-closing">If any one of these had failed, the transfer would not have run.</p>
+        <nav class="screen-nav" aria-label="Landing screens">
+          <a class="screen-nav__link" href="problem.html"><span>Previous screen</span>The problem</a>
+          <a class="screen-nav__link screen-nav__link--next" href="proof.html"><span>Next screen</span>Live proof</a>
+        </nav>
+
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer__top">
+        <div class="footer__brand">
+          <a class="brand" href="index.html" aria-label="Scrub, back to top">
+            <span class="brand__badge">
+              <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="7" fill="#111111"/>
+                <path d="M8 10.5h16M8 16h9.5M8 21.5h16" stroke="#ffffff" stroke-width="2.4" stroke-linecap="square"/>
+                <circle cx="23.5" cy="16" r="2.3" fill="#6fe3a4"/>
+              </svg>
+            </span>
+            <span class="brand__name">Scrub</span>
+          </a>
+          <p class="footer__tagline">Money that refuses to move unless the reserves are proven.</p>
+          <p class="footer__meta">Testnet only · Test keys only · No real funds · No audit</p>
+        </div>
+        <div class="footer__verify">
+          <p class="footer__label">Verify it yourself</p>
+          <div class="cmd">
+            <code>node cli/bin/scrub.js verify</code>
+            <button class="icon-btn icon-btn--dark" type="button" data-copy="node cli/bin/scrub.js verify" aria-label="Copy verify command" title="Copy verify command">
+              <span class="ico-copy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.2"/><path d="M10.5 5.5V3.7c0-.66-.54-1.2-1.2-1.2H3.7c-.66 0-1.2.54-1.2 1.2v5.6c0 .66.54 1.2 1.2 1.2h1.8"/></svg></span>
+              <span class="ico-check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg></span>
+            </button>
+          </div>
+          <p class="footer__hint">Run from the repository root after <code>cd scrub/cli &amp;&amp; npm ci</code>. No keys, no funds, public data only.</p>
+        </div>
+      </div>
+      <nav class="footer__links" aria-label="Project links">
+        <a href="index.html">Cover</a>
+        <a href="problem.html">The problem</a>
+        <a href="how.html">How it works</a>
+        <a href="proof.html">Live proof</a>
+        <a href="report.html">Evidence report</a>
+        <a href="https://github.com/devshaydez/scrub" target="_blank" rel="noopener">GitHub repository
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6"/></svg></a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/README.md" target="_blank" rel="noopener">README</a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/ARCHITECTURE.md" target="_blank" rel="noopener">Architecture</a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/STATUS.md" target="_blank" rel="noopener">Status</a>
+        <a href="https://github.com/devshaydez/scrub/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>
+        <a href="../deployments.json" target="_blank" rel="noopener">deployments.json</a>
+      </nav>
+      <div class="footer__legal">
+        <span>© 2026 Scrub · MIT License · Built for Stellar Hacks: Full Orbit</span>
+        <span>Read-only site · no wallet connects here</span>
+        <span id="data-status">Reading deployments.json…</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript>
+    <p class="noscript">This dashboard reads <code>deployments.json</code> in the browser, so JavaScript is required. The raw record and full evidence live in <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/README.md">README.md</a> and <a class="textlink" href="https://github.com/devshaydez/scrub/blob/main/STATUS.md">STATUS.md</a>.</p>
+  </noscript>
+
+  <script src="app.js"></script>
+</body>
+</html>
