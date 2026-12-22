@@ -150,7 +150,7 @@ Fifteen bad routes are documented below: `make attack` runs fourteen of them aga
 | Route while paused | Circuit breaker | `Paused` #9 |
 | USDC depeg (0.95 test reader) | Peg gate | `PegBroken` #19 on a submitted failed route tx against a test quorum/router wired to a clearly labeled test peg reader (not a live oracle): [tx](https://stellar.expert/explorer/testnet/tx/33b7ec4cf687096609c42ccfe1857d219c5f2c3f7b1030eac4a00e5f325bf3dd) |
 | Only one attestor signature | Attestor threshold | `ThresholdNotMet` #20 |
-| Duplicate attestor signer | Attestor threshold | `DuplicateSigner` #21 |
+| Duplicate attestor signer | Attestor threshold | `DuplicateSigner` #21 on a submitted failed tx in the evidence matrix: [tx](https://stellar.expert/explorer/testnet/tx/69fa76ed2be47126410d43edf79230aa56f5c2564e2eb01376ca391e7ab05f16) |
 | Destination not allowlisted | Policy | `DestinationNotAllowed` #13 |
 | Vault not allowlisted | Policy | `VaultNotAllowed` #14 |
 | Non-production rail (rail 1) | Rail allowlist | `RailNotAllowed` #22; only rail 0 (CCTP) settles, signed rail cannot be swapped |

@@ -9,6 +9,14 @@ Repo: https://github.com/devshaydez/scrub
 
 Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet activated 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar (mainnet support added May 2026, https://developers.circle.com/release-notes/cctp-2026). Dates: https://developers.stellar.org/docs/networks/software-versions
 
+## What Scrub does, step by step
+
+1. Attestors sign a reserves report, and a zero-knowledge proof shows the stated reserves cover the stated liabilities without revealing the balances.
+2. Price checks run: the USDC price must be on its peg, and independent price sources must agree on the value of the reserves.
+3. The treasurer signs the exact transfer: amount, destination, vault, and expiry.
+4. If every check passes, the USDC is burned on Stellar and minted by Circle into the destination vault on Base. If any check fails, nothing moves.
+5. The vault credits the position under the same route ID and supplies the USDC to Aave to earn yield.
+
 ## The four gates
 
 1. **ZK reserves proof bound to a signed report.** A Groth16 proof shows reserves cover liabilities for the exact report the attestors signed, tied by a Poseidon commitment, without revealing balances.
@@ -42,6 +50,55 @@ git clone https://github.com/devshaydez/scrub.git
 cd scrub/cli && npm ci && cd ..
 node cli/bin/scrub.js verify
 ```
+
+## Attack lab: 15 bad routes, all blocked
+
+Each row was run against the live testnet contracts and blocked by the named check. Blocked rows link to the submitted transaction that failed on-chain, except reserves below liabilities, where no valid proof and therefore no transaction can exist.
+
+| Bad route | Why it is blocked | Failed transaction |
+|---|---|---|
+| Reserves below liabilities | The proof cannot even be made, so the route never starts | no transaction exists (proof cannot be generated) |
+| Proof made for a different report | The proof does not match the signed report | [tx](https://stellar.expert/explorer/testnet/tx/49a48bb200696b0d3da1db8eeb20806d12108d32e42bdbeb5550f510c7f05fca) |
+| A valuation no price source agrees with | Independent price sources do not back the stated value | [tx](https://stellar.expert/explorer/testnet/tx/a2d3e039705804915311d11ff245dc56ea616dc871df0659ecf4a429757d9ef0) |
+| Stale price readings | The prices are too old to trust | [tx](https://stellar.expert/explorer/testnet/tx/fc2c29d64bf259443f363454ac7be2310137b7f46953ec229d9996008cec88e7) |
+| A tampered treasurer signature | The signature does not verify | [tx](https://stellar.expert/explorer/testnet/tx/f73f0419ef1fd21de5e5deebe162d29870e77e988748ab220959b711a7c05f88) |
+| Replaying an old route | That route number was already used | [tx](https://stellar.expert/explorer/testnet/tx/ea8f665451bdf03d4722da47edbf0fce81bfb04a7b9af1a48c97f22f1ff4151b) |
+| An expired authorization | The treasurer's approval ran out of time | [tx](https://stellar.expert/explorer/testnet/tx/be76478efd38942cc16718a74f4577e3103cec153a53973a5037999dbe11c0f4) |
+| An amount over the cap | The transfer is bigger than policy allows | [tx](https://stellar.expert/explorer/testnet/tx/a97efd7922b801b9cad4edf8b8ef5b7656ec1f79f777d04a6f3dfeb01b273980) |
+| Routing while paused | The emergency pause is on | [tx](https://stellar.expert/explorer/testnet/tx/89bb852871825fbe6ee7146f1986480ef79a6e049d2f1327769d6950466f3e71) |
+| USDC off its peg (test reader at 0.95) | The USDC price is outside the allowed band; clearly labeled test reader, because live USDC did not depeg | [tx](https://stellar.expert/explorer/testnet/tx/33b7ec4cf687096609c42ccfe1857d219c5f2c3f7b1030eac4a00e5f325bf3dd) |
+| Only one attestor signature | Two of three attestors must sign | [tx](https://stellar.expert/explorer/testnet/tx/f4d4a18c01bec289f8d05cd6c8efa9acb19fdccda0fb22cd159e41ac7ed223ee) |
+| The same attestor signing twice | Signers must be distinct | [tx](https://stellar.expert/explorer/testnet/tx/69fa76ed2be47126410d43edf79230aa56f5c2564e2eb01376ca391e7ab05f16) |
+| A destination that is not allowlisted | Policy only allows approved destinations | [tx](https://stellar.expert/explorer/testnet/tx/33d90f06b0a847ae12a5c7690fe28d7a45b7060c7b9f395c886e7eae56c3431e) |
+| A vault that is not allowlisted | Policy only allows approved vaults | [tx](https://stellar.expert/explorer/testnet/tx/709429e7f62401b2e6a6f0fde9ee2f9b6a09804c2d488b859f17c2322d1574d5) |
+| A non-production rail | Only the CCTP rail may settle | [tx](https://stellar.expert/explorer/testnet/tx/35dbd331305ac49362fdc74132f841bfffe598c69050933813429e35b740fd4c) |
+
+## Deployed contracts
+
+| Contract | Address |
+|---|---|
+| Attestor registry (Stellar testnet) | `CCUE2D5NXPIZRNYFPFKTO37JMPBSKPY3ULJ5XBA3USY7XFK2XVZELWNX` |
+| Oracle quorum (Stellar testnet) | `CAPFFNYHAYEOA5IEVXD5UKU3XUXC4OCL33SAN6BVDA5PXEQ5KKC5XBS3` |
+| Router (Stellar testnet) | `CAIWA2IYY2AWTIOMT4Y54HU7P2LFLXCSG36T477J2FLXFYNTF445SXI5` |
+| Axelar adapter (Stellar testnet) | `CCH224CODUEJ5R7JYJ4HFT3TFIMRTPX272QQSL2QNKX5PA4JKZWP5EP4` |
+| LayerZero adapter (Stellar testnet) | `CDXW3QVNIT6JD254NUXDC33F62CBFYCZEPLUYXVIQLV5CNIAGG6V74KL` |
+| Test peg reader (Stellar testnet, TEST ONLY) | `CC4SSMGMLELI2INWAEIXSFQJZS35LT4Y334WMDHTNCLWXLCEDY7MXA3P` |
+| Vault, ScrubVaultV2 (Base Sepolia) | `0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A` |
+| Position verifier (Base Sepolia) | `0xe7ff8DE1F74c31bbAcAc6ff5C8A5638e72F6E827` |
+| Axelar receiver (Base Sepolia) | `0xC3e8eeF94933a8652724225a74aD4deA1a836682` |
+| LayerZero receiver (Arbitrum Sepolia) | `0xCf302561D3d2968d106Ef44D06e9c1fa3646C8b6` |
+| Matrix vault (Base Sepolia, test deployment) | `0x0847f4f17286EDE10D3657b8Dc4C4ACef71FBD6B` |
+
+## Fees on the headline route: 1 USDC becomes 0.94 USDC
+
+| Item | Amount |
+|---|---|
+| Burned on Stellar | 1.00 USDC |
+| Circle CCTP forwarding fee, taken from the minted amount | 0.06 USDC |
+| Minted into the vault | 0.94 USDC |
+| Gas payer for the mint | `0xeA144655E1bA19c4d428569266E21a25BFad7835` (Circle forwarding relayer, from the mint transaction) |
+
+The 0.06 USDC gap is the CCTP fee recorded in `deployments.json` (burned minus minted), not a Scrub charge. The credited 0.94 USDC was then supplied to Aave v3 under the same route ID.
 
 ## Market and need
 
