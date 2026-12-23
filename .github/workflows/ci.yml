@@ -64,6 +64,8 @@ jobs:
         timeout-minutes: 10
         working-directory: frontend
         run: npm ci && npm run build
+      - name: Committed dashboard matches frontend source
+        run: git diff --exit-code -- dashboard/
       - name: EVM vault tests
         timeout-minutes: 15
         working-directory: evm

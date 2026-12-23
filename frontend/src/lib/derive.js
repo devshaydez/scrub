@@ -179,9 +179,11 @@ export function consoleGates(form, d) {
   if (checked('duplicate')) signatures.push({ plain: 'The same attestor signed twice.', code: 'DuplicateSigner #21' });
 
   const rules = [];
-  if (!(amount > 0)) rules.push({ plain: 'The amount must be greater than zero.', code: 'PolicyLimit #8' });
+  // Router cap: max_route_amount = 1,000,000,000 base units, set at deploy in
+  // scripts/deploy.mjs. Stellar USDC has 7 decimals (recorded route: 1 USDC
+  // burned = 10,000,000 base units), so the cap is 100 USDC per route.
+  if (!(amount > 0) || stroops > 1_000_000_000 || checked('overCap')) rules.push({ plain: 'Amount is over the treasury policy cap (max 100 USDC per route).', code: 'PolicyLimit #8' });
   else if (stroops % 10 !== 0) rules.push({ plain: 'The amount has a sub-1e-6 remainder that CCTP cannot carry.', code: 'InvalidAmount #12' });
-  if (checked('overCap')) rules.push({ plain: 'The transfer exceeds the per-route spending cap.', code: 'PolicyLimit #8' });
   if (vault === 'unlisted') rules.push({ plain: 'The vault is not on the approved list.', code: 'VaultNotAllowed #14' });
   if (expiry === 'expired') rules.push({ plain: 'The treasurer authorization has expired.', code: 'Expired #7' });
   if (checked('nonceUsed')) rules.push({ plain: 'This route nonce was already used.', code: 'NonceUsed #6' });
