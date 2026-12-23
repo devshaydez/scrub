@@ -1,172 +1,108 @@
-export const SCREENS = [
+export const MARKETING_SCREENS = [
   {
-    id: 'cover',
+    id: 'overview',
     elementId: 'overview',
     path: '/',
     num: '01',
-    name: 'Cover',
-    group: 'Start',
+    name: 'Overview',
+    navLabel: 'Overview',
     title: 'Scrub: Money that refuses to move unless the reserves are proven',
     description: 'Scrub checks reserves, prices and signatures on-chain before any USDC leaves the treasury. If a check fails, nothing moves. A read-only record of a testnet build.',
-  },
-  {
-    id: 'problem',
-    elementId: 'problem',
-    path: '/problem',
-    num: '02',
-    name: 'The problem',
-    group: 'Start',
-    title: 'The problem | Scrub',
-    description: 'Today the checks live outside the money. Scrub makes reserves, prices, signatures and policy part of the transfer itself.',
-  },
-  {
-    id: 'how',
-    elementId: 'how',
-    path: '/how',
-    num: '03',
-    name: 'How it works',
-    group: 'How it works',
-    title: 'How it works | Scrub',
-    description: 'Six steps and four gates stand between the treasury and the money. Proof, prices, signatures and rules are enforced before USDC moves.',
-  },
-  {
-    id: 'gates',
-    elementId: 'gates',
-    path: '/gates',
-    num: '04',
-    name: 'Gate inspector',
-    group: 'How it works',
-    title: 'Gate inspector | Scrub',
-    description: 'What each of the four gates saw on the recorded headline route: Proof, Prices, Signatures and Rules.',
   },
   {
     id: 'route',
     elementId: 'route',
     path: '/route',
-    num: '05',
-    name: 'Live route',
-    group: 'Live proof',
-    title: 'Live route | Scrub',
-    description: 'One real testnet transfer step by step, from Stellar burn through Circle CCTP to a vault on Base earning Aave v3 yield.',
-  },
-  {
-    id: 'vault',
-    elementId: 'vault',
-    path: '/vault',
-    num: '06',
-    name: 'Vault and yield',
-    group: 'Live proof',
-    title: 'Vault and yield | Scrub',
-    description: 'Where the money landed and the interest it earns: vault read-back, Aave v3 supply, fees, accrual and private withdrawals.',
+    num: '02',
+    name: 'Live Route',
+    navLabel: 'Live Route',
+    title: 'Live Route | Scrub',
+    description: 'One recorded testnet transfer step by step, from Stellar burn through Circle CCTP into a Base Sepolia vault earning Aave v3 yield.',
   },
   {
     id: 'attacks',
     elementId: 'attack-lab',
     path: '/attacks',
-    num: '07',
-    name: 'Attack lab',
-    group: 'Evidence',
-    title: 'Attack lab | Scrub',
-    description: 'Bad transfers attempted against the deployed contracts, and the named gate that blocked each one.',
+    num: '03',
+    name: 'Attack Lab',
+    navLabel: 'Attack Lab',
+    title: 'Attack Lab | Scrub',
+    description: 'Bad transfers attempted against the deployed testnet contracts, the full evidence matrix, and the plain-English error registry.',
   },
   {
-    id: 'contracts',
-    elementId: 'contracts',
-    path: '/contracts',
-    num: '08',
-    name: 'Contracts',
-    group: 'Evidence',
-    title: 'Contracts and evidence | Scrub',
-    description: 'Every contract address, supporting address and source file for the current Scrub testnet deployment.',
-  },
-  {
-    id: 'evidence',
-    elementId: 'evidence',
-    path: '/evidence',
-    num: '09',
-    name: 'Evidence matrix',
-    group: 'Evidence',
-    title: 'Evidence matrix | Scrub',
-    description: 'Every recorded test scenario row with its result and transaction, filterable by pass or blocked.',
-  },
-  {
-    id: 'build',
-    elementId: 'build',
-    path: '/build',
-    num: '10',
-    name: 'Build and integrate',
-    group: 'Evidence',
-    title: 'Build and integrate | Scrub',
-    description: 'Operator scripts, the read-only CLI, deployed contract entry points and the route request shape.',
-  },
-  {
-    id: 'errors',
-    elementId: 'error-registry',
-    path: '/errors',
-    num: '11',
-    name: 'Error registry',
-    group: 'Evidence',
-    title: 'Error registry | Scrub',
-    description: 'Every contract error in plain English, with what it means and the next action.',
-  },
-  {
-    id: 'verify',
-    elementId: 'verify',
-    path: '/verify',
-    num: '12',
-    name: 'Verify it yourself',
-    group: 'Evidence',
-    title: 'Verify it yourself | Scrub',
-    description: 'Re-check the deployment with one public-data command or run read-only browser checks against public testnet RPCs.',
-  },
-  {
-    id: 'ops',
-    elementId: 'ops',
-    path: '/ops',
-    num: '13',
-    name: 'Operations desk',
-    group: 'Operations',
-    title: 'Operations desk | Scrub',
-    description: 'Working testnet tools: signer console, guardrails simulation, withdrawal evidence check and audit packet downloads.',
+    id: 'developers',
+    elementId: 'developers',
+    path: '/developers',
+    num: '04',
+    name: 'Developers',
+    navLabel: 'Developers',
+    title: 'Developers | Scrub',
+    description: 'Deployed contract addresses, CLI and operator scripts, route request JSON builder, signer console, guardrails check, and audit packet downloads.',
   },
   {
     id: 'limits',
     elementId: 'limits',
     path: '/limits',
-    num: '14',
-    name: 'Honest limits',
-    group: 'Operations',
-    title: 'Honest limits | Scrub',
-    description: 'What is real in this testnet build, and what is not claimed.',
-  },
-  {
-    id: 'faq',
-    elementId: 'faq',
-    path: '/faq',
-    num: '15',
-    name: 'Treasurer FAQ',
-    group: 'Operations',
-    title: 'Treasurer FAQ and pilot | Scrub',
-    description: 'The questions a treasury asks first, and how a testnet pilot would run.',
-  },
-  {
-    id: 'console',
-    elementId: 'console',
-    path: '/console',
-    num: '16',
-    name: 'Workflow preview',
-    group: 'Operations',
-    title: 'Workflow preview | Scrub',
-    description: 'Try the treasurer workflow as a deterministic dry run. Nothing is signed, sent or connected to a wallet.',
+    num: '05',
+    name: 'Honest Limits',
+    navLabel: 'Limits',
+    title: 'Honest Limits | Scrub',
+    description: 'What is proven on public testnets, what is not claimed, treasurer FAQ, and how to run a testnet pilot.',
   },
 ];
 
-export const TOTAL_SCREENS = SCREENS.length;
+export const DEMO_SCREEN = {
+  id: 'demo',
+  elementId: 'demo',
+  path: '/demo',
+  standalone: true,
+  name: 'Workbench',
+  title: 'Workbench | Scrub',
+  description: 'Standalone interactive gate simulator and live read-only public RPC verifier for Stellar testnet and Base Sepolia.',
+};
 
-export function screenIndex(id) {
-  return SCREENS.findIndex((s) => s.id === id);
+export const SCREENS = [...MARKETING_SCREENS, DEMO_SCREEN];
+export const TOTAL_MARKETING_SCREENS = MARKETING_SCREENS.length;
+
+// Maps primary and legacy hash routes to { screenId, subTab, anchor }.
+export const ROUTE_ALIASES = {
+  '': { screenId: 'overview' },
+  overview: { screenId: 'overview' },
+  problem: { screenId: 'overview', anchor: 'problem' },
+  how: { screenId: 'overview', anchor: 'architecture' },
+  demo: { screenId: 'demo', subTab: 'simulator' },
+  console: { screenId: 'demo', subTab: 'simulator' },
+  verify: { screenId: 'demo', subTab: 'verify' },
+  route: { screenId: 'route' },
+  gates: { screenId: 'route', anchor: 'gates' },
+  vault: { screenId: 'route', anchor: 'vault' },
+  attacks: { screenId: 'attacks', subTab: 'attacks' },
+  'attack-lab': { screenId: 'attacks', subTab: 'attacks' },
+  evidence: { screenId: 'attacks', subTab: 'evidence' },
+  errors: { screenId: 'attacks', subTab: 'errors' },
+  'error-registry': { screenId: 'attacks', subTab: 'errors' },
+  developers: { screenId: 'developers', subTab: 'contracts' },
+  contracts: { screenId: 'developers', subTab: 'contracts' },
+  build: { screenId: 'developers', subTab: 'cli' },
+  ops: { screenId: 'developers', subTab: 'ops' },
+  limits: { screenId: 'limits' },
+  faq: { screenId: 'limits', anchor: 'faq' },
+};
+
+export function resolveHash(rawHash = '') {
+  const raw = String(rawHash || '').replace(/^#/, '');
+  const bare = raw.startsWith('/') ? raw.slice(1) : raw;
+  const clean = bare.split(/[?&]/)[0].replace(/\/+$/, '').toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(ROUTE_ALIASES, clean)) {
+    return ROUTE_ALIASES[clean];
+  }
+  return { screenId: 'overview' };
+}
+
+export function marketingScreenIndex(id) {
+  return MARKETING_SCREENS.findIndex((s) => s.id === id);
 }
 
 export function screenById(id) {
-  return SCREENS.find((s) => s.id === id) || SCREENS[0];
+  return SCREENS.find((s) => s.id === id) || MARKETING_SCREENS[0];
 }

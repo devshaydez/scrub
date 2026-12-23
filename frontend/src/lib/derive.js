@@ -161,6 +161,7 @@ export function consoleGates(form, d) {
   const amount = Number(form.amount);
   const vault = form.vault;
   const expiry = form.expiry;
+  const rail = Number(form.rail ?? 0);
   const stroops = Number.isFinite(amount) ? Math.round(amount * 1e7) : 0;
 
   const proof = [];
@@ -168,7 +169,7 @@ export function consoleGates(form, d) {
   if (checked('reservesBelow')) proof.push({ plain: 'Reserves do not cover liabilities, so the proof cannot be generated.', code: 'No transaction can exist' });
 
   const prices = [];
-  if (checked('pegBroken')) prices.push({ plain: 'USDC is outside the $0.99-$1.01 band.', code: 'PegBroken #19' });
+  if (checked('pegBroken')) prices.push({ plain: 'USDC is outside the $0.99 to $1.01 band.', code: 'PegBroken #19' });
   if (checked('stale')) prices.push({ plain: 'A price reading is older than allowed.', code: 'StaleOracle #5' });
   if (checked('disagree')) prices.push({ plain: 'The price feeds disagree on the valuation.', code: 'QuorumFailed #4' });
 
@@ -180,16 +181,18 @@ export function consoleGates(form, d) {
   const rules = [];
   if (!(amount > 0)) rules.push({ plain: 'The amount must be greater than zero.', code: 'PolicyLimit #8' });
   else if (stroops % 10 !== 0) rules.push({ plain: 'The amount has a sub-1e-6 remainder that CCTP cannot carry.', code: 'InvalidAmount #12' });
+  if (checked('overCap')) rules.push({ plain: 'The transfer exceeds the per-route spending cap.', code: 'PolicyLimit #8' });
   if (vault === 'unlisted') rules.push({ plain: 'The vault is not on the approved list.', code: 'VaultNotAllowed #14' });
   if (expiry === 'expired') rules.push({ plain: 'The treasurer authorization has expired.', code: 'Expired #7' });
   if (checked('nonceUsed')) rules.push({ plain: 'This route nonce was already used.', code: 'NonceUsed #6' });
   if (checked('paused')) rules.push({ plain: 'The emergency stop is on.', code: 'Paused #9' });
+  if (rail !== 0) rules.push({ plain: 'Only Circle CCTP (rail 0) settles USDC. Other rails are disallowed.', code: 'RailNotAllowed #22' });
 
   return [
-    { name: 'Proof', step: 'step 2', items: proof, recorded: d?.gates?.zkReservesProof },
-    { name: 'Prices', step: 'step 3', items: prices, recorded: d?.gates?.usdcPegGate || d?.gates?.oracleQuorum },
-    { name: 'Signatures', step: 'steps 1 and 4', items: signatures, recorded: d?.gates?.mlDsaAuthorization },
-    { name: 'Rules', step: 'step 5', items: rules, recorded: d?.gates?.policyCircuitBreaker },
+    { key: 'proof', name: 'Proof', fullName: 'ZK Reserves Proof', step: 'step 2', attackMatch: checked('reservesBelow') ? 'reserves below liabilities' : checked('proofMismatch') ? 'proof bound to a different report' : '', items: proof, recorded: d?.gates?.zkReservesProof },
+    { key: 'prices', name: 'Prices', fullName: 'USDC Peg & NAV Quorum', step: 'step 3', attackMatch: checked('pegBroken') ? 'USDC peg broken' : checked('stale') ? 'stale oracle readings' : checked('disagree') ? 'valuation no oracle agrees with' : '', items: prices, recorded: d?.gates?.usdcPegGate || d?.gates?.oracleQuorum },
+    { key: 'signatures', name: 'Signatures', fullName: 'ML-DSA-65 Authorization', step: 'steps 1 and 4', attackMatch: checked('badSig') ? 'flipped treasurer signature' : checked('oneAttestor') ? 'only one attestor signature' : checked('duplicate') ? 'duplicate attestor signer' : '', items: signatures, recorded: d?.gates?.mlDsaAuthorization },
+    { key: 'rules', name: 'Rules', fullName: 'Policy & Circuit Breaker', step: 'step 5', attackMatch: checked('overCap') ? 'amount over policy cap' : rail !== 0 ? 'non-production rail' : vault === 'unlisted' ? 'vault not allowlisted' : expiry === 'expired' ? 'expired route authorization' : checked('nonceUsed') ? 'replayed route nonce' : checked('paused') ? 'route while paused' : '', items: rules, recorded: d?.gates?.policyCircuitBreaker },
   ];
 }
 

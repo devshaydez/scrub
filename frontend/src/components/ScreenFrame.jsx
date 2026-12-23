@@ -1,4 +1,4 @@
-import { SCREENS, TOTAL_SCREENS, screenIndex } from '../screens.js';
+import { MARKETING_SCREENS, TOTAL_MARKETING_SCREENS, marketingScreenIndex } from '../screens.js';
 
 export function RouteLink({ to, className = '', children, ...rest }) {
   return (
@@ -8,37 +8,39 @@ export function RouteLink({ to, className = '', children, ...rest }) {
   );
 }
 
-export function ScreenFrame({ screen, alt = false, tight = false, children, onOpenIndex }) {
-  const index = screenIndex(screen.id);
-  const prev = index > 0 ? SCREENS[index - 1] : null;
-  const next = index >= 0 && index < SCREENS.length - 1 ? SCREENS[index + 1] : null;
-  const className = `section${alt ? ' section--alt' : ''}${tight ? ' section--tight' : ''}`;
-  const total = String(TOTAL_SCREENS).padStart(2, '0');
+export function ScreenFrame({ screen, children, compact = false }) {
+  const index = marketingScreenIndex(screen.id);
+  const prev = index > 0 ? MARKETING_SCREENS[index - 1] : null;
+  const next = index >= 0 && index < MARKETING_SCREENS.length - 1 ? MARKETING_SCREENS[index + 1] : null;
+  const total = String(TOTAL_MARKETING_SCREENS).padStart(2, '0');
+
   return (
-    <section className={className} id={screen.elementId} aria-labelledby={`${screen.id}-title`}>
+    <div className={`screen-page${compact ? ' screen-page--compact' : ''}`} id={screen.elementId}>
       <div className="wrap">
-        <div className="screen-bar">
-          <span className="screen-bar__num">Screen {screen.num} / {total}</span>
-          <span className="screen-bar__line" aria-hidden="true"></span>
-          <span className="screen-bar__name">{screen.name}</span>
-        </div>
         {children}
-        <nav className="screen-nav screen-nav--three" aria-label="Screen navigation">
+        <nav className="screen-pager" aria-label="Screen navigation">
           {prev ? (
-            <RouteLink to={prev.path} className="screen-nav__link" rel="prev">
-              <span>Previous screen</span>{prev.name}
+            <RouteLink to={prev.path} className="screen-pager__link" rel="prev">
+              <span className="screen-pager__label">Previous</span>
+              <span className="screen-pager__name">{prev.name}</span>
             </RouteLink>
-          ) : <span />}
-          <button className="screen-nav__index" type="button" onClick={onOpenIndex}>
-            <span>All screens</span>{screen.num} / {total}
-          </button>
+          ) : (
+            <span />
+          )}
+          <span className="screen-pager__count">{screen.num} / {total}</span>
           {next ? (
-            <RouteLink to={next.path} className="screen-nav__link screen-nav__link--next" rel="next">
-              <span>Next screen</span>{next.name}
+            <RouteLink to={next.path} className="screen-pager__link screen-pager__link--next" rel="next">
+              <span className="screen-pager__label">Next</span>
+              <span className="screen-pager__name">{next.name}</span>
             </RouteLink>
-          ) : <span />}
+          ) : (
+            <RouteLink to="/" className="screen-pager__link screen-pager__link--next">
+              <span className="screen-pager__label">Return</span>
+              <span className="screen-pager__name">Overview</span>
+            </RouteLink>
+          )}
         </nav>
       </div>
-    </section>
+    </div>
   );
 }

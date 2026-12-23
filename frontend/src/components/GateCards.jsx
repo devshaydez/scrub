@@ -1,14 +1,14 @@
 import { useData } from '../lib/context.jsx';
 import { headline, pegLive } from '../lib/derive.js';
 import { UNAVAILABLE, hasValue, orUnavailable, fmtInt, fmtPeg, fmtUsd1e7 } from '../lib/format.js';
-import { AddrLine, Badge, EmptyState, ErrorState, HashLine, Loading, PlainCode, StatusBadge, Tech } from './ui.jsx';
+import { AddrLine, EmptyState, ErrorState, HashLine, Loading, PlainCode, StatusLabel, StatusText, Tech } from './ui.jsx';
 
 function GateCard({ id, num, title, desc, status, evidence, techSummary, techBody }) {
   return (
     <article className="gate-card" id={id}>
       <div className="gate-card__top">
         <span className="gate-card__num">{num}</span>
-        <StatusBadge value={status} recorded />
+        <StatusLabel value={status} recorded />
       </div>
       <h3 className="gate-card__title">{title}</h3>
       <p className="gate-card__desc">{desc}</p>
@@ -45,9 +45,9 @@ export function GateCards() {
           {pegReadings.length ? pegReadings.map((r, i) => (
             <span className="reading" key={`peg-${i}`}>
               <code className="mono">{fmtPeg(r.price)}</code> {r.source}{' '}
-              <Badge kind={r.agrees === false || r.fresh === false ? 'blocked' : 'pass'}>
+              <StatusText kind={r.agrees === false || r.fresh === false ? 'blocked' : 'pass'}>
                 {r.fresh === false ? 'Stale' : r.agrees === false ? 'Out of band' : 'In band'}
-              </Badge>
+              </StatusText>
             </span>
           )) : <span className="muted">{UNAVAILABLE}</span>}
         </li>
@@ -56,7 +56,7 @@ export function GateCards() {
           {btcReadings.length ? btcReadings.map((r, i) => (
             <span className="reading" key={`btc-${i}`}>
               <code className="mono">{fmtUsd1e7(r.price)}</code> {r.source}{' '}
-              <Badge kind={r.agrees === false ? 'blocked' : 'pass'}>{r.agrees === false ? 'Disagrees' : 'Agrees'}</Badge>
+              <StatusText kind={r.agrees === false ? 'blocked' : 'pass'}>{r.agrees === false ? 'Disagrees' : 'Agrees'}</StatusText>
             </span>
           )) : <span className="muted">{UNAVAILABLE}</span>}
         </li>
@@ -104,7 +104,7 @@ export function GateCards() {
       {sigBlocked.map((b) => (
         <li key={b.name}>
           <span>{b.label}</span>
-          <Badge kind="blocked">Blocked</Badge>{' '}
+          <StatusText kind="blocked">Blocked</StatusText>{' '}
           {b.hash ? <HashLine hash={b.hash} ctx={b.label} label={b.label + ' transaction'} /> : null}
         </li>
       ))}
@@ -118,7 +118,7 @@ export function GateCards() {
       {ruleBlocked.map((b) => (
         <li key={b.name}>
           <span>{b.label}</span>
-          <Badge kind="blocked">Blocked</Badge>{' '}
+          <StatusText kind="blocked">Blocked</StatusText>{' '}
           {b.hash ? <HashLine hash={b.hash} ctx={b.label} label={b.name + ' transaction'} /> : null}
         </li>
       ))}

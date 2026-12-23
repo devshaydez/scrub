@@ -56,17 +56,17 @@ export function CopyButton({ value, label = 'value', className = 'icon-btn' }) {
   );
 }
 
-export function Badge({ children, kind = 'neutral' }) {
-  return <span className={`badge badge--${kind}`}>{children}</span>;
+export function StatusText({ children, kind = 'neutral' }) {
+  return <span className={`status-text status-text--${kind}`}>{children}</span>;
 }
 
-export function StatusBadge({ value, recorded = false }) {
+export function StatusLabel({ value, recorded = false }) {
   if (recorded) {
     const s = String(value ?? '').toLowerCase();
-    if (s.startsWith('real')) return <Badge kind="pass">Passed on the recorded route</Badge>;
+    if (s.startsWith('real')) return <StatusText kind="pass">Passed on the recorded route</StatusText>;
   }
   const st = statusKind(value);
-  return <Badge kind={st.kind}>{st.text}</Badge>;
+  return <StatusText kind={st.kind}>{st.text}</StatusText>;
 }
 
 export function Tech({ summary, children, id = '', className = '', open = false }) {
