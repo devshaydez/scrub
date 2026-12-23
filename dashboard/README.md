@@ -69,9 +69,9 @@ font and the local Geist Mono for code and hashes.
 Behind the cover is a local boomerang video backdrop:
 `assets/cover-video.mp4` plays once while each frame is captured to an offscreen
 canvas, then the frames ping-pong on a display canvas at 30 fps, forward to the
-end and back to the start. While frames capture, the live video is shown;
-`assets/cover-poster.jpg` and a CSS background sit underneath when the video is
-still loading, blocked or has no codec. Reduced motion and Save-Data never
+end and back to the start. While frames capture, the live video is shown.
+There is no poster still: plain paper sits underneath until the video itself
+paints, so no stale image flashes first. Reduced motion and Save-Data never
 start the video. Scrolling the cover out of view pauses drawing.
 
 Fonts: body and UI text is the local variable Geist (`assets/fonts/geist-latin.woff2`,
@@ -80,9 +80,8 @@ Open Font License 1.1 (`assets/fonts/OFL.txt`). Headlines are `P22 Mackinac W01
 Book` with Georgia fallback, loaded from OnlineWebFonts; self-host a licensed
 copy before production use. There are no Google Fonts requests.
 
-The cover video (`assets/cover-video.mp4`) and poster (`assets/cover-poster.jpg`)
-are local third-party/demo media assets; confirm licensing or replace with
-original footage before production.
+The cover video (`assets/cover-video.mp4`) is a local third-party/demo media
+asset; confirm licensing or replace with original footage before production.
 
 ## Data
 
@@ -132,7 +131,7 @@ attestation ID, route ID, position commitment, message IDs) are copy-only.
 - `frontend/src/components/` - nav, screen frame, backdrop, UI primitives, gates
 - `frontend/src/lib/` - formatting, derived values, data context, live RPC checks
 - `frontend/src/styles.css` - all styling, responsive and reduced-motion rules
-- `frontend/public/` - fonts, cover video and poster, social card, favicon
+- `frontend/public/` - fonts, cover video, social card, favicon
 - `dashboard/` - committed production build output for GitHub Pages
 - `scripts/dashboard-serve.mjs` - dependency-free local static server with range support
 

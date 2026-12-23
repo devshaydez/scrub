@@ -4421,7 +4421,7 @@ legend.console__title {
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  background: #fff url("/scrub/dashboard/assets/cover-poster.jpg") center top / cover no-repeat;
+  background: #fff;
 }
 
 .cover-bg__stage {
@@ -10550,5 +10550,91 @@ main:focus {
 
   .cover__copy {
     padding-bottom: 4px;
+  }
+}
+
+/* ---------- directed polish: scrollbar, screen transitions ---------- */
+/* No cover still: the backdrop is plain paper until the video itself paints. */
+.cover-bg {
+  background: #fff;
+}
+
+.cover-bg__video,
+.cover-bg__canvas {
+  animation: backdropIn 0.8s ease both;
+}
+
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Scrollbar in the light editorial system: ink pill on soft paper. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(25, 25, 25, 0.5) #f4f3f3;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4f3f3;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(25, 25, 25, 0.5);
+  border: 2px solid #f4f3f3;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(25, 25, 25, 0.78);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Screen change: whole screen settles in, blocks stagger after it. */
+.screen-enter {
+  animation: screenIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+.screen-enter > .section .wrap > *,
+.screen-enter .cover__copy > *,
+.screen-enter .cover-panel {
+  animation: screenItemIn 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.screen-enter > .section .wrap > :nth-child(2),
+.screen-enter .cover__copy > :nth-child(2) { animation-delay: 0.06s; }
+.screen-enter > .section .wrap > :nth-child(3),
+.screen-enter .cover__copy > :nth-child(3) { animation-delay: 0.12s; }
+.screen-enter > .section .wrap > :nth-child(4),
+.screen-enter .cover__copy > :nth-child(4) { animation-delay: 0.18s; }
+.screen-enter > .section .wrap > :nth-child(n + 5),
+.screen-enter .cover-panel { animation-delay: 0.24s; }
+
+@keyframes screenItemIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter,
+  .screen-enter > .section .wrap > *,
+  .screen-enter .cover__copy > *,
+  .screen-enter .cover-panel,
+  .cover-bg__video,
+  .cover-bg__canvas {
+    animation: none;
   }
 }

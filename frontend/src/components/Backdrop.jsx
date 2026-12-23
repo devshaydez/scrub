@@ -69,7 +69,7 @@ export function Backdrop({ fixed = false }) {
         video.currentTime = 0;
         video.play().catch(() => {});
       } catch (_) {
-        /* poster remains visible via CSS */
+        /* plain paper background remains; no still image */
       }
     }
 
@@ -293,10 +293,9 @@ export function Backdrop({ fixed = false }) {
           id="cover-video"
           ref={videoRef}
           src={`${BASE}assets/cover-video.mp4`}
-          poster={`${BASE}assets/cover-poster.jpg`}
           muted
           playsInline
-          preload="none"
+          preload="auto"
           tabIndex="-1"
         ></video>
         <canvas className="cover-bg__canvas" id="cover-canvas" ref={canvasRef} hidden aria-hidden="true"></canvas>

@@ -112,7 +112,7 @@ export function App() {
     <>
       <Nav screen={screen} sheetOpen={sheetOpen} setSheetOpen={setSheetOpen} />
       {screen.id !== 'cover' ? <Backdrop fixed /> : null}
-      <main id="main" tabIndex={-1}>
+      <main id="main" tabIndex={-1} key={screen.id} className="screen-enter">
         <Screen screen={screen} onOpenIndex={openIndex} />
       </main>
       <Toast />
