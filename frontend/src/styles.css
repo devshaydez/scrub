@@ -3861,3 +3861,68 @@ body.is-scrolled .nav {
     transition-duration: 0.001ms !important;
   }
 }
+
+
+/* ---------- Scrollbar + screen animations (no design change) ---------- */
+/* Thin ink pill on soft paper, matching the light editorial palette. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(25, 25, 25, 0.45) var(--panel-soft);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--panel-soft);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(25, 25, 25, 0.45);
+  border: 2px solid var(--panel-soft);
+  border-radius: var(--r-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--green);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Each screen settles in on navigation; its blocks stagger after it. */
+.screen-enter {
+  animation: screenIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.screen-enter > * > *,
+.screen-enter [data-enter] {
+  animation: screenItemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0s);
+}
+
+.screen-enter > * > :nth-child(2) { animation-delay: 0.05s; }
+.screen-enter > * > :nth-child(3) { animation-delay: 0.1s; }
+.screen-enter > * > :nth-child(4) { animation-delay: 0.15s; }
+.screen-enter > * > :nth-child(n + 5) { animation-delay: 0.2s; }
+
+@keyframes screenItemIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-enter,
+  .screen-enter > * > *,
+  .screen-enter [data-enter] {
+    animation: none;
+  }
+}

@@ -110,7 +110,9 @@ export function App() {
     return (
       <div className="app-shell-demo">
         <main id="main" tabIndex={-1}>
-          <Screen screen={screen} route={route} navigate={navigate} />
+          <div className="screen-enter" key={screen.id}>
+            <Screen screen={screen} route={route} navigate={navigate} />
+          </div>
         </main>
         <Toast />
       </div>
@@ -121,7 +123,9 @@ export function App() {
     <div className="app-shell">
       <Nav screen={screen} sheetOpen={sheetOpen} setSheetOpen={setSheetOpen} />
       <main id="main" tabIndex={-1}>
-        <Screen screen={screen} route={route} navigate={navigate} />
+        <div className="screen-enter" key={screen.id}>
+          <Screen screen={screen} route={route} navigate={navigate} />
+        </div>
       </main>
       <Footer />
       <Toast />
