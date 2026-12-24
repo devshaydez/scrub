@@ -25,7 +25,13 @@ Route ID:   0x3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca (
 
 The headline route ran **29 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
 
-Built on Stellar's own primitives: Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet activated 23 Nov 2026), BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026), and Circle CCTP on Stellar (mainnet support added May 2026, [Circle release notes](https://developers.circle.com/release-notes/cctp-2026)). Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
+Built on Stellar's own primitives:
+
+- Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet activated 23 Nov 2026)
+- BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026)
+- Circle CCTP on Stellar (mainnet support added May 2026, [Circle release notes](https://developers.circle.com/release-notes/cctp-2026))
+
+Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
 
 ## The four gates
 
