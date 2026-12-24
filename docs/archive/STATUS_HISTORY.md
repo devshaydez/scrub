@@ -1,6 +1,8 @@
 # Scrub status history (pre-21 Dec 2026)
 
-History of the previous deployment, recorded in `deployments.v1.json` (tag `v1-final`). IDs and counts here are superseded by the fresh 21 Dec 2026 deployment in [STATUS.md](../STATUS.md) and `deployments.json`.
+> Historical document, archived; superseded by STATUS.md and deployments.json.
+
+History of the previous deployment, recorded in `deployments.v1.json` (tag `v1-final`). IDs and counts here are superseded by the fresh 21 Dec 2026 deployment in [STATUS.md](../../STATUS.md) and `deployments.json`.
 
 ## Proven
 

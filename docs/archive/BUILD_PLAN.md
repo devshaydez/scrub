@@ -1,6 +1,8 @@
 # Scrub: build plan for Stellar Hacks Full Orbit
 
-> **Historical planning document, written 18 Dec 2026 before the build.** It describes the original plan (DIA as third oracle, mocked Axelar and LayerZero rails, simulated yield). What was actually built and proven is in [STATUS.md](STATUS.md) and the [README](README.md); they supersede this file.
+> Historical document, archived; superseded by README.md and STATUS.md.
+
+> **Historical planning document, written 18 Dec 2026 before the build.** It describes the original plan (DIA as third oracle, mocked Axelar and LayerZero rails, simulated yield). What was actually built and proven is in [STATUS.md](../../STATUS.md) and the [README](../../README.md); they supersede this file.
 
 Checked 18 Dec 2026 against the supplied design PDF and public Stellar, Circle and hackathon sources. Nothing in this project is built or deployed yet. Every status below stays unverified until a test or transaction proves it.
 

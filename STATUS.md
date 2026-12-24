@@ -1,12 +1,12 @@
 # Scrub status
 
-Updated: 21 Dec 2026. Current state is the fresh redeployment section at the end (21 Dec 2026, Phase B fixes); pre-21-Dec history moved to [docs/STATUS_HISTORY.md](docs/STATUS_HISTORY.md); its IDs/counts are superseded by the fresh section below. Honest labels only: a component is Real only when a test, deploy or tx hash below proves it. Product name: Scrub. Repo: https://github.com/devshaydez/scrub (public).
+Updated: 21 Dec 2026. Current state is the fresh redeployment section at the end (21 Dec 2026, Phase B fixes); pre-21-Dec history moved to [docs/archive/STATUS_HISTORY.md](docs/archive/STATUS_HISTORY.md); its IDs/counts are superseded by the fresh section below. Honest labels only: a component is Real only when a test, deploy or tx hash below proves it. Product name: Scrub. Repo: https://github.com/devshaydez/scrub (public).
 
 Deadline: Tue 29 Dec 2026 21:00 WAT. One line: no stablecoin leaves the treasury unless reserves are proven and oracles agree.
 
 ## History
 
-Pre-21-Dec 2026 history: [docs/STATUS_HISTORY.md](docs/STATUS_HISTORY.md).
+Pre-21-Dec 2026 history: [docs/archive/STATUS_HISTORY.md](docs/archive/STATUS_HISTORY.md).
 
 ## Contract IDs and tx hashes (fresh deployment, 21 Dec 2026)
 
