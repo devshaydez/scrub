@@ -33,6 +33,9 @@ const FILES = [
   "cli/README.md",
   "evm/README.md",
   "docs/DETAILS.md",
+  "docs/EVIDENCE.md",
+  "docs/LIMITS.md",
+  "docs/MESSAGING_RAILS.md",
   "frontend/index.html",
   ...walkFiles("frontend/src", [".js", ".jsx", ".css"]),
   ...fs
@@ -185,8 +188,8 @@ for (const [value, at] of proseOnly) infos.push(`not in deployments.json: ${valu
 
 // Matrix vs audit-extras consistency: rail rows must match extras hashes/counts.
 {
-  const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
-  const details = fs.readFileSync(path.join(ROOT, "docs/DETAILS.md"), "utf8");
+  const readme = fs.readFileSync(path.join(ROOT, "docs/EVIDENCE.md"), "utf8");
+  const details = fs.readFileSync(path.join(ROOT, "docs/MESSAGING_RAILS.md"), "utf8");
   const extras = (details.split("## Audit-trail extras")[1] || "").split("\n## ")[0];
   for (const name of ["axelar send","axelar approve","axelar execute","layerzero send","layerzero deliver"]) {
     const row = readme.split("\n").find(l => l.startsWith(`| ${name} |`));
