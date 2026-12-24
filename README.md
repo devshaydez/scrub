@@ -8,6 +8,12 @@ git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && c
 
 A pass prints one `PASS` line per check and ends with `RESULT: all public-data checks passed.` Any failure prints `FAIL` and exits non-zero. Node 24 only, no keys, no funds, no environment variables.
 
+To see every blocked attack without keys or funds:
+
+    node cli/bin/scrub.js attack
+
+This reads the recorded results from `deployments.json`; nothing is re-run on chain. The transaction behind each blocked row is linked in [docs/EVIDENCE.md](docs/EVIDENCE.md).
+
 ## Proof in 30 seconds
 
 ```text
@@ -25,11 +31,12 @@ Route ID:   0x3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca (
 
 The headline route ran **29 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
 
-Built on Stellar's own primitives:
+## Built on this year's Stellar upgrades
 
-- Soroban's native ML-DSA-65 signature verification (CAP-87, Protocol 30, mainnet activated 23 Nov 2026)
-- BN254 host functions for on-chain Groth16 proof verification (CAP-74, Protocol 25, mainnet 22 Jan 2026)
-- Circle CCTP on Stellar (mainnet support added May 2026, [Circle release notes](https://developers.circle.com/release-notes/cctp-2026))
+- **Post-quantum signatures:** native ML-DSA-65 verification in Soroban (CAP-87, Protocol 30 "Bell"), mainnet activated 23 Nov 2026.
+- **ZK proofs:** BN254 host functions for on-chain Groth16 verification (CAP-74, Protocol 25 "X-Ray"), mainnet 22 Jan 2026.
+- **Cross-chain USDC:** Circle CCTP on Stellar, mainnet support added May 2026 ([Circle release notes](https://developers.circle.com/release-notes/cctp-2026)).
+- **Oracles:** Reflector, RedStone and Chainlink readings in the quorum.
 
 Dates: [Stellar software versions](https://developers.stellar.org/docs/networks/software-versions).
 
