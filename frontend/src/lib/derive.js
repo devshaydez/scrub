@@ -19,6 +19,8 @@ export const ATTACK_GATE = {
   'destination not allowlisted': 'Rules',
   'vault not allowlisted': 'Rules',
   'non-production rail': 'Rules',
+  'replayed attestation epoch': 'Proof',
+  'reserve ratio below floor': 'Proof',
 };
 
 export const ATTACK_PLAIN = {
@@ -37,6 +39,8 @@ export const ATTACK_PLAIN = {
   'vault not allowlisted': 'The vault was not on the approved list.',
   'duplicate attestor signer': 'The same attestor signed twice; signers must be distinct.',
   'non-production rail': 'That rail is not a production rail. Only Circle CCTP (rail 0) settles USDC.',
+  'replayed attestation epoch': 'An old reserves report was submitted again. Epochs must strictly increase, so an expired attestation cannot be refreshed by replaying it.',
+  'reserve ratio below floor': 'The signed minimum reserve ratio was below 100 percent coverage. The contract enforces the floor even when signatures and proof are valid.',
 };
 
 export function headline(d) {

@@ -14,6 +14,13 @@
 //!
 //! Bad ML-DSA signatures trap in the host verifier (CAP-87); there is no
 //! error code for them. Distinct errors cover contract-controlled checks.
+//!
+//! There is deliberately no admin withdraw. USDC held by the router can
+//! only leave through `route` after every gate passes; an admin recovery
+//! path, even paused and evented, would let one key drain the treasury
+//! and break that claim. The cost is that USDC sent here is stuck if the
+//! gates can never pass again, so fund only what is meant to be routed
+//! (see docs/LIMITS.md).
 use scrub_common::{
     report_message, route_message, verify_groth16, verify_ml_dsa_65, AttestorSig, CctpClient,
     Groth16Proof, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError, VerificationKey,
@@ -69,6 +76,7 @@ pub struct RouteRecord {
 enum DataKey {
     Config,
     Paused,
+    LastEpoch,
     Attestation(BytesN<32>),
     Nonce(u64),
     Route(BytesN<32>),
@@ -84,6 +92,11 @@ impl Router {
     pub fn __constructor(env: Env, config: RouterConfig) {
         env.storage().instance().set(&DataKey::Config, &config);
         env.storage().instance().set(&DataKey::Paused, &false);
+        // Epochs start at 1 and must strictly increase. last_epoch only
+        // moves on a successful attestation, so a failed attempt does not
+        // consume its epoch and an old report can never be replayed after
+        // the attestation it produced has expired.
+        env.storage().instance().set(&DataKey::LastEpoch, &0u64);
     }
 
     fn extend_ttl(env: &Env) {
@@ -201,6 +214,25 @@ impl Router {
             .publish((symbol_short!("gate"), symbol_short!("rep_sig")), true);
         let attestor_id = signers.get(0).unwrap().attestor_id;
 
+        // Gate: epoch must strictly increase. A replayed or older report
+        // is rejected even with valid signatures and a valid proof, so an
+        // expired attestation cannot be refreshed by resubmitting it.
+        if report.epoch <= Self::last_epoch(env.clone()) {
+            env.events()
+                .publish((symbol_short!("gate"), symbol_short!("epoch")), false);
+            return Err(ScrubError::EpochReplay);
+        }
+        // Gate: on-chain reserve ratio floor. Attestors sign min_ratio_bps,
+        // but the contract does not trust them to pick a sane floor:
+        // reserves must cover at least 100% of liabilities (10000 bps).
+        // Checked before the proof so a low floor fails by name even when
+        // the proof itself is valid for that floor.
+        if report.min_ratio_bps < 10_000 {
+            env.events()
+                .publish((symbol_short!("gate"), symbol_short!("ratio")), false);
+            return Err(ScrubError::ReserveRatioTooLow);
+        }
+
         // Public signals: [commitment, epoch, min_ratio_bps]
         if public_signals.len() != 3 {
             return Err(ScrubError::InvalidPublicSignals);
@@ -238,6 +270,10 @@ impl Router {
             commitment: report.commitment,
             expires_at: env.ledger().timestamp() + cfg.attestation_ttl_secs,
         };
+        // Consume the epoch only now that every attestation gate passed.
+        env.storage()
+            .instance()
+            .set(&DataKey::LastEpoch, &report.epoch);
         env.storage()
             .persistent()
             .set(&DataKey::Attestation(attestation_id.clone()), &attestation);
@@ -251,6 +287,15 @@ impl Router {
             attestation_id.clone(),
         );
         Ok(attestation_id)
+    }
+
+    /// Highest epoch accepted so far (0 before the first attestation).
+    /// The next report must use a strictly greater epoch.
+    pub fn last_epoch(env: Env) -> u64 {
+        env.storage()
+            .instance()
+            .get(&DataKey::LastEpoch)
+            .unwrap_or(0)
     }
 
     pub fn get_attestation(env: Env, attestation_id: BytesN<32>) -> Option<Attestation> {

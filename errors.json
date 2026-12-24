@@ -139,6 +139,18 @@
       "name": "LimitOutOfBounds",
       "message": "That admin limit is outside the on-chain allowed bounds.",
       "nextAction": "Choose a value inside the documented bounds."
+    },
+    {
+      "code": 24,
+      "name": "EpochReplay",
+      "message": "That report epoch was already used or is older than the last accepted epoch.",
+      "nextAction": "Sign a fresh report with an epoch greater than the router last_epoch."
+    },
+    {
+      "code": 25,
+      "name": "ReserveRatioTooLow",
+      "message": "The signed minimum reserve ratio is below 10000 bps (100% coverage).",
+      "nextAction": "Re-sign the report with min_ratio_bps of at least 10000 and regenerate the proof."
     }
   ]
 }

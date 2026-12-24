@@ -149,7 +149,7 @@ export function GateCards() {
         techSummary="Technical detail: how the reserves proof works"
         techBody={
           <p>
-            On-chain proof is Groth16 over BN254, verified with Soroban host functions. The proof is bound to the signed report’s Poseidon commitment, so a proof generated for a different report fails with CommitmentMismatch #3. Only the statements “reserves cover liabilities” and the report commitment are revealed; individual balances stay private. G1 and IC points are checked on-chain; G2 validation is whatever the Soroban pairing host function enforces. Recorded status in <code>deployments.json</code>: <code>{orUnavailable(g.zkReservesProof)}</code>.
+            On-chain proof is Groth16 over BN254, verified with Soroban host functions. The proof is bound to the signed report’s Poseidon commitment, so a proof generated for a different report fails with CommitmentMismatch #3. Report epochs must strictly increase (EpochReplay #24), so an expired attestation cannot be refreshed by replaying an old report, and the signed minimum reserve ratio has an on-chain floor of 10000 bps (ReserveRatioTooLow #25). Only the statements “reserves cover liabilities” and the report commitment are revealed; individual balances stay private. G1 and IC points are checked on-chain; G2 validation is whatever the Soroban pairing host function enforces. Recorded status in <code>deployments.json</code>: <code>{orUnavailable(g.zkReservesProof)}</code>.
           </p>
         }
       />
@@ -183,7 +183,7 @@ export function GateCards() {
         techSummary="Technical detail: post-quantum signatures and trust assumptions"
         techBody={
           <p>
-            Signatures are ML-DSA-65, verified through Stellar’s native CAP-87 host function. The treasurer signature covers amount, destination, vault, nonce, expiry and rail choice; the attestor signatures bind <code>min_ratio_bps</code>. A bad signature traps the host verifier (no numbered contract error). Distinct attestors are admin-registered with a possession proof at registration, so distinctness is still an admin-trust assumption. Recorded status: <code>{orUnavailable(g.mlDsaAuthorization)}</code>.
+            Signatures are ML-DSA-65, verified through Stellar’s native CAP-87 host function. The treasurer signature covers amount, destination, vault, nonce, expiry and rail choice; the attestor signatures bind <code>min_ratio_bps</code> and the report epoch. A bad signature traps the host verifier (no numbered contract error). Distinct attestors are admin-registered with a possession proof at registration, so distinctness is still an admin-trust assumption. Recorded status: <code>{orUnavailable(g.mlDsaAuthorization)}</code>.
           </p>
         }
       />
@@ -197,7 +197,7 @@ export function GateCards() {
         techSummary="Technical detail: the policy circuit breaker"
         techBody={
           <p>
-            Policy is checked on Stellar before the burn: spending cap (PolicyLimit #8), destination allowlist (DestinationNotAllowed #13), vault allowlist (VaultNotAllowed #14), single-use route nonce (NonceUsed #6), route expiry (Expired #7), rail allowlist (RailNotAllowed #22) and an emergency pause (Paused #9). Quorum limit changes are bounded on-chain (LimitOutOfBounds #23) and emit events, and admin transfer is two-step, though the admin remains a trusted operator. Contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses. Recorded status: <code>{orUnavailable(g.policyCircuitBreaker)}</code>.
+            Policy is checked on Stellar before the burn: spending cap (PolicyLimit #8), destination allowlist (DestinationNotAllowed #13), vault allowlist (VaultNotAllowed #14), single-use route nonce (NonceUsed #6), route expiry (Expired #7), rail allowlist (RailNotAllowed #22) and an emergency pause (Paused #9). There is no admin withdraw: USDC in the router can only leave through a route that passes every gate. Quorum limit changes are bounded on-chain (LimitOutOfBounds #23) and emit events, and admin transfer is two-step, though the admin remains a trusted operator. Contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses. Recorded status: <code>{orUnavailable(g.policyCircuitBreaker)}</code>.
           </p>
         }
       />

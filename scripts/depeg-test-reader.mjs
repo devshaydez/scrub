@@ -79,7 +79,7 @@ await invoke(deployer, router.contractId, "allow_vault", [scBytes(vault32), scBo
 
 const REPORT = {
   balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: "12345678901234567890", epoch: "7", min_ratio_bps: "15000",
+  liabilities: "1000000", salt: "12345678901234567890", epoch: "1", min_ratio_bps: "15000", // fresh test router: last_epoch is 0
 };
 function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
   const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch));
@@ -107,9 +107,9 @@ const { proof, publicSignals } = await generateReservesProof(REPORT);
 const valuation = btc14 / 10_000_000n;
 const signers = [1, 2].map((id) => {
   const key = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys", id === 1 ? "attestor.json" : `attestor${id}.json`), "utf8"));
-  return { id, publicKeyHex: key.publicKey, signature: ml_dsa65.sign(reportMessage(7, valuation, commitmentBuf, id), Buffer.from(key.secretKey, "hex")) };
+  return { id, publicKeyHex: key.publicKey, signature: ml_dsa65.sign(reportMessage(1, valuation, commitmentBuf, id), Buffer.from(key.secretKey, "hex")) };
 });
-const report = scStruct({ epoch: scU64(7), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
+const report = scStruct({ epoch: scU64(1), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
 const signals = scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex"))));
 const attest = await invoke(deployer, router.contractId, "submit_attestation",
   [signersScVal(signers), report, proofToScVal(proof), signals], "test attest 2-of-3");

@@ -146,10 +146,10 @@ test('attack with recorded passing results in deployments.json exits zero and la
   assert.match(text(), /RESULT: all 9 attack scenarios/);
 });
 
-test('error registry covers codes 1-21 with plain English', () => {
+test('error registry covers codes 1-25 with plain English', () => {
   const { io, text } = capture();
   assert.equal(cmdErrors({}, io), 0);
-  for (let c = 1; c <= 21; c++) assert.match(text(), new RegExp(`#${c} `));
+  for (let c = 1; c <= 25; c++) assert.match(text(), new RegExp(`#${c} `));
   const one = capture();
   assert.equal(cmdErrors({ code: 19 }, one.io), 0);
   assert.match(one.text(), /PegBroken/);

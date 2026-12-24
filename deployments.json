@@ -1,15 +1,15 @@
 {
   "headlineRoute": {
     "funding": {
-      "swapTx": "798fed884a59b8f724ffb37b050f8599af8ef30d75ebd7e46cd1a9e37d7ae220",
-      "transferTx": "710bffec867f1f4ecccfd9fc7c81052d445892a510bc815eca1f21f27354ec0c",
-      "amountUsdc": "3",
+      "swapTx": "f5db93fea2b14f7099912f2bd8753e1d286b1d1b42c43fe10d5c4a23e99c206b",
+      "transferTx": "93c72c3b5589321c767e525da8f55118e34aa4086a55fb597df0f59bba1672d1",
+      "amountUsdc": "2",
       "source": "SDEX path payment XLM -> USDC, SAC transfer deployer -> router"
     },
-    "note": "Fresh headline route 2026-12-21 on the fresh Phase B deployment: epoch 8 attestation, nonce 1, burn/mint/credit/supply/Axelar/LayerZero share one route ID credited in the fresh vault.",
+    "note": "Fresh headline route 2026-12-24 on the fresh deployment: epoch 1 attestation, nonce 1, burn/mint/credit/supply/Axelar/LayerZero share one route ID credited in the fresh vault.",
     "oraclePricesAtAttest": {
-      "readAtUtc": "2026-12-21T08:53:26.000Z",
-      "valuationBtcUsd1e7": "455838331983",
+      "readAtUtc": "2026-12-24T21:23:14.000Z",
+      "valuationBtcUsd1e7": "484674910517",
       "quorum": [
         {
           "agree_count": 3,
@@ -19,50 +19,50 @@
             {
               "agrees": true,
               "fresh": true,
-              "price": "9997891",
+              "price": "9996651",
               "source": "reflector",
-              "timestamp": "1797843000"
+              "timestamp": "1798147200"
             },
             {
               "agrees": true,
               "fresh": true,
-              "price": "9997994",
+              "price": "9997795",
               "source": "redstone",
-              "timestamp": "1797825531"
+              "timestamp": "1798109574"
             }
           ],
           "readings": [
             {
               "agrees": true,
               "fresh": true,
-              "price": "455838331983",
+              "price": "484674910517",
               "source": "reflector",
-              "timestamp": "1797843000"
+              "timestamp": "1798147200"
             },
             {
               "agrees": true,
               "fresh": true,
-              "price": "455338748509",
+              "price": "485598690806",
               "source": "redstone",
-              "timestamp": "1797841341"
+              "timestamp": "1798145809"
             },
             {
               "agrees": true,
               "fresh": true,
-              "price": "456431630000",
+              "price": "485836161254",
               "source": "chainlink",
-              "timestamp": "1797841004"
+              "timestamp": "1798145804"
             }
           ]
         },
         0
       ]
     },
-    "vault": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
+    "vault": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
     "amountBurnedUsdc": "1",
     "stateBefore": {
-      "readAtUtc": "2026-12-21T08:53:20.621Z",
-      "block": 74606662,
+      "readAtUtc": "2026-12-24T21:23:08.276Z",
+      "block": 76127601,
       "totalAssets": "0",
       "totalShares": "0",
       "accountedAssets": "0",
@@ -71,56 +71,56 @@
       "aTokenBalance": "0",
       "unsyncedYield": "0",
       "backing": "0",
-      "liquidityIndex": "1.0345637845",
-      "supplyAprPct": "1.2471"
+      "liquidityIndex": "1.0347035185",
+      "supplyAprPct": "1.2476"
     },
-    "attestTx": "958abf95f1c26b2d7d8426151e85d36dc6483d0bc7c7ba11cb48e89602059df1",
-    "attestCpu": 38252855,
-    "attestationId": "5fe820f93eeaf16fb7de6b6968209d04072ca43f3f13c48912136a2475cce54f",
-    "epoch": 8,
-    "reportCommitment": "0262a1b7d63282efc8299714ba7a4fd38d726c3bb1ce8e02cb9659ef1cadaedc",
-    "valuationBtcUsd1e7": "455838331983",
+    "attestTx": "0ea818d4d8edeec1055098bd1349bf38adcb309b551bbdd6d03765a8af986e10",
+    "attestCpu": 38374233,
+    "attestationId": "f5b6e75cfda239666638f261ef31c6e8e85224654a458f5b50063315462b2e49",
+    "epoch": 1,
+    "reportCommitment": "0cc3d67d712a6d3827b2238b5b924ace45c6709b51295abc43a1a1a381ad80e6",
+    "valuationBtcUsd1e7": "484674910517",
     "attestMeta": {
-      "ledger": 6363910,
-      "createdAtUtc": "2026-12-21T08:53:26.000Z",
+      "ledger": 6424747,
+      "createdAtUtc": "2026-12-24T21:23:14.000Z",
       "status": "SUCCESS"
     },
-    "evmBlockBeforeBurn": 74606703,
+    "evmBlockBeforeBurn": 76127638,
     "liquidBeforeMint": "0",
-    "burnTx": "f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6",
-    "burnCpu": 12739224,
-    "routeId": "3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca",
+    "burnTx": "9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1",
+    "burnCpu": 12751596,
+    "routeId": "82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02",
     "nonce": 1,
     "burnMeta": {
-      "ledger": 6363911,
-      "createdAtUtc": "2026-12-21T08:53:31.000Z",
+      "ledger": 6424748,
+      "createdAtUtc": "2026-12-24T21:23:19.000Z",
       "status": "SUCCESS"
     },
     "mintedUsdc6dec": "940000",
-    "mintTx": "0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9",
-    "mintBlock": 74606749,
+    "mintTx": "0x27020d770aeed616098759d50c5f790d0b893d583e333c01d31faa3220165c91",
+    "mintBlock": 76127689,
     "irisStatus": "complete",
-    "eventNonce": "0x554b480a68f9e3823500359fb6318645ca39c997f76fa6b0421f995a369c7652",
+    "eventNonce": "0x9b41e7806e5678c2e611d9a580f30f1ff2832411501450188f7b5e8a2bb11c69",
     "mintMeta": {
-      "from": "0xeA144655E1bA19c4d428569266E21a25BFad7835",
+      "from": "0x39396b24dc4B170E7A179D28A3c9638A3935fEEc",
       "to": "0xE737e5cEBEEBa77EFE34D4aa090756590b1CE275",
-      "block": 74606749,
-      "timestampUtc": "2026-12-21T08:53:38.000Z",
-      "gasUsed": "186860",
+      "block": 76127689,
+      "timestampUtc": "2026-12-24T21:23:26.000Z",
+      "gasUsed": "186894",
       "gasPriceWei": "6500000",
-      "feeWei": "1214590000000",
+      "feeWei": "1214811000000",
       "status": 1
     },
-    "mintGasPayer": "0xeA144655E1bA19c4d428569266E21a25BFad7835",
+    "mintGasPayer": "0x39396b24dc4B170E7A179D28A3c9638A3935fEEc",
     "cctpFeeUsdc6dec": "60000",
-    "creditTx": "0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6",
-    "creditBlock": 74606809,
-    "positionCommitment": "0x260df1d913a1f52a76021ba4bf291cfd54f2048390aff524c58b7f5592207d8b",
+    "creditTx": "0x170230baa62a356f4bd2a201e4f3c4794a81f720f89f4a0101bdb11fb8cc04d6",
+    "creditBlock": 76127757,
+    "positionCommitment": "0x0dcd8c84bd2be0d05fd0eb94da476bc0c5887d42813e76ebffac4d57fbf83d40",
     "creditMeta": {
       "from": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
-      "to": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-      "block": 74606809,
-      "timestampUtc": "2026-12-21T08:53:50.000Z",
+      "to": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+      "block": 76127757,
+      "timestampUtc": "2026-12-24T21:23:40.000Z",
       "gasUsed": "241822",
       "gasPriceWei": "6000000",
       "feeWei": "1450932000000",
@@ -132,8 +132,8 @@
       "active": true
     },
     "stateAfterCredit": {
-      "readAtUtc": "2026-12-21T08:53:54.188Z",
-      "block": 74606831,
+      "readAtUtc": "2026-12-24T21:23:43.773Z",
+      "block": 76127778,
       "totalAssets": "940000",
       "totalShares": "940000",
       "accountedAssets": "940000",
@@ -142,24 +142,24 @@
       "aTokenBalance": "0",
       "unsyncedYield": "0",
       "backing": "940000",
-      "liquidityIndex": "1.0345637845",
-      "supplyAprPct": "1.2471"
+      "liquidityIndex": "1.0347035185",
+      "supplyAprPct": "1.2476"
     },
-    "supplyTx": "0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3",
-    "supplyBlock": 74606835,
+    "supplyTx": "0x15ff3e57f110f325e1efcf5bdd6ada2ef4161fe5ae1ab26a294957d88e0d7cac",
+    "supplyBlock": 76127783,
     "supplyMeta": {
       "from": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
-      "to": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-      "block": 74606835,
-      "timestampUtc": "2026-12-21T08:53:55.000Z",
+      "to": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+      "block": 76127783,
+      "timestampUtc": "2026-12-24T21:23:45.000Z",
       "gasUsed": "262982",
       "gasPriceWei": "6000000",
       "feeWei": "1577892000000",
       "status": 1
     },
     "stateAfterSupply": {
-      "readAtUtc": "2026-12-21T08:53:59.189Z",
-      "block": 74606856,
+      "readAtUtc": "2026-12-24T21:23:48.920Z",
+      "block": 76127805,
       "totalAssets": "940000",
       "totalShares": "940000",
       "accountedAssets": "940000",
@@ -168,13 +168,21 @@
       "aTokenBalance": "940000",
       "unsyncedYield": "0",
       "backing": "940000",
-      "liquidityIndex": "1.0345944044",
-      "supplyAprPct": "1.2472"
+      "liquidityIndex": "1.0347188920",
+      "supplyAprPct": "1.2476"
+    },
+    "timing": {
+      "attestUtc": "2026-12-24T21:23:14.000Z",
+      "burnUtc": "2026-12-24T21:23:19.000Z",
+      "mintUtc": "2026-12-24T21:23:26.000Z",
+      "creditUtc": "2026-12-24T21:23:40.000Z",
+      "supplyUtc": "2026-12-24T21:23:45.000Z",
+      "attestToSupplySeconds": 31
     },
     "creditedRoutesRouteId": true,
     "stateFinal": {
-      "readAtUtc": "2026-12-21T08:54:12.353Z",
-      "block": 74606920,
+      "readAtUtc": "2026-12-24T21:24:07.381Z",
+      "block": 76127897,
       "totalAssets": "940000",
       "totalShares": "940000",
       "accountedAssets": "940000",
@@ -183,33 +191,33 @@
       "aTokenBalance": "940000",
       "unsyncedYield": "0",
       "backing": "940000",
-      "liquidityIndex": "1.0345944044",
-      "supplyAprPct": "1.2472"
+      "liquidityIndex": "1.0347188920",
+      "supplyAprPct": "1.2476"
     },
     "yieldReadBack": {
-      "vault": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-      "blockBefore": 74609967,
-      "readAtBeforeUtc": "2026-12-21T09:04:21.394Z",
-      "totalAssetsBefore": "940001",
-      "blockAfter": 74610071,
-      "readAtAfterUtc": "2026-12-21T09:04:42.306Z",
-      "totalAssetsAfter": "940001",
-      "supplyRateRay": "12472139232581843849696229"
+      "vault": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+      "blockBefore": 76131094,
+      "readAtBeforeUtc": "2026-12-24T21:34:46.907Z",
+      "totalAssetsBefore": "940000",
+      "blockAfter": 76131198,
+      "readAtAfterUtc": "2026-12-24T21:35:07.577Z",
+      "totalAssetsAfter": "940000",
+      "supplyRateRay": "12476111570021628710753120"
     },
     "axelar": {
-      "sendTx": "c3efcef12624ae4db1f3722b906eb1249a56075af79e3ae4201b5c5bfdb00f06",
-      "approveTx": "0x420d7912103413ee776d4a4d811bb7ae78286362c6e681495612fa636eee7b8f",
-      "executeTx": "0xa4ebc6052b05ae0446a5bb371868c2ba80d76629041e190fe3cf0cdc5575dc7f",
-      "receiver": "0xC3e8eeF94933a8652724225a74aD4deA1a836682",
+      "sendTx": "9429bfc7fc909ec787ea10d07a906bbb982320c1d8424463febde11119afc833",
+      "approveTx": "0xd8515813d65201df4c7af3ab6c516490254a2fcc1e06a20be5decbcca1111c77",
+      "executeTx": "0xac1a15d7f26c74e3a6e83983e53153f6efd0a7163352367db7233673aee570a4",
+      "receiver": "0x9f3Df5914Cbb19b5F004cdD77B479C6dB4433C02",
       "executedCount": 1,
-      "commandId": "0x59c856b6b2455a5adfa4ff433a09719f966a6f8b706341e644e7fbc9fe6eed97",
-      "gasPaidStroops": "2724985"
+      "commandId": "0x03537dbdf47dcea042e8870d08c306fec209178f2fd4867133196a5a356c2d4b",
+      "gasPaidStroops": "2893440"
     },
     "layerzero": {
-      "sendTx": "ec07bcc959fcab80fbbe45bc721f3499ff23051ff84efb08a70c9b1d63c4cd3c",
-      "deliveryTx": "0xae11556a1360598e0ac82a52d038df827941ea11a2e524d7d41ec6655bef5e0d",
-      "receiver": "0xCf302561D3d2968d106Ef44D06e9c1fa3646C8b6",
-      "guid": "0xa70407302667571b5cf94b832c5fcd5606927a5846b3d4ec0adc4b3fed26b08c",
+      "sendTx": "d6dffbabfdf4d1a0ae38ec61fa2ba9a2310ec6286dc6a1c07dbacad5b875302a",
+      "deliveryTx": "0xcad7afdb38c2cd39570ad817550c607fc855f9b469b984c4af2cc314f833e7a3",
+      "receiver": "0xE3864Dbe7e77eeeEb02fabE1cfbc3670cE49F8b2",
+      "guid": "0xa1fc420f72377e3acd77c9cb95f44763cd3b4f45aa086a79943cdff728a5ff16",
       "nonce": 1,
       "receivedCount": 1,
       "nativeFeeStroops": 2843541
@@ -217,44 +225,44 @@
   },
   "network": "testnet",
   "freshDeploy": {
-    "startedAtUtc": "2026-12-21T08:50:53.957Z",
-    "note": "Fresh redeploy after Phase B contract fixes; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final).",
-    "deployedAtUtc": "2026-12-21T08:52:37.003Z"
+    "startedAtUtc": "2026-12-24T21:21:00.478Z",
+    "note": "Fresh redeploy after epoch monotonicity (EpochReplay #24) and reserve ratio floor (ReserveRatioTooLow #25) fixes; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final).",
+    "deployedAtUtc": "2026-12-24T21:22:46.095Z"
   },
   "contracts": {
-    "attestorRegistry": "CCUE2D5NXPIZRNYFPFKTO37JMPBSKPY3ULJ5XBA3USY7XFK2XVZELWNX",
-    "quorum": "CAPFFNYHAYEOA5IEVXD5UKU3XUXC4OCL33SAN6BVDA5PXEQ5KKC5XBS3",
-    "router": "CAIWA2IYY2AWTIOMT4Y54HU7P2LFLXCSG36T477J2FLXFYNTF445SXI5",
-    "axelarAdapter": "CCH224CODUEJ5R7JYJ4HFT3TFIMRTPX272QQSL2QNKX5PA4JKZWP5EP4",
-    "layerzeroAdapter": "CDXW3QVNIT6JD254NUXDC33F62CBFYCZEPLUYXVIQLV5CNIAGG6V74KL",
-    "axelarReceiverBaseSepolia": "0xC3e8eeF94933a8652724225a74aD4deA1a836682",
-    "layerzeroReceiverArbSepolia": "0xCf302561D3d2968d106Ef44D06e9c1fa3646C8b6",
-    "testPegReader": "CC4SSMGMLELI2INWAEIXSFQJZS35LT4Y334WMDHTNCLWXLCEDY7MXA3P"
+    "attestorRegistry": "CAF2PVJUH6WS5TAK2I65XYCF63BUJ7P6E3BERUR4RVTQOGDTPYWZS4PQ",
+    "quorum": "CAJDBQCAHHWX7JMNGDRM7EIOLRFPDTDCYZ7A5J42BEBXPLDEBDL7HTAP",
+    "router": "CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ",
+    "axelarAdapter": "CBQITYQVCQGK6KYBEGOMSJDS5JZ6ZM6ICIXZGNN4E6AJMLOAZHECPVX7",
+    "layerzeroAdapter": "CCPRV3JL6EHRRW6NOZGZBNU4PDK4LTVWXLGYUCVC73K4ROQXXWSHVCTS",
+    "axelarReceiverBaseSepolia": "0x9f3Df5914Cbb19b5F004cdD77B479C6dB4433C02",
+    "layerzeroReceiverArbSepolia": "0xE3864Dbe7e77eeeEb02fabE1cfbc3670cE49F8b2",
+    "testPegReader": "CCLSKAKBJNXYKT3DYOTSFBNVYELNEVSWQB7Y4DAGAYPB2QFQGJPXAJIR"
   },
   "txs": {
-    "deploy_attestorRegistry": "b2dc0f22fb6b5fb5827d7603f0be7ef00c0d17f466356e3d2d10be043261068a",
-    "upload_attestorRegistry": "e98edb799d42e2b314cc53f8ddbca878e7ba0e855a1d1a4032d970b833599b27",
-    "deploy_quorum": "3cb6a1ade60d702517b88b62c1ab2096f70d54a6f6a7161256832bfffb3a3103",
-    "upload_quorum": "c15dbae33e858acac6fc9514cb2b32bac6dbd7a9d165c0cd292eac94bd3000e8",
-    "deploy_router": "afb611797fef8b328dd5988d69c3136c89734cd7bc16e803e0cde66122461dd2",
-    "upload_router": "dbcfbd26215f37bbe8a713e9bf7b008860d6a19d271ac75e9bba9357c6e3c70b",
-    "deploy_axelarAdapter": "bb84cafa857c8160eaceda093c56b7daaf237d7b3a0b4b1456a91bff8ef2b357",
-    "upload_axelarAdapter": "1c3879435da2cbf4b979a887f86553df6dc212b899499693f5e8f21ebf4b8051",
-    "deploy_layerzeroAdapter": "3414e89427ceef212bfc1734a79b3f46b62fcf1888105619d0dab12cfd8c9f33",
-    "upload_layerzeroAdapter": "0d3f9a21badab5d20a734f07b5a64a6d262f43433b56a9e7d6372a976912469f",
-    "add_attestor": "9f29414bf346353ef71a2abdc496c3b047f21600c4d8eb4846f70dba7ba7020c",
-    "add_attestor_2": "5f76cdcc8733ef7c86dff68ecaa8a97a46766d38dc5077f01bf761ba0cd14235",
-    "add_attestor_3": "b692d1000620ff31fc4c2f17a4165af37aca0ed301fb852cb1d66bc2744f4c30",
-    "allow_destination": "defa4851408f5d3efa46235aeac0dd8352a1480b60e6a58646d5b6a08d1b0568",
-    "allow_vault": "fe6eeef7c6d0930c97fa54f2872aa5497f53ae04182819972d80f0dd09644491",
-    "layerzero_set_delegate": "1308c8897e62f4fd5db8bec20f9884c89ffe5a63b161253587eb8c932cf51abf",
-    "usdc_swap": "798fed884a59b8f724ffb37b050f8599af8ef30d75ebd7e46cd1a9e37d7ae220",
-    "fund_router_usdc": "710bffec867f1f4ecccfd9fc7c81052d445892a510bc815eca1f21f27354ec0c",
-    "attest": "958abf95f1c26b2d7d8426151e85d36dc6483d0bc7c7ba11cb48e89602059df1",
-    "cctpBurn": "f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6",
-    "route": "f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6",
-    "cctpMint": "0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9",
-    "cctpMintBaseSepolia": "0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9"
+    "deploy_attestorRegistry": "c823bf919b81c2b15ce7d494e3db559ae61070b79cc849d9c7246171cd1296b7",
+    "upload_attestorRegistry": "ad7873c10317a5e465419dad7a3bd577fa04e62a635401bdf9abc2d465c974b4",
+    "deploy_quorum": "4f13507be4551c5f07dcfcc6f84b58c55c45061b94dd4c4cd14bc925f701d00d",
+    "upload_quorum": "92f34048aa39f139e00761f68a9ff0b9ef056a4cba4e66270fffebce3033f6a1",
+    "deploy_router": "ff9d53bee21176d06160c8caed53884f4147d025c59ec0d620cec719f9852779",
+    "upload_router": "86c4ddff4060dbcd8806840022d40d7921aaf994cef2f28104c2d5c66e5f24f4",
+    "deploy_axelarAdapter": "6c1c256be64544556409524343b64135570494dd50d32b14782fffbadd8478a8",
+    "upload_axelarAdapter": "5e33fd8de0857fad7e14362b23533832f6d13dfa89265a9a39e66a86774ede8e",
+    "deploy_layerzeroAdapter": "41ee10d9a3394d9094b21b0f9a2763fe162066e362bf150afb7476afb6b33f50",
+    "upload_layerzeroAdapter": "810fea34e2e897c60b446b2ef1f6f389c28d7d87c213382276e1e007b24a0d5c",
+    "add_attestor": "c2b8531e807861ec65e352c3ba0224230ca45cd1eae040c7203a16fcc30436c8",
+    "add_attestor_2": "d03fc964885ee25ee4aaf9c2c29b581a59b9028e51654280c7e73cefb75b1c37",
+    "add_attestor_3": "2a233c1b102a0302f0c9c4b0dfe8272aefac692ce13bb98bd579c94f1e656340",
+    "allow_destination": "81084bcb2a3b36025f91ab6bd5c993255cd01e9c52437cc8cce153c65429414a",
+    "allow_vault": "65a12ef818dee9d598652534d64438d4eadfd1662686ace43fcd51155959330b",
+    "layerzero_set_delegate": "af0063f60071c56e9067f8e002e4380994f94bee67912de2ff0ce0da8423aeaf",
+    "usdc_swap": "f5db93fea2b14f7099912f2bd8753e1d286b1d1b42c43fe10d5c4a23e99c206b",
+    "fund_router_usdc": "93c72c3b5589321c767e525da8f55118e34aa4086a55fb597df0f59bba1672d1",
+    "attest": "0ea818d4d8edeec1055098bd1349bf38adcb309b551bbdd6d03765a8af986e10",
+    "cctpBurn": "9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1",
+    "route": "9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1",
+    "cctpMint": "0x27020d770aeed616098759d50c5f790d0b893d583e333c01d31faa3220165c91",
+    "cctpMintBaseSepolia": "0x27020d770aeed616098759d50c5f790d0b893d583e333c01d31faa3220165c91"
   },
   "attacks": [
     {
@@ -354,23 +362,37 @@
       "expected": "/Error\\(Contract, #22\\)/",
       "result": "BLOCKED",
       "detail": "HostError: Error(Contract, #22)"
+    },
+    {
+      "name": "replayed attestation epoch",
+      "gate": "attestation epoch monotonicity (EpochReplay #24)",
+      "expected": "/Error\\(Contract, #24\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #24)"
+    },
+    {
+      "name": "reserve ratio below floor",
+      "gate": "reserve ratio floor 10000 bps (ReserveRatioTooLow #25)",
+      "expected": "/Error\\(Contract, #25\\)/",
+      "result": "BLOCKED",
+      "detail": "HostError: Error(Contract, #25)"
     }
   ],
   "deployer": "GACBI4CTLJRQTW4AC2NWKSVJTK6IH35J4XGS6FYZUUETXJV5RL72HY5S",
   "cpu": {
-    "submit_attestation": 38252855,
-    "route_rail_0": 12739224
+    "submit_attestation": 38374233,
+    "route_rail_0": 12751596
   },
   "artifactHashes": {
     "wasm": {
       "attestorRegistry": "c8a2703fd9a80374e633938f8b933e131bacd34eb4cdbda552fdc1425a5f876e",
-      "quorum": "3526a44e9777475014a2e033b057232ed4a2ea847e672ff226d413fb20e34788",
-      "router": "ff85086796d71a417c2666e0e892afb6dbb57fff4bb96f640bb3017433e6c44b",
+      "quorum": "65838d862097ffebfb60d88613e4b1fb569225edec98a90d0fb446f99213c40f",
+      "router": "5b54edb9dd945d0fa217c3fe0c6ca771b758294745ee118e639cfa1197b545e0",
       "axelarAdapter": "4c7ff38f3ea154850d0932e4216d0685468dcb17c572bcb3ba1bf944e04622e2",
       "layerzeroAdapter": "1bf1d77b4906c743d9e6e9159325b76a6300272e5324127559c72af8f3c1f97a",
       "testPegReader": "233925aa1b0e856ba7bd6b200fc191cd8f995f34e6737abf9c6a1a5d085b5653",
-      "testQuorum": "3526a44e9777475014a2e033b057232ed4a2ea847e672ff226d413fb20e34788",
-      "testRouter": "ff85086796d71a417c2666e0e892afb6dbb57fff4bb96f640bb3017433e6c44b"
+      "testQuorum": "65838d862097ffebfb60d88613e4b1fb569225edec98a90d0fb446f99213c40f",
+      "testRouter": "5b54edb9dd945d0fa217c3fe0c6ca771b758294745ee118e639cfa1197b545e0"
     },
     "evmBytecodeSha256": {
       "positionVerifier": "df371e596d34a2c496ab834d4340d44c00c94caf240e3a1337b994c6d3be45db",
@@ -398,7 +420,7 @@
     "pythReader": "unverified, paid subscription, not in quorum",
     "diaReader": "unavailable, archived testnet instance",
     "bandReader": "unavailable, archived testnet instance",
-    "usdcPegGate": "real, Reflector + RedStone USDC/USD 0.99-1.01 fail closed PegBroken #19, route f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6"
+    "usdcPegGate": "real, Reflector + RedStone USDC/USD 0.99-1.01 fail closed PegBroken #19, route 9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1"
   },
   "oracles": {
     "valuationAsset": "BTC/USD",
@@ -431,36 +453,32 @@
     "gateway": "CB2JYOOZPHO43R57TC5PXV22QICKIDC5NKRF62BZG2J6JYFUIQPIAYY3",
     "gasService": "CCLZOCGHHC6F6JCZHEUP53LDQHRBPPCNRYXOVFZFS3O63OGRC47CKCGV",
     "xlmToken": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-    "adapter": "CCH224CODUEJ5R7JYJ4HFT3TFIMRTPX272QQSL2QNKX5PA4JKZWP5EP4",
+    "adapter": "CBQITYQVCQGK6KYBEGOMSJDS5JZ6ZM6ICIXZGNN4E6AJMLOAZHECPVX7",
     "destinationChain": "base-sepolia",
     "approvedGateway": "0xe432150cce91c13a887f7D836923d5597adD8E31",
-    "receiver": "0xC3e8eeF94933a8652724225a74aD4deA1a836682",
-    "receiverDeployTx": "0x13c9442f3b38333365a7856d7c37f9572dcf03360f41e182f397e394a490110e",
+    "receiver": "0x9f3Df5914Cbb19b5F004cdD77B479C6dB4433C02",
+    "receiverDeployTx": "0x121f2a0168063403ed9b897c1e8cc907780f9fabe4c8a1bd5999e311a511e77c",
     "receiverGateway": "0xe432150cce91c13a887f7D836923d5597adD8E31",
     "receiverTrustedSourceChain": "stellar-2026-q1-2",
-    "receiverTrustedSourceAddress": "CCH224CODUEJ5R7JYJ4HFT3TFIMRTPX272QQSL2QNKX5PA4JKZWP5EP4",
-    "executeDestination": "0xC3e8eeF94933a8652724225a74aD4deA1a836682",
+    "receiverTrustedSourceAddress": "CBQITYQVCQGK6KYBEGOMSJDS5JZ6ZM6ICIXZGNN4E6AJMLOAZHECPVX7",
+    "executeDestination": "0x9f3Df5914Cbb19b5F004cdD77B479C6dB4433C02",
     "previousDispatches": [],
-    "executeSendTx": "c3efcef12624ae4db1f3722b906eb1249a56075af79e3ae4201b5c5bfdb00f06",
-    "executeGasPaidStroops": "2724985",
-    "executePayloadRouteId": "3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca",
-    "approveTx": "0x420d7912103413ee776d4a4d811bb7ae78286362c6e681495612fa636eee7b8f",
-    "executeTx": "0xa4ebc6052b05ae0446a5bb371868c2ba80d76629041e190fe3cf0cdc5575dc7f",
+    "executeSendTx": "9429bfc7fc909ec787ea10d07a906bbb982320c1d8424463febde11119afc833",
+    "executeGasPaidStroops": "2893440",
+    "executePayloadRouteId": "82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02",
+    "approveTx": "0xd8515813d65201df4c7af3ab6c516490254a2fcc1e06a20be5decbcca1111c77",
+    "executeTx": "0xac1a15d7f26c74e3a6e83983e53153f6efd0a7163352367db7233673aee570a4",
     "executed": true,
     "executedCount": 1,
-    "executeCommandId": "0x59c856b6b2455a5adfa4ff433a09719f966a6f8b706341e644e7fbc9fe6eed97",
-    "executeRouteId": "0x3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca",
+    "executeCommandId": "0x03537dbdf47dcea042e8870d08c306fec209178f2fd4867133196a5a356c2d4b",
+    "executeRouteId": "0x82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02",
     "axelarscanExecuteStatus": "executed",
-    "axelarscanExecuteTx": "0xa4ebc6052b05ae0446a5bb371868c2ba80d76629041e190fe3cf0cdc5575dc7f",
-    "messageId": "0xc3efcef12624ae4db1f3722b906eb1249a56075af79e3ae4201b5c5bfdb00f06-2",
-    "payloadHash": "0xc1823c8d39f5150a3f88181d97e0116a3ef3670c1015a5cc847f2176cc494aeb",
-    "gasPaid": true,
-    "insufficientFee": false
+    "axelarscanExecuteTx": "0xac1a15d7f26c74e3a6e83983e53153f6efd0a7163352367db7233673aee570a4"
   },
   "layerzero": {
-    "adapter": "CDXW3QVNIT6JD254NUXDC33F62CBFYCZEPLUYXVIQLV5CNIAGG6V74KL",
+    "adapter": "CCPRV3JL6EHRRW6NOZGZBNU4PDK4LTVWXLGYUCVC73K4ROQXXWSHVCTS",
     "adapterWasmHash": "1bf1d77b4906c743d9e6e9159325b76a6300272e5324127559c72af8f3c1f97a",
-    "adapterDeployTx": "3414e89427ceef212bfc1734a79b3f46b62fcf1888105619d0dab12cfd8c9f33",
+    "adapterDeployTx": "41ee10d9a3394d9094b21b0f9a2763fe162066e362bf150afb7476afb6b33f50",
     "srcEid": 40600,
     "dstEid": 40231,
     "endpoint": "CALTBA5S6GRJEHAXFP45LGGLKWWAF7HTZCPNUBUJF2HWWRRLQNV35AIV",
@@ -470,13 +488,13 @@
     "evmEndpoint": "0x6edce65403992e310a62460808c4b910d972f10f",
     "confirmations": 1,
     "arbSepolia": {
-      "receiver": "0xCf302561D3d2968d106Ef44D06e9c1fa3646C8b6",
-      "receiverDeployTx": "0x59bc7ba82bd18ef040915420f12ef91ed583baa22f01601b2c6a21f3fd24d147",
+      "receiver": "0xE3864Dbe7e77eeeEb02fabE1cfbc3670cE49F8b2",
+      "receiverDeployTx": "0x1869af5be10d6b6c5cdb194d9a949f8bc8549b40d8c8d52045dd8eed5ec58d73",
       "defaultReceiveLibrary": "0x75Db67CDab2824970131D5aa9CECfC9F69c69636",
       "receiveLibrary": "0x75Db67CDab2824970131D5aa9CECfC9F69c69636",
-      "setPeerTx": "ecd7e6522098958fa98059a9b3635d652411b1b6cdb170f9918cadd802ab5e51",
-      "evmSetPeerTx": "0x1fd4d412d59fea9be49e194a32f4087b680fb5abfc036fdcc6c18531610b911d",
-      "setConfigTx": "19207bf098aa3c8f09bc11077f4cc50b88988cd72948722a4f0128e9b2cbd6d9",
+      "setPeerTx": "018db269378019f0d9e84a8d35862a0521c07b48709b73dc9700aa8b00bfc9f5",
+      "evmSetPeerTx": "0x50fb06f34988de9c73652e596e83de314fbb53f8507353d76710c4e37bdb8ad7",
+      "setConfigTx": "a61814ac82fed530a439d6895ff506db98ebe3142c2fa9410314f45c920d1109",
       "receiveUlnConfig": {
         "confirmations": 1,
         "requiredDVNs": [
@@ -484,17 +502,17 @@
         ]
       },
       "dstEid": 40231,
-      "sendTx": "ec07bcc959fcab80fbbe45bc721f3499ff23051ff84efb08a70c9b1d63c4cd3c",
-      "routeId": "3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca",
-      "guid": "0xa70407302667571b5cf94b832c5fcd5606927a5846b3d4ec0adc4b3fed26b08c",
+      "sendTx": "d6dffbabfdf4d1a0ae38ec61fa2ba9a2310ec6286dc6a1c07dbacad5b875302a",
+      "routeId": "82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02",
+      "guid": "0xa1fc420f72377e3acd77c9cb95f44763cd3b4f45aa086a79943cdff728a5ff16",
       "nonce": 1,
       "nativeFeeStroops": 2843541,
       "delivered": true,
-      "deliveryTx": "0xae11556a1360598e0ac82a52d038df827941ea11a2e524d7d41ec6655bef5e0d",
-      "deliveredGuid": "0xa70407302667571b5cf94b832c5fcd5606927a5846b3d4ec0adc4b3fed26b08c",
+      "deliveryTx": "0xcad7afdb38c2cd39570ad817550c607fc855f9b469b984c4af2cc314f833e7a3",
+      "deliveredGuid": "0xa1fc420f72377e3acd77c9cb95f44763cd3b4f45aa086a79943cdff728a5ff16",
       "receivedCount": 1
     },
-    "setDelegateTx": "1308c8897e62f4fd5db8bec20f9884c89ffe5a63b161253587eb8c932cf51abf"
+    "setDelegateTx": "af0063f60071c56e9067f8e002e4380994f94bee67912de2ff0ce0da8423aeaf"
   },
   "yield": {
     "status": "real, Aave v3 legacy market on Base Sepolia (testnet interest, not simulated)",
@@ -507,26 +525,26 @@
     "reserveActive": true,
     "reserveFrozen": false,
     "reservePaused": false,
-    "supplyAprPctAtDeploy": "1.2471",
-    "vaultV2": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-    "vaultV2DeployTx": "0xfc39952627a70708c714fa4f8231c4ab12c089b50424ba0331358a7101d93e04",
-    "positionVerifier": "0xe7ff8DE1F74c31bbAcAc6ff5C8A5638e72F6E827",
+    "supplyAprPctAtDeploy": "1.2476",
+    "vaultV2": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+    "vaultV2DeployTx": "0x6ed6a903d4aa03613ec5b0054b857ce977e576c20ce00334671a5404268b3c69",
+    "positionVerifier": "0x43ac466033843Bfb5678Fa855EF6575fa8f1Ace0",
     "simulatedYieldInV2": "disabled (accrueSimulatedYield reverts in ScrubVaultV2)",
-    "supplyTx": "0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3",
+    "supplyTx": "0x15ff3e57f110f325e1efcf5bdd6ada2ef4161fe5ae1ab26a294957d88e0d7cac",
     "suppliedUsdc6dec": "940000",
     "readBack": {
-      "vault": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-      "blockBefore": 74609967,
-      "readAtBeforeUtc": "2026-12-21T09:04:21.394Z",
-      "totalAssetsBefore": "940001",
-      "blockAfter": 74610071,
-      "readAtAfterUtc": "2026-12-21T09:04:42.306Z",
-      "totalAssetsAfter": "940001",
-      "supplyRateRay": "12472139232581843849696229"
+      "vault": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+      "blockBefore": 76131094,
+      "readAtBeforeUtc": "2026-12-24T21:34:46.907Z",
+      "totalAssetsBefore": "940000",
+      "blockAfter": 76131198,
+      "readAtAfterUtc": "2026-12-24T21:35:07.577Z",
+      "totalAssetsAfter": "940000",
+      "supplyRateRay": "12476111570021628710753120"
     },
     "stateAfterSupply": {
-      "readAtUtc": "2026-12-21T08:53:59.189Z",
-      "block": 74606856,
+      "readAtUtc": "2026-12-24T21:23:48.920Z",
+      "block": 76127805,
       "totalAssets": "940000",
       "totalShares": "940000",
       "accountedAssets": "940000",
@@ -535,12 +553,12 @@
       "aTokenBalance": "940000",
       "unsyncedYield": "0",
       "backing": "940000",
-      "liquidityIndex": "1.0345944044",
-      "supplyAprPct": "1.2472"
+      "liquidityIndex": "1.0347188920",
+      "supplyAprPct": "1.2476"
     }
   },
   "evidenceMatrix": {
-    "updated": "2026-12-21",
+    "updated": "2026-12-24",
     "rows": [
       {
         "name": "reserves below liabilities",
@@ -551,276 +569,288 @@
       {
         "name": "proof bound to a different report",
         "result": "BLOCKED",
-        "hash": "49a48bb200696b0d3da1db8eeb20806d12108d32e42bdbeb5550f510c7f05fca",
+        "hash": "4f2ef19ec1bb9c0f97990aa1c3948a86df54fa5e85d10b67d11cad21459f5df5",
         "detail": "CommitmentMismatch #3; status=FAILED; HostError: Error(Contract, #3)"
       },
       {
         "name": "flipped attestor signature",
         "result": "BLOCKED",
-        "hash": "8fba25a4747889499b78bb7ce843c188efcb0ec532a6f323602cb7acefe64704",
+        "hash": "44cd5cb2228735d387a39bca8e1b84652e8723f1ce0bf4cfb70f6d2ebcf9bbc9",
         "detail": "ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput)"
       },
       {
         "name": "stale oracle readings",
         "result": "BLOCKED",
-        "hash": "fc2c29d64bf259443f363454ac7be2310137b7f46953ec229d9996008cec88e7",
+        "hash": "6bc25808ebd5c2279f99acc6c3c1fd34b119aea8322a82bb9a7ae0f765032f69",
         "detail": "StaleOracle #5; status=FAILED; HostError: Error(Contract, #5)"
       },
       {
         "name": "USDC peg broken",
         "result": "BLOCKED",
-        "hash": "b64b2d862f82957c1f3aeb9906ece5d1509447b7dc73d38fdd0f5706162a15a1",
+        "hash": "807a0e6ed100db5c45e30bb274535cdccb242d8602fd1a031612925571b502ad",
         "detail": "PegBroken #19; status=FAILED; HostError: Error(Contract, #19)"
       },
       {
         "name": "peg band restored",
         "result": "PASS",
-        "hash": "791ea853aed81cc03247edc72b2968abe9d6ca7536bf66e83d81d59ebf4f5171",
+        "hash": "eb6ba3b9a2cce66d7fd71441e1d621160fea3470253c7ea9a693d708e0a125e1",
         "detail": "peg_band_bps back to 100"
       },
       {
         "name": "flipped treasurer signature",
         "result": "BLOCKED",
-        "hash": "f73f0419ef1fd21de5e5deebe162d29870e77e988748ab220959b711a7c05f88",
+        "hash": "627cef1dff3b0eeb4d95ddb709fa054cb65fc43136f68b6b0c80a82695dc7b97",
         "detail": "ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput)"
       },
       {
         "name": "replayed route nonce",
         "result": "BLOCKED",
-        "hash": "ea8f665451bdf03d4722da47edbf0fce81bfb04a7b9af1a48c97f22f1ff4151b",
+        "hash": "afe63952188ed0e171b335d166b6eaf1f673a59252ba4fce85d22429e6065be8",
         "detail": "NonceUsed #6; status=FAILED; HostError: Error(Contract, #6)"
       },
       {
         "name": "expired route authorization",
         "result": "BLOCKED",
-        "hash": "be76478efd38942cc16718a74f4577e3103cec153a53973a5037999dbe11c0f4",
+        "hash": "a8704a42c632d39b09e431c8f34f20632dac77e8a15193082e90efda3ccf3c32",
         "detail": "Expired #7; status=FAILED; HostError: Error(Contract, #7)"
       },
       {
         "name": "amount over policy cap",
         "result": "BLOCKED",
-        "hash": "a97efd7922b801b9cad4edf8b8ef5b7656ec1f79f777d04a6f3dfeb01b273980",
+        "hash": "52618acb2168496fff4b06d34125b6265cc829267fd3171961a40021800137e3",
         "detail": "PolicyLimit #8; status=FAILED; HostError: Error(Contract, #8)"
       },
       {
         "name": "destination not allowlisted",
         "result": "BLOCKED",
-        "hash": "33d90f06b0a847ae12a5c7690fe28d7a45b7060c7b9f395c886e7eae56c3431e",
+        "hash": "4baaf9f8ae2520ccd80d6f4b06eac9226e22b5dfd847be49869533e58b63afc2",
         "detail": "DestinationNotAllowed #13; status=FAILED; HostError: Error(Contract, #13)"
       },
       {
         "name": "vault not allowlisted",
         "result": "BLOCKED",
-        "hash": "709429e7f62401b2e6a6f0fde9ee2f9b6a09804c2d488b859f17c2322d1574d5",
+        "hash": "6aeab46db625836fcf9d2bf16cf006852c6e7361f1b5cbaf6a4913b0eab79067",
         "detail": "VaultNotAllowed #14; status=FAILED; HostError: Error(Contract, #14)"
       },
       {
         "name": "route while paused",
         "result": "BLOCKED",
-        "hash": "89bb852871825fbe6ee7146f1986480ef79a6e049d2f1327769d6950466f3e71",
+        "hash": "bf494b5f48f38c18b025adbd26ba01b1cf733ac1c1ebf0d05d037ca14d40dfcb",
         "detail": "Paused #9; status=FAILED; HostError: Error(Contract, #9)"
       },
       {
         "name": "attest bad valuation (setup)",
         "result": "PASS",
-        "hash": "2f96f304a8546c9e5c6edb321ba15be4bb51e1d615209265724c5d3f88da61fd",
+        "hash": "43451ab61fc144de4e9928ea80bbf928186e55c7b01f0dfa5084331fbd5f2074",
         "detail": "attestation stored; route must fail quorum"
       },
       {
         "name": "valuation no oracle agrees with",
         "result": "BLOCKED",
-        "hash": "a2d3e039705804915311d11ff245dc56ea616dc871df0659ecf4a429757d9ef0",
+        "hash": "75304a9c2eaa44c9cf61db3c192ed12aae9a838c8f4657e172b1b588e59a07ec",
         "detail": "QuorumFailed #4; status=FAILED; HostError: Error(Contract, #4)"
       },
       {
         "name": "non-production rail",
         "result": "BLOCKED",
-        "hash": "35dbd331305ac49362fdc74132f841bfffe598c69050933813429e35b740fd4c",
+        "hash": "8a4e8e5163314a26ca68237fec2088ab50e3ebe68401a7450166ff4692de7a13",
         "detail": "RailNotAllowed #22; status=FAILED; HostError: Error(Contract, #22)"
       },
       {
         "name": "only one attestor signature",
         "result": "BLOCKED",
-        "hash": "f4d4a18c01bec289f8d05cd6c8efa9acb19fdccda0fb22cd159e41ac7ed223ee",
+        "hash": "1a5668f663c153d170f4f67383bae21be6d495853ff77d53e3f491ea955d705e",
         "detail": "ThresholdNotMet #20 (2-of-3); status=FAILED; HostError: Error(Contract, #20)"
       },
       {
         "name": "duplicate attestor signer",
         "result": "BLOCKED",
-        "hash": "69fa76ed2be47126410d43edf79230aa56f5c2564e2eb01376ca391e7ab05f16",
+        "hash": "5f6d021f2aa41c26dbe841737833dcff3b88ee4fbbfdb0f689c321a707352fb2",
         "detail": "DuplicateSigner #21; status=FAILED; HostError: Error(Contract, #21)"
       },
       {
         "name": "unregistered attestor signer",
         "result": "BLOCKED",
-        "hash": "809ea77712895c5fa74a2c550e6eb73594febc4ff5151634bae459c367ab51e8",
+        "hash": "a97a460a7598725329b5b2fb28c1212532e945876773932b69d464b853213194",
         "detail": "AttestorInactive #1; status=FAILED; HostError: Error(Contract, #1)"
+      },
+      {
+        "name": "replayed attestation epoch",
+        "result": "BLOCKED",
+        "hash": "bc6bef61315149cbe679b799462bc3076cf4a170bf4e7e39b1adc6a3c556e4d9",
+        "detail": "EpochReplay #24; status=FAILED; HostError: Error(Contract, #24)"
+      },
+      {
+        "name": "reserve ratio below floor",
+        "result": "BLOCKED",
+        "hash": "e4597c0a0b899d9bada09310e2ee507bc623da7ab348cb35dd7c436a5c51a670",
+        "detail": "ReserveRatioTooLow #25; status=FAILED; HostError: Error(Contract, #25)"
       },
       {
         "name": "USDC depeg 0.95 (test reader)",
         "result": "BLOCKED",
-        "hash": "33b7ec4cf687096609c42ccfe1857d219c5f2c3f7b1030eac4a00e5f325bf3dd",
-        "detail": "PegBroken #19 via labeled test peg reader CC4SSMGMLELI2INWAEIXSFQJZS35LT4Y334WMDHTNCLWXLCEDY7MXA3P returning 0.95; status=FAILED; HostError: Error(Contract, #19)"
+        "hash": "8127ff2d47486643c4651a26dfa2dd0f0da55fbfd82254b50124a98fc411dcf6",
+        "detail": "PegBroken #19 via labeled test peg reader CCLSKAKBJNXYKT3DYOTSFBNVYELNEVSWQB7Y4DAGAYPB2QFQGJPXAJIR returning 0.95; status=FAILED; HostError: Error(Contract, #19)"
       },
       {
         "name": "axelar unapproved execution",
         "result": "BLOCKED",
-        "hash": "0xed4b19c9ab4d8a058aed1d12a40310cf4085c97ffc25f4d03e38825a95efafae",
+        "hash": "0xd5300c632760883a12cfeffa971c5b084c7fe185069c66291e58834bcd5c4b06",
         "detail": "gateway validateContractCall false; status=0"
       },
       {
         "name": "layerzero untrusted sender",
         "result": "BLOCKED",
-        "hash": "0x56b86666436eebf6e9e1315b8badec22515b980383bb7f7685b57e340357b1bf",
+        "hash": "0x388ea5a8a199a884f8397ad7b821cd60b18a9736c92bb95f5f4290828b3d788b",
         "detail": "only endpoint may call lzReceive; status=0"
       },
       {
         "name": "matrix vault deployed",
         "result": "PASS",
-        "hash": "0x3675dcbed7022a5b61bc4852c87a55f609acd4d7645436c154d32e5054a03ea9",
-        "detail": "ScrubVaultV2 0x0847f4f17286EDE10D3657b8Dc4C4ACef71FBD6B"
+        "hash": "0x940eb3b91a95fab292baaf44724f56df3e60e058febe9c0d668a0ffda5319b53",
+        "detail": "ScrubVaultV2 0xFE52d915F5B7361B67E8a4135b83c1b3D1227Fc6"
       },
       {
         "name": "vault credit position",
         "result": "PASS",
-        "hash": "0x1b24c33a550074de056ef3b1462129714d87e7e7fdcef4dd920d0d033e4dcc56",
+        "hash": "0x50194bb8ec2a1d846ad6b319b178b560e69835e3cc75d0aa5d68e2b9e4f6d9d6",
         "detail": "0.20 USDC commitment position in matrix vault"
       },
       {
         "name": "vault withdraw wrong proof",
         "result": "BLOCKED",
-        "hash": "0xf03b09c088ed33ccdf8242a30b4f59c76088242953b27f2319de34f7020cc835",
+        "hash": "0x05b77a23d79c8b074bd5fb011141b0831658c4c22e2f5db9857abda8beb98a2d",
         "detail": "Groth16 verifier rejects; status=0"
       },
       {
         "name": "vault withdraw with proof",
         "result": "PASS",
-        "hash": "0x89a3110772def79a23afb8f373ee836daca03e94f1375d1780054c5a5bc683aa",
+        "hash": "0x503faef0c1d125d4eb747c8b223e918b852167a5b65c944ba5e33e26c8809b23",
         "detail": "payout 200000 USDC base units to deployer"
       },
       {
         "name": "vault nullifier reuse",
         "result": "BLOCKED",
-        "hash": "0x00a41a0c96e4fbfefc0153fb678d2ab396f0ef8c68b214bab60ee1106c594061",
+        "hash": "0x0c2bb16b9efd446661c7fff35d090a2a2062f5a2db8831f36ecd9ae777412de8",
         "detail": "nullifier already consumed; status=0"
       },
       {
         "name": "yield accrual read-back",
         "result": "PASS",
         "hash": null,
-        "detail": "totalAssets 940001 -> 940001 blocks 74609967->74610071 2026-12-21T09:04:21.394Z -> 2026-12-21T09:04:42.306Z, supplyRateRay 12472139232581843849696229"
+        "detail": "totalAssets 940000 -> 940000 blocks 76131094->76131198 2026-12-24T21:34:46.907Z -> 2026-12-24T21:35:07.577Z, supplyRateRay 12476111570021628710753120"
       },
       {
         "name": "attest valid 2-of-3",
         "result": "PASS",
-        "hash": "958abf95f1c26b2d7d8426151e85d36dc6483d0bc7c7ba11cb48e89602059df1",
-        "detail": "2 distinct ML-DSA-65 attestor signatures + Groth16 proof, epoch 8, CPU 38.3M"
+        "hash": "0ea818d4d8edeec1055098bd1349bf38adcb309b551bbdd6d03765a8af986e10",
+        "detail": "2 distinct ML-DSA-65 attestor signatures + Groth16 proof, epoch 1, CPU 38.4M"
       },
       {
         "name": "valuation quorum + peg gate pass",
         "result": "PASS",
-        "hash": "f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6",
+        "hash": "9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1",
         "detail": "USDC/USD peg 2-of-2 in band (primary), BTC/USD NAV quorum 3-of-3 agreeing, read inside route"
       },
       {
         "name": "route CCTP burn",
         "result": "PASS",
-        "hash": "f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6",
-        "detail": "1 USDC burned on Stellar after all gates, nonce 1, route ID 3b5f394f…"
+        "hash": "9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1",
+        "detail": "1 USDC burned on Stellar after all gates, nonce 1, route ID 82887420…"
       },
       {
         "name": "CCTP mint into vault",
         "result": "PASS",
-        "hash": "0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9",
-        "detail": "0.94 USDC minted directly into headline ScrubVaultV2, fee 0.06 USDC, gas payer 0xeA144655E1bA19c4d428569266E21a25BFad7835"
+        "hash": "0x27020d770aeed616098759d50c5f790d0b893d583e333c01d31faa3220165c91",
+        "detail": "0.94 USDC minted directly into headline ScrubVaultV2, fee 0.06 USDC, gas payer 0x39396b24dc4B170E7A179D28A3c9638A3935fEEc"
       },
       {
         "name": "vault credit headline route",
         "result": "PASS",
-        "hash": "0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6",
+        "hash": "0x170230baa62a356f4bd2a201e4f3c4794a81f720f89f4a0101bdb11fb8cc04d6",
         "detail": "0.94 USDC credited in headline vault, same route ID as burn/mint, principal 940000 shares 940000 active"
       },
       {
         "name": "Aave supply",
         "result": "PASS",
-        "hash": "0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3",
+        "hash": "0x15ff3e57f110f325e1efcf5bdd6ada2ef4161fe5ae1ab26a294957d88e0d7cac",
         "detail": "0.94 USDC supplied to Aave v3 legacy market, same route ID"
       },
       {
         "name": "axelar send",
         "result": "PASS",
-        "hash": "c3efcef12624ae4db1f3722b906eb1249a56075af79e3ae4201b5c5bfdb00f06",
+        "hash": "9429bfc7fc909ec787ea10d07a906bbb982320c1d8424463febde11119afc833",
         "detail": "headline route ID GMP message from Stellar adapter"
       },
       {
         "name": "axelar approve",
         "result": "PASS",
-        "hash": "0x420d7912103413ee776d4a4d811bb7ae78286362c6e681495612fa636eee7b8f",
+        "hash": "0xd8515813d65201df4c7af3ab6c516490254a2fcc1e06a20be5decbcca1111c77",
         "detail": "headline route approved on Base Sepolia gateway"
       },
       {
         "name": "axelar execute",
         "result": "PASS",
-        "hash": "0xa4ebc6052b05ae0446a5bb371868c2ba80d76629041e190fe3cf0cdc5575dc7f",
-        "detail": "executed on receiver, executedCount=1, lastRouteId=0x3b5f394f…"
+        "hash": "0xac1a15d7f26c74e3a6e83983e53153f6efd0a7163352367db7233673aee570a4",
+        "detail": "executed on receiver, executedCount=1, lastRouteId=0x82887420…"
       },
       {
         "name": "layerzero send",
         "result": "PASS",
-        "hash": "ec07bcc959fcab80fbbe45bc721f3499ff23051ff84efb08a70c9b1d63c4cd3c",
+        "hash": "d6dffbabfdf4d1a0ae38ec61fa2ba9a2310ec6286dc6a1c07dbacad5b875302a",
         "detail": "headline route ID EndpointV2 send, nonce 1"
       },
       {
         "name": "layerzero deliver",
         "result": "PASS",
-        "hash": "0xae11556a1360598e0ac82a52d038df827941ea11a2e524d7d41ec6655bef5e0d",
+        "hash": "0xcad7afdb38c2cd39570ad817550c607fc855f9b469b984c4af2cc314f833e7a3",
         "detail": "delivered to Arbitrum Sepolia receiver, receivedCount=1"
       }
     ],
-    "total": 39,
+    "total": 41,
     "pass": 17,
-    "blocked": 22
+    "blocked": 24
   },
   "evmDeployer": "0x019970D2757BDcEEbe586aa2918c342cc3786fC5",
   "evmDeploys": {
     "positionVerifier": {
-      "address": "0xe7ff8DE1F74c31bbAcAc6ff5C8A5638e72F6E827",
-      "deployTx": "0xf83cbde840dc8327eb018a60365e30c6c2254bd84a75464038bde06d42d5ed8c",
-      "block": 74605959,
+      "address": "0x43ac466033843Bfb5678Fa855EF6575fa8f1Ace0",
+      "deployTx": "0xf58a274295709af1c7a0deee1515c4b94b9b45358757b80726fa77c5a83f0b47",
+      "block": 76127025,
       "bytecodeSha256": "df371e596d34a2c496ab834d4340d44c00c94caf240e3a1337b994c6d3be45db",
       "runtimeCodeSha256": "1eb6278251f482804580bcf295e83b955d109ae4101ee210f6b9ba719ddc4f68"
     },
     "vault": {
-      "address": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-      "deployTx": "0xfc39952627a70708c714fa4f8231c4ab12c089b50424ba0331358a7101d93e04",
-      "block": 74605984,
+      "address": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+      "deployTx": "0x6ed6a903d4aa03613ec5b0054b857ce977e576c20ce00334671a5404268b3c69",
+      "block": 76127033,
       "bytecodeSha256": "084c5c359fb71532f35558781805daa76d1a81625fd0c7865e1bc2f6f4c5f8c0",
       "runtimeCodeSha256": "3badca0df0b9ab09b1f0c1786309fc634b8bf6b7d1b69bd60d25dfcd99552284"
     },
     "axelarReceiver": {
-      "address": "0xC3e8eeF94933a8652724225a74aD4deA1a836682",
-      "deployTx": "0x13c9442f3b38333365a7856d7c37f9572dcf03360f41e182f397e394a490110e",
-      "block": 74606250,
+      "address": "0x9f3Df5914Cbb19b5F004cdD77B479C6dB4433C02",
+      "deployTx": "0x121f2a0168063403ed9b897c1e8cc907780f9fabe4c8a1bd5999e311a511e77c",
+      "block": 76127318,
       "bytecodeSha256": "5b85d55659ca20a21ce49fefc887612d509fbb63d15b4e192a43d4d6617d883c",
       "runtimeCodeSha256": "1f050a81c7786c06ebf3e00fa72c8dc7828d4929b8f20768e17108830c7b7b3d"
     },
     "layerzeroReceiver": {
-      "address": "0xCf302561D3d2968d106Ef44D06e9c1fa3646C8b6",
-      "deployTx": "0x59bc7ba82bd18ef040915420f12ef91ed583baa22f01601b2c6a21f3fd24d147",
-      "block": 339576613,
+      "address": "0xE3864Dbe7e77eeeEb02fabE1cfbc3670cE49F8b2",
+      "deployTx": "0x1869af5be10d6b6c5cdb194d9a949f8bc8549b40d8c8d52045dd8eed5ec58d73",
+      "block": 340689493,
       "bytecodeSha256": "8fd5467f4a98753012b22cd207410b8b862dbcc81efaf8feaadf87d0c428e059",
       "runtimeCodeSha256": "18623b62938fc43a2122af31e99ca99472b0ed924ba734298c736840ec1cf146"
     }
   },
-  "evmVault": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-  "evmVaultV2": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
+  "evmVault": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+  "evmVaultV2": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
   "evmVaultNote": "fresh ScrubVaultV2, headline route vault",
   "destinationVaultDeploy": {
     "status": "fresh deploy",
-    "vault": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-    "vaultDeployTx": "0xfc39952627a70708c714fa4f8231c4ab12c089b50424ba0331358a7101d93e04",
-    "positionVerifier": "0xe7ff8DE1F74c31bbAcAc6ff5C8A5638e72F6E827",
-    "positionVerifierDeployTx": "0xf83cbde840dc8327eb018a60365e30c6c2254bd84a75464038bde06d42d5ed8c"
+    "vault": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+    "vaultDeployTx": "0x6ed6a903d4aa03613ec5b0054b857ce977e576c20ce00334671a5404268b3c69",
+    "positionVerifier": "0x43ac466033843Bfb5678Fa855EF6575fa8f1Ace0",
+    "positionVerifierDeployTx": "0xf58a274295709af1c7a0deee1515c4b94b9b45358757b80726fa77c5a83f0b47"
   },
   "pegGate": {
     "band": "USDC/USD 0.99-1.01 (100 bps)",
@@ -831,56 +861,56 @@
     "chainlink": "no USDC/USD testnet feed found, not in peg gate",
     "pegMaxStalenessSecs": 43200,
     "error": "PegBroken #19",
-    "quorum": "CAPFFNYHAYEOA5IEVXD5UKU3XUXC4OCL33SAN6BVDA5PXEQ5KKC5XBS3",
-    "router": "CAIWA2IYY2AWTIOMT4Y54HU7P2LFLXCSG36T477J2FLXFYNTF445SXI5",
+    "quorum": "CAJDBQCAHHWX7JMNGDRM7EIOLRFPDTDCYZ7A5J42BEBXPLDEBDL7HTAP",
+    "router": "CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ",
     "liveRead": [
       {
-        "agree_count": 1,
+        "agree_count": 3,
         "fresh_count": 3,
         "peg_agree_count": 2,
         "peg_readings": [
           {
             "agrees": true,
             "fresh": true,
-            "price": "9997405",
+            "price": "9996564",
             "source": "reflector",
-            "timestamp": "1797843900"
+            "timestamp": "1798148100"
           },
           {
             "agrees": true,
             "fresh": true,
-            "price": "9997994",
+            "price": "9997795",
             "source": "redstone",
-            "timestamp": "1797825531"
+            "timestamp": "1798109574"
           }
         ],
         "readings": [
           {
-            "agrees": false,
+            "agrees": true,
             "fresh": true,
-            "price": "453273778079",
+            "price": "484455053196",
             "source": "reflector",
-            "timestamp": "1797843900"
-          },
-          {
-            "agrees": false,
-            "fresh": true,
-            "price": "452442351410",
-            "source": "redstone",
-            "timestamp": "1797843581"
+            "timestamp": "1798148100"
           },
           {
             "agrees": true,
             "fresh": true,
-            "price": "454064853103",
+            "price": "485598690806",
+            "source": "redstone",
+            "timestamp": "1798145809"
+          },
+          {
+            "agrees": true,
+            "fresh": true,
+            "price": "485836161254",
             "source": "chainlink",
-            "timestamp": "1797843388"
+            "timestamp": "1798145804"
           }
         ]
       },
-      2
+      0
     ],
-    "liveReadAtUtc": "2026-12-21T09:06:32.993Z"
+    "liveReadAtUtc": "2026-12-24T21:36:57.802Z"
   },
   "thresholdAttestors": {
     "threshold": 2,
@@ -890,50 +920,50 @@
       3
     ],
     "note": "2-of-3 distinct active attestors, possession proof at registration",
-    "attestTx": "958abf95f1c26b2d7d8426151e85d36dc6483d0bc7c7ba11cb48e89602059df1",
-    "routeTx": "f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6"
+    "attestTx": "0ea818d4d8edeec1055098bd1349bf38adcb309b551bbdd6d03765a8af986e10",
+    "routeTx": "9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1"
   },
-  "attestationId": "089360d26e2d1ebbaa38c7599e7cd79aa807fc6ee7c777310695f2cbeabd5749",
-  "routeId": "3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca",
+  "attestationId": "fc437300a785d684c4dfec45edd2ad68cfc10613c69f23a9dd0930701ab40655",
+  "routeId": "82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02",
   "nextNonce": 2,
   "cctpMintedUsdc6dec": "940000",
   "testPegReader": {
     "note": "TEST ONLY reader, not a live oracle; USDC fixed at 0.95 for depeg evidence, BTC set to live Reflector price",
-    "reader": "CC4SSMGMLELI2INWAEIXSFQJZS35LT4Y334WMDHTNCLWXLCEDY7MXA3P",
-    "readerDeployTx": "c3f333e5393c4db76ba47b093c4720da915ff7d329a00ef686470a7d0130ef8d",
+    "reader": "CCLSKAKBJNXYKT3DYOTSFBNVYELNEVSWQB7Y4DAGAYPB2QFQGJPXAJIR",
+    "readerDeployTx": "0375a0547afacd54ad892f67d37a508f679feb93ba6d577880fb744a7587dd6a",
     "readerWasmHash": "233925aa1b0e856ba7bd6b200fc191cd8f995f34e6737abf9c6a1a5d085b5653",
-    "testQuorum": "CA5U75AD4OTBBW46NC57JSLQNWQLC2LFD77OLEC2CMDVOYOYD5YAIVCE",
-    "testQuorumDeployTx": "1f82a513283bbb0058312818bf2a6c4fd6b24c5e90d028b697d1369b84f17462",
-    "testRouter": "CDGYZWLE3LYSUGOKGI7W6TMILBQIT3W3IE4DIR5QRKCOLZMV6A5MCKAV",
-    "testRouterDeployTx": "4c67cfedb0e7883639177308433c3dc1c39b1605037c25273fff34d2400b5470",
-    "fundTestRouterTx": "cbb3d0f20ad5e7229a9241cb9b155910a3b6d1823ca55462605b4bd5c9c1ed0d",
-    "attestTx": "e9a0be49fe5c7d028d137f01a695372e5c52b89ac853c9df9f746ca30473014d",
-    "depegRouteTx": "33b7ec4cf687096609c42ccfe1857d219c5f2c3f7b1030eac4a00e5f325bf3dd",
+    "testQuorum": "CACHCAGDEYFURUHTIHXFZGXMAM2SQOA3ARKU5ELADYYJXI5QGA7HCUCT",
+    "testQuorumDeployTx": "14c77be0eca97980d00d2e63336c574f4f384f09f5740dd132bcd82d63092385",
+    "testRouter": "CDR5MPE6MRQHDLLNSLQXSWAQWB7OURE7BVYQBWKI56RARDCQJJWLEOFW",
+    "testRouterDeployTx": "9ff9707232e6a7b5df808160e1c917e5990ef0f2699dd64ce80b45df10fe3e55",
+    "fundTestRouterTx": "e471b907b1fcd432037582c90ea5a6533ece3c2ad267fe4c52db16ceb2cfa76b",
+    "attestTx": "69b313957f83f640cdd383357d9c0aad64772a7426b27ae7d5d9154bdd06ec6a",
+    "depegRouteTx": "8127ff2d47486643c4651a26dfa2dd0f0da55fbfd82254b50124a98fc411dcf6",
     "depegStatus": "FAILED"
   },
   "matrixVault": {
-    "address": "0x0847f4f17286EDE10D3657b8Dc4C4ACef71FBD6B",
-    "deployTx": "0x3675dcbed7022a5b61bc4852c87a55f609acd4d7645436c154d32e5054a03ea9",
-    "positionVerifier": "0xe7ff8DE1F74c31bbAcAc6ff5C8A5638e72F6E827",
+    "address": "0xFE52d915F5B7361B67E8a4135b83c1b3D1227Fc6",
+    "deployTx": "0x940eb3b91a95fab292baaf44724f56df3e60e058febe9c0d668a0ffda5319b53",
+    "positionVerifier": "0x43ac466033843Bfb5678Fa855EF6575fa8f1Ace0",
     "pool": "0x07eA79F68B2B3df564D0A34F8e19D9B1e339814b"
   },
   "yieldReadBack": {
-    "vault": "0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A",
-    "blockBefore": 74609967,
-    "readAtBeforeUtc": "2026-12-21T09:04:21.394Z",
-    "totalAssetsBefore": "940001",
-    "blockAfter": 74610071,
-    "readAtAfterUtc": "2026-12-21T09:04:42.306Z",
-    "totalAssetsAfter": "940001",
-    "supplyRateRay": "12472139232581843849696229"
+    "vault": "0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82",
+    "blockBefore": 76131094,
+    "readAtBeforeUtc": "2026-12-24T21:34:46.907Z",
+    "totalAssetsBefore": "940000",
+    "blockAfter": 76131198,
+    "readAtAfterUtc": "2026-12-24T21:35:07.577Z",
+    "totalAssetsAfter": "940000",
+    "supplyRateRay": "12476111570021628710753120"
   },
   "tests": {
-    "total": 125,
-    "contract": 25,
+    "total": 130,
+    "contract": 30,
     "cli": 20,
     "circuit": 43,
     "evm": 29,
     "ops": 8
   },
-  "previousDeployment": "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-21 after Phase B fixes"
+  "previousDeployment": "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-24 after epoch monotonicity (EpochReplay #24) and reserve ratio floor (ReserveRatioTooLow #25) fixes"
 }

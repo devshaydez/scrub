@@ -24,7 +24,7 @@ export function OverviewScreen() {
 
   const attestIso = h.attestMeta?.createdAtUtc;
   const supplyIso = h.supplyMeta?.timestampUtc;
-  let endToEndText = '29s';
+  let endToEndText = '31s';
   if (attestIso && supplyIso) {
     const secs = Math.round((new Date(supplyIso).getTime() - new Date(attestIso).getTime()) / 1000);
     if (Number.isFinite(secs) && secs > 0) endToEndText = `${secs}s`;
@@ -150,12 +150,12 @@ export function OverviewScreen() {
               <span className="hero-stat__sub">Measured on public testnet</span>
             </div>
             <div className="hero-stat">
-              <span className="hero-stat__val">{attackCount ? `${attackCount} / ${attackCount}` : '15 / 15'}</span>
+              <span className="hero-stat__val">{attackCount ? `${attackCount} / ${attackCount}` : '17 / 17'}</span>
               <span className="hero-stat__label">Bad routes blocked</span>
               <span className="hero-stat__sub">Each halted by a named gate</span>
             </div>
             <div className="hero-stat">
-              <span className="hero-stat__val">{hasValue(tests.total) ? fmtInt(tests.total) : '125'}</span>
+              <span className="hero-stat__val">{hasValue(tests.total) ? fmtInt(tests.total) : '130'}</span>
               <span className="hero-stat__label">Automated tests passing</span>
               <span className="hero-stat__sub">Contract, CLI, circuit, EVM, ops</span>
             </div>
@@ -392,7 +392,7 @@ export function OverviewScreen() {
             <RouteLink to="/route" className="jump-card">
               <div>
                 <h3 className="jump-card__title">Live Route Proof</h3>
-                <p className="jump-card__desc">Follow the 29-second headline route from Stellar burn to Circle CCTP mint, vault credit, and Aave v3 yield accrual.</p>
+                <p className="jump-card__desc">Follow the 31-second headline route from Stellar burn to Circle CCTP mint, vault credit, and Aave v3 yield accrual.</p>
               </div>
               <span className="jump-card__cta">Inspect route evidence →</span>
             </RouteLink>
@@ -400,7 +400,7 @@ export function OverviewScreen() {
             <RouteLink to="/attacks" className="jump-card">
               <div>
                 <h3 className="jump-card__title">Attack Lab &amp; Matrix</h3>
-                <p className="jump-card__desc">Review all 15 bad routes blocked by named gates, 39 evidence matrix rows, and the plain-English error registry.</p>
+                <p className="jump-card__desc">Review all 17 bad routes blocked by named gates, 41 evidence matrix rows, and the plain-English error registry.</p>
               </div>
               <span className="jump-card__cta">Explore blocked attacks →</span>
             </RouteLink>

@@ -19,19 +19,19 @@ This reads the recorded results from `deployments.json`; nothing is re-run on ch
 ## Proof in 30 seconds
 
 ```text
-Router (Stellar testnet):    CAIWA2IYY2AWTIOMT4Y54HU7P2LFLXCSG36T477J2FLXFYNTF445SXI5
-Quorum (Stellar testnet):    CAPFFNYHAYEOA5IEVXD5UKU3XUXC4OCL33SAN6BVDA5PXEQ5KKC5XBS3
-Attestor registry:           CCUE2D5NXPIZRNYFPFKTO37JMPBSKPY3ULJ5XBA3USY7XFK2XVZELWNX
-Vault (Base Sepolia):        0xb05e1ea9C1a92bfB4CB1b5255A09A16036A8043A
-Attest tx:  https://stellar.expert/explorer/testnet/tx/958abf95f1c26b2d7d8426151e85d36dc6483d0bc7c7ba11cb48e89602059df1
-Route tx:   https://stellar.expert/explorer/testnet/tx/f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6
-Mint tx:    https://sepolia.basescan.org/tx/0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9
-Credit tx:  https://sepolia.basescan.org/tx/0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6
-Supply tx:  https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3
-Route ID:   0x3b5f394f8902bc6ce6e8793e2c3496b09eb6c270d8e530967541629919762cca (same ID for burn, mint, credit, supply)
+Router (Stellar testnet):    CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ
+Quorum (Stellar testnet):    CAJDBQCAHHWX7JMNGDRM7EIOLRFPDTDCYZ7A5J42BEBXPLDEBDL7HTAP
+Attestor registry:           CAF2PVJUH6WS5TAK2I65XYCF63BUJ7P6E3BERUR4RVTQOGDTPYWZS4PQ
+Vault (Base Sepolia):        0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82
+Attest tx:  https://stellar.expert/explorer/testnet/tx/0ea818d4d8edeec1055098bd1349bf38adcb309b551bbdd6d03765a8af986e10
+Route tx:   https://stellar.expert/explorer/testnet/tx/9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1
+Mint tx:    https://sepolia.basescan.org/tx/0x27020d770aeed616098759d50c5f790d0b893d583e333c01d31faa3220165c91
+Credit tx:  https://sepolia.basescan.org/tx/0x170230baa62a356f4bd2a201e4f3c4794a81f720f89f4a0101bdb11fb8cc04d6
+Supply tx:  https://sepolia.basescan.org/tx/0x15ff3e57f110f325e1efcf5bdd6ada2ef4161fe5ae1ab26a294957d88e0d7cac
+Route ID:   0x82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02 (same ID for burn, mint, credit, supply)
 ```
 
-The headline route ran **29 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
+The headline route ran **31 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
 
 ## Built on this year's Stellar upgrades
 
@@ -48,10 +48,10 @@ A transfer moves only if all four pass, in two transactions. Each gate closes a 
 
 | Gate | What must be true | Hole it closes |
 |---|---|---|
-| 1. ZK reserves proof bound to a signed report | A Groth16 proof shows reserves cover liabilities for the exact report the attestors signed, tied together by a Poseidon commitment, without revealing balances | A signed report alone asks you to trust the numbers. A proof alone could be for a different report than the one approved |
+| 1. ZK reserves proof bound to a signed report | A Groth16 proof shows reserves cover liabilities for the exact report the attestors signed, tied together by a Poseidon commitment, without revealing balances. Report epochs must strictly increase (`EpochReplay` #24) and the signed minimum reserve ratio has an on-chain floor of 10000 bps (`ReserveRatioTooLow` #25) | A signed report alone asks you to trust the numbers. A proof alone could be for a different report than the one approved |
 | 2. USDC/USD peg gate + NAV valuation quorum | Primary: USDC/USD from Reflector and RedStone must both be fresh and inside 0.99 to 1.01, guarding the asset that moves. NAV check: at least 2 of 3 fresh BTC/USD readings (Reflector, RedStone, Chainlink) must agree with the report's valuation price within a deviation band, for funds whose reserves are BTC or other non-stablecoin assets | A depegged stablecoin, or a manipulated or stale reserve valuation, stops the route |
-| 3. ML-DSA-65 authorization | A 2-of-3 threshold of distinct active attestors signs the report and the treasurer signs the route (amount, destination, vault, nonce, expiry, rail); attestor signatures bind `min_ratio_bps`, both with post-quantum ML-DSA-65 verified natively by Soroban (CAP-87) | Proof and prices do not say who approved this exact transfer. Domain separation, nonce and expiry stop replay and parameter swaps |
-| 4. Policy and circuit breaker | Per-route cap, allowlisted destinations and vaults, a pause switch, a distinct error per failed check | Even an approved route must stay inside treasury policy, and operators get one switch that stops everything |
+| 3. ML-DSA-65 authorization | A 2-of-3 threshold of distinct active attestors signs the report and the treasurer signs the route (amount, destination, vault, nonce, expiry, rail); attestor signatures bind `min_ratio_bps` and the report epoch, both with post-quantum ML-DSA-65 verified natively by Soroban (CAP-87) | Proof and prices do not say who approved this exact transfer. Domain separation, nonce and expiry stop replay and parameter swaps |
+| 4. Policy and circuit breaker | Per-route cap, allowlisted destinations and vaults, a pause switch, a distinct error per failed check, and no admin withdraw: router USDC can only leave through a route that passes every gate | Even an approved route must stay inside treasury policy, and operators get one switch that stops everything |
 
 The peg gate is the primary price check because USDC is the asset leaving the treasury: Reflector and RedStone must both read fresh and inside 0.99 to 1.01, failing closed with `PegBroken` #19, while Circle CCTP redeems at par. The BTC/USD quorum is the NAV valuation check for funds holding non-stablecoin reserves: at least 2 of 3 oracles must agree with the valuation price the attestors sign, and disagreement blocks the route. Chainlink has no USDC/USD testnet feed, so it sits in the NAV quorum only.
 
@@ -59,16 +59,16 @@ The peg gate is the primary price check because USDC is the asset leaving the tr
 
 | Scenario | Result | Evidence |
 |---|---|---|
-| Attest, 2-of-3 ML-DSA-65 plus Groth16 proof | PASS | [tx](https://stellar.expert/explorer/testnet/tx/958abf95f1c26b2d7d8426151e85d36dc6483d0bc7c7ba11cb48e89602059df1) |
-| Burn 1 USDC on Stellar after every gate | PASS | [tx](https://stellar.expert/explorer/testnet/tx/f5dae744ff9bd82ac2207162b74583316bc250c9fc443af75b0b7122608b51d6) |
-| Mint 0.94 USDC into the vault | PASS | [tx](https://sepolia.basescan.org/tx/0x4a8421daa5e9f41c54be2e5f63afc51db1fc56ecfbcc38e1f52984cc8cbcddf9) |
-| Credit 0.94 USDC under the same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0x2847fc3b6219a97faf4f3e70350f11286a56fcfc9e21f80b0a1f947621b7a7b6) |
-| Supply to Aave v3, same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0xd4984e08f4e2a796ac20b01b3282e8d49cb496a1c2c257482113fdebce1998b3) |
+| Attest, 2-of-3 ML-DSA-65 plus Groth16 proof | PASS | [tx](https://stellar.expert/explorer/testnet/tx/0ea818d4d8edeec1055098bd1349bf38adcb309b551bbdd6d03765a8af986e10) |
+| Burn 1 USDC on Stellar after every gate | PASS | [tx](https://stellar.expert/explorer/testnet/tx/9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1) |
+| Mint 0.94 USDC into the vault | PASS | [tx](https://sepolia.basescan.org/tx/0x27020d770aeed616098759d50c5f790d0b893d583e333c01d31faa3220165c91) |
+| Credit 0.94 USDC under the same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0x170230baa62a356f4bd2a201e4f3c4794a81f720f89f4a0101bdb11fb8cc04d6) |
+| Supply to Aave v3, same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0x15ff3e57f110f325e1efcf5bdd6ada2ef4161fe5ae1ab26a294957d88e0d7cac) |
 | Reserves below liabilities | BLOCKED | No valid proof can be generated; circuit assertion fails at proving time, no tx exists |
-| Replayed nonce | BLOCKED | `NonceUsed` #6, [failed tx](https://stellar.expert/explorer/testnet/tx/ea8f665451bdf03d4722da47edbf0fce81bfb04a7b9af1a48c97f22f1ff4151b) |
-| USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/33b7ec4cf687096609c42ccfe1857d219c5f2c3f7b1030eac4a00e5f325bf3dd) |
+| Replayed nonce | BLOCKED | `NonceUsed` #6, [failed tx](https://stellar.expert/explorer/testnet/tx/afe63952188ed0e171b335d166b6eaf1f673a59252ba4fce85d22429e6065be8) |
+| USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/8127ff2d47486643c4651a26dfa2dd0f0da55fbfd82254b50124a98fc411dcf6) |
 
-Full 39-row matrix and 15-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 125 passing (25 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops); CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
+Full 41-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 130 passing (30 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops); CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
 
 ## Who it is for
 
@@ -84,6 +84,7 @@ Buyers are tokenized funds issuing on Stellar, such as the Spiko and Franklin Te
 - Trusted setup is hackathon-grade: three phase-2 contributions by non-independent contributors, not a production ceremony.
 - Attestors are admin-registered; one operator could hold multiple attestor IDs, and the admin remains a trusted operator.
 - Contracts self-extend TTL on use; an idle contract still needs a keepalive before its TTL lapses.
+- No admin or treasurer recovery withdraw, deliberately: any recovery path would let USDC leave without every gate passing and break the headline claim. USDC sent to the router is stuck if the gates can never pass again, so fund only what is meant to be routed. See [docs/LIMITS.md](docs/LIMITS.md).
 - ML-DSA-65 signatures are post-quantum; the Groth16 BN254 proof is not, so no quantum-private claim.
 
 Details: [docs/LIMITS.md](docs/LIMITS.md).

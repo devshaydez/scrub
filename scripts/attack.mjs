@@ -19,18 +19,42 @@ const src = deployer.publicKey();
 const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from((deployments.evmVaultV2 || deployments.evmVault).slice(2), "hex")]);
 const attestor = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/attestor.json"), "utf8"));
 const attestor2 = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/attestor2.json"), "utf8"));
-function twoSigners(valuation, commitmentBuf) {
+function twoSigners(epoch, valuation, commitmentBuf, ratio = 15000) {
   return signersScVal([1, 2].map((id) => {
     const key = id === 1 ? attestor : attestor2;
-    return { id, publicKeyHex: key.publicKey, signature: ml_dsa65.sign(reportMessage(7, valuation, commitmentBuf, id), Buffer.from(key.secretKey, "hex")) };
+    return { id, publicKeyHex: key.publicKey, signature: ml_dsa65.sign(reportMessage(epoch, valuation, commitmentBuf, id, ratio), Buffer.from(key.secretKey, "hex")) };
   }));
+}
+async function nextEpoch() {
+  const r = await simulate(C.router, "last_epoch", [], src);
+  if (r.error) throw new Error("last_epoch read failed: " + r.error);
+  return Number(r.value) + 1;
 }
 const treasurer = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/treasurer.json"), "utf8"));
 const results = [];
-let proofCache = null;
-async function cachedProof() {
-  proofCache ??= await generateReservesProof(REPORT);
-  return proofCache;
+const proofCache = new Map();
+async function cachedProof(epoch, ratio = 15000) {
+  const key = `${epoch}:${ratio}`;
+  if (!proofCache.has(key)) {
+    proofCache.set(key, await generateReservesProof({ ...REPORT, epoch: String(epoch), min_ratio_bps: String(ratio) }));
+  }
+  return proofCache.get(key);
+}
+async function commitmentFor(epoch) {
+  const dec = await computeReservesCommitment({ ...REPORT, epoch: String(epoch) });
+  return Buffer.from(BigInt(dec).toString(16).padStart(64, "0"), "hex");
+}
+// Build submit_attestation args for a fresh epoch (last_epoch + 1 unless
+// given). A successful submit consumes the epoch; a blocked one does not.
+async function attestArgs({ epoch, valuation, ratio = 15000, wrongCommitment = false }) {
+  epoch ??= await nextEpoch();
+  const commitmentBuf = await commitmentFor(epoch);
+  const used = wrongCommitment ? Buffer.from(commitmentBuf) : commitmentBuf;
+  if (wrongCommitment) used[0] ^= 1;
+  const { proof, publicSignals } = await cachedProof(epoch, ratio);
+  const report = scStruct({ epoch: scU64(epoch), valuation_price: scI128(valuation), commitment: scBytes(used), min_ratio_bps: scU32(ratio) });
+  const signals = scVec(publicSignals.map((x) => scBytes(Buffer.from(BigInt(x).toString(16).padStart(64, "0"), "hex"))));
+  return { epoch, args: [twoSigners(epoch, valuation, used, ratio), report, proofToScVal(proof), signals] };
 }
 
 function record(name, gate, expected, sim) {
@@ -46,15 +70,15 @@ function record(name, gate, expected, sim) {
 
 const REPORT = {
   balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: "12345678901234567890", epoch: "7", min_ratio_bps: "15000",
+  liabilities: "1000000", salt: "12345678901234567890",
 };
-function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
+function reportMessage(epoch, valuation, commitmentBuf, attestorId, ratio = 15000) {
   const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch));
   const v = Buffer.alloc(16);
   v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
   v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
   const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
+  const r = Buffer.alloc(4); r.writeUInt32BE(ratio);
   return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
 }
 function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf, railValue = 0) {
@@ -80,22 +104,21 @@ function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.
 }
 
 
-// Refresh a live epoch-7 attestation so route scenarios reach their own
-// gate (headline attestation may be past its 1h TTL by the time this runs).
+// Refresh a live attestation at the next epoch so route scenarios reach
+// their own gate (headline attestation may be past its 1h TTL, and its
+// epoch can never be reused).
+let liveAttestArgs = null;
 async function refreshAttestation() {
   const StellarSdk = await import("@stellar/stellar-sdk");
   const asset = StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other"), StellarSdk.xdr.ScVal.scvSymbol("BTC")]);
   const read = await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", "lastprice", [asset], src);
   const valuation = BigInt(read.value.price) / 10_000_000n;
-  const commitmentDec = await computeReservesCommitment(REPORT);
-  const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
-  const { proof, publicSignals } = await cachedProof();
-  const report = scStruct({ epoch: scU64(7), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
-  const signals = scVec(publicSignals.map((x) => scBytes(Buffer.from(BigInt(x).toString(16).padStart(64, "0"), "hex"))));
-  const r = await invoke(deployer, C.router, "submit_attestation", [twoSigners(valuation, commitmentBuf), report, proofToScVal(proof), signals], "attack setup: fresh epoch-7 attestation");
+  const built = await attestArgs({ valuation });
+  const r = await invoke(deployer, C.router, "submit_attestation", built.args, `attack setup: fresh attestation epoch ${built.epoch}`);
+  liveAttestArgs = built.args;
   deployments.attestationId = Buffer.from(r.value).toString("hex");
   fs.writeFileSync(deploymentsPath, JSON.stringify(deployments, null, 2) + "\n");
-  console.log("fresh attestation", deployments.attestationId, "valuation", valuation.toString());
+  console.log("fresh attestation", deployments.attestationId, "epoch", built.epoch, "valuation", valuation.toString());
 }
 async function waitReflectorAge(minAge) {
   const StellarSdk = await import("@stellar/stellar-sdk");
@@ -112,7 +135,7 @@ await refreshAttestation();
 
 // 1. Reserves below liabilities: circuit cannot produce a proof.
 try {
-  await generateReservesProof({ ...REPORT, liabilities: "2000000" });
+  await generateReservesProof({ ...REPORT, liabilities: "2000000", epoch: "1", min_ratio_bps: "15000" });
   record("reserves below liabilities", "ZK reserves proof", /unsatisfiable|constraint/i, { value: "proof generated (BAD)" });
 } catch (e) {
   record("reserves below liabilities", "ZK reserves proof", /Assert Failed[\s\S]*Reserves/, { error: `proof generation failed: ${e.message}` });
@@ -120,54 +143,23 @@ try {
 
 // 2. Proof for a different report: commitment mismatch.
 {
-  const commitmentDec = await computeReservesCommitment(REPORT);
-  const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
-  const { proof, publicSignals } = await cachedProof();
-  const wrongCommitment = Buffer.from(commitmentBuf); wrongCommitment[0] ^= 1;
-  const valuation = 457_000_000_000n;
-  const msg = reportMessage(7, valuation, wrongCommitment, 1);
-  const sig = ml_dsa65.sign(msg, Buffer.from(attestor.secretKey, "hex"));
-  const report = scStruct({
-    epoch: scU64(7), valuation_price: scI128(valuation),
-    commitment: scBytes(wrongCommitment), min_ratio_bps: scU32(15000),
-  });
-  const signals = scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex"))));
-  const sim = await simulate(C.router, "submit_attestation", [
-    twoSigners(valuation, wrongCommitment), report, proofToScVal(proof), signals,
-  ], src);
+  const built = await attestArgs({ valuation: 457_000_000_000n, wrongCommitment: true });
+  const sim = await simulate(C.router, "submit_attestation", built.args, src);
   record("proof bound to a different report", "ZK proof bound to signed report (CommitmentMismatch #3)", /Error\(Contract, #3\)/, sim);
 }
 
 // 3. One oracle agrees: attest with a bad valuation, route must fail quorum.
 {
-  const commitmentDec = await computeReservesCommitment(REPORT);
-  const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
-  const { proof, publicSignals } = await cachedProof();
-  const badValuation = 300_000_000_000n; // BTC/USD 30000, far from market
-  const msg = reportMessage(8, badValuation, commitmentBuf, 1);
-  const sig = ml_dsa65.sign(msg, Buffer.from(attestor.secretKey, "hex"));
-  const report = scStruct({
-    epoch: scU64(8), valuation_price: scI128(badValuation),
-    commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000),
-  });
-  const signals = scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex"))));
-  // public signals epoch is 7, report epoch 8 would mismatch; use epoch 7 report with bad valuation
-  const msg7 = reportMessage(7, badValuation, commitmentBuf, 1);
-  const sig7 = ml_dsa65.sign(msg7, Buffer.from(attestor.secretKey, "hex"));
-  const report7 = scStruct({
-    epoch: scU64(7), valuation_price: scI128(badValuation),
-    commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000),
-  });
-  const r = await invoke(deployer, C.router, "submit_attestation", [
-    twoSigners(badValuation, commitmentBuf), report7, proofToScVal(proof), signals,
-  ], "attack setup: attest bad valuation");
+  const built = await attestArgs({ valuation: 300_000_000_000n }); // BTC/USD 30000, far from market
+  const r = await invoke(deployer, C.router, "submit_attestation", built.args, `attack setup: attest bad valuation epoch ${built.epoch}`);
   const badId = Buffer.from(r.value).toString("hex");
   const sim = await simulate(C.router, "route", routeArgs({ attestationId: badId, nonce: 901 }), src);
   record("valuation no oracle agrees with", "oracle quorum (QuorumFailed #4)", /Error\(Contract, #4\)/, sim);
 }
 
-// Restore a good attestation (same ID, live valuation) so later route
-// scenarios reach their own gate instead of failing quorum first.
+// Restore a good attestation at the next epoch so later route scenarios
+// reach their own gate instead of failing quorum first. The attestation
+// ID changes with the epoch, so record the new one.
 {
   const StellarSdk = await import("@stellar/stellar-sdk");
   const asset = StellarSdk.xdr.ScVal.scvVec([
@@ -176,12 +168,12 @@ try {
   ]);
   const read = await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", "lastprice", [asset], src);
   const valuation = BigInt(read.value.price) / 10_000_000n;
-  const commitmentDec = await computeReservesCommitment(REPORT);
-  const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
-  const { proof, publicSignals } = await cachedProof();
-  const report = scStruct({ epoch: scU64(7), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
-  const signals = scVec(publicSignals.map((x) => scBytes(Buffer.from(BigInt(x).toString(16).padStart(64, "0"), "hex"))));
-  await invoke(deployer, C.router, "submit_attestation", [twoSigners(valuation, commitmentBuf), report, proofToScVal(proof), signals], "attack setup: restore good attestation");
+  const built = await attestArgs({ valuation });
+  const r = await invoke(deployer, C.router, "submit_attestation", built.args, `attack setup: restore good attestation epoch ${built.epoch}`);
+  liveAttestArgs = built.args;
+  deployments.attestationId = Buffer.from(r.value).toString("hex");
+  fs.writeFileSync(deploymentsPath, JSON.stringify(deployments, null, 2) + "\n");
+  console.log("restored attestation", deployments.attestationId, "epoch", built.epoch);
 }
 
 // 4. Stale readings: tighten our own staleness bound to 1s, route, restore.
@@ -244,13 +236,13 @@ try {
 
 // 11. Only one attestor signature (2-of-3 threshold).
 {
-  const commitmentDec = await computeReservesCommitment(REPORT);
-  const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
-  const { proof, publicSignals } = await cachedProof();
+  const epoch = await nextEpoch();
+  const commitmentBuf = await commitmentFor(epoch);
+  const { proof, publicSignals } = await cachedProof(epoch);
   const valuation = 457_000_000_000n;
-  const report = scStruct({ epoch: scU64(7), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
+  const report = scStruct({ epoch: scU64(epoch), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
   const signals = scVec(publicSignals.map((x) => scBytes(Buffer.from(BigInt(x).toString(16).padStart(64, "0"), "hex"))));
-  const one = signersScVal([{ id: 1, publicKeyHex: attestor.publicKey, signature: ml_dsa65.sign(reportMessage(7, valuation, commitmentBuf, 1), Buffer.from(attestor.secretKey, "hex")) }]);
+  const one = signersScVal([{ id: 1, publicKeyHex: attestor.publicKey, signature: ml_dsa65.sign(reportMessage(epoch, valuation, commitmentBuf, 1), Buffer.from(attestor.secretKey, "hex")) }]);
   const sim = await simulate(C.router, "submit_attestation", [one, report, proofToScVal(proof), signals], src);
   record("only one attestor signature", "2-of-3 threshold (ThresholdNotMet #20)", /Error\(Contract, #20\)/, sim);
 }
@@ -267,6 +259,21 @@ try {
 {
   const sim = await simulate(C.router, "route", routeArgs({ nonce: 913, rail: 1 }), src);
   record("non-production rail", "rail allowlist (RailNotAllowed #22)", /Error\(Contract, #22\)/, sim);
+}
+// 14. Replayed attestation epoch: resubmit the exact attestation that
+// succeeded above (valid signatures, valid proof). Epochs must strictly
+// increase, so it is blocked even though nothing else changed.
+{
+  const sim = await simulate(C.router, "submit_attestation", liveAttestArgs, src);
+  record("replayed attestation epoch", "attestation epoch monotonicity (EpochReplay #24)", /Error\(Contract, #24\)/, sim);
+}
+
+// 15. Reserve ratio below the on-chain floor: fresh epoch, valid
+// signatures and a valid proof for a 9999 bps floor, still blocked.
+{
+  const built = await attestArgs({ valuation: 457_000_000_000n, ratio: 9999 });
+  const sim = await simulate(C.router, "submit_attestation", built.args, src);
+  record("reserve ratio below floor", "reserve ratio floor 10000 bps (ReserveRatioTooLow #25)", /Error\(Contract, #25\)/, sim);
 }
 deployments.attacks = results;
 fs.writeFileSync(deploymentsPath, JSON.stringify(deployments, null, 2));

@@ -1,27 +1,76 @@
 // Generates ML-DSA-65 test fixtures (public keys + signatures only, no secrets
 // committed) for router contract tests. Seeds are fixed test seeds.
+// Also embeds real Groth16 reserves proofs (epoch 5 and 6, ratio 10000)
+// and the reserves verification key so router tests can run a successful
+// attestation end to end, plus signatures for replay / older-epoch /
+// below-floor-ratio reports. Run from scripts/ so circuit deps resolve:
+//   cd scripts && node gen-router-fixture.mjs
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import fs from "fs";
-function reportMessage(epoch, valuation, commitmentHex, attestorId) {
+import { generateReservesProof, computeReservesCommitment, formatG1, formatG2 } from "../circuits/lib/scrub-zk.mjs";
+
+function reportMessage(epoch, valuation, commitmentHex, attestorId, ratioBps = 10000) {
   const parts = [Buffer.from("ROUTER:REPORT:V1")];
   const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch)); parts.push(e);
-  const v = Buffer.alloc(16); v.writeBigInt64BE(BigInt(valuation) >> 64n, 0); v.writeBigUInt64BE(BigInt(valuation) & ((1n<<64n)-1n), 8); parts.push(v);
+  const v = Buffer.alloc(16); v.writeBigInt64BE(BigInt(valuation) >> 64n, 0); v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8); parts.push(v);
   parts.push(Buffer.from(commitmentHex, "hex"));
   const a = Buffer.alloc(4); a.writeUInt32BE(attestorId); parts.push(a);
-  const r = Buffer.alloc(4); r.writeUInt32BE(10000); parts.push(r);
+  const r = Buffer.alloc(4); r.writeUInt32BE(ratioBps); parts.push(r);
   return Buffer.concat(parts);
 }
 const commitment = "ab".repeat(32);
 const attestor = ml_dsa65.keygen(new Uint8Array(32).fill(11));
 const treasurer = ml_dsa65.keygen(new Uint8Array(32).fill(22));
+const sign = (epoch, commitmentHex, ratioBps = 10000) =>
+  Buffer.from(ml_dsa65.sign(reportMessage(epoch, 10000000, commitmentHex, 1, ratioBps), attestor.secretKey)).toString("hex");
 const msg = reportMessage(1, 10000000, commitment, 1);
 const sig = ml_dsa65.sign(msg, attestor.secretKey);
 console.log("msg len", msg.length, "verify", ml_dsa65.verify(sig, msg, attestor.publicKey));
-fs.writeFileSync(new URL("../contracts/router/tests/router_fixture.json", import.meta.url), JSON.stringify({
+
+// Real reserves proofs at the 10000 bps floor. Balances total 1,600,000
+// against 1,000,000 liabilities, so the 100% floor is satisfiable.
+const BASE = {
+  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
+  liabilities: "1000000", salt: "12345678901234567890", min_ratio_bps: "10000",
+};
+const strip = (h) => h.replace(/^0x/, "");
+const fixture = {
   attestor_pk: Buffer.from(attestor.publicKey).toString("hex"),
   treasurer_pk: Buffer.from(treasurer.publicKey).toString("hex"),
   report_sig: Buffer.from(sig).toString("hex"),
-  possession_sig: Buffer.from(ml_dsa65.sign(Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0,0,0,1]), Buffer.from(attestor.publicKey)]), attestor.secretKey)).toString("hex"),
+  possession_sig: Buffer.from(ml_dsa65.sign(Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0, 0, 0, 1]), Buffer.from(attestor.publicKey)]), attestor.secretKey)).toString("hex"),
   commitment, epoch: 1, valuation_price: 10000000, attestor_id: 1,
-}, null, 2));
+};
+const vk = JSON.parse(fs.readFileSync(new URL("../circuits/reserves/verification_key.json", import.meta.url), "utf8"));
+fixture.vk_alpha = strip(formatG1(vk.vk_alpha_1));
+fixture.vk_beta = strip(formatG2(vk.vk_beta_2));
+fixture.vk_gamma = strip(formatG2(vk.vk_gamma_2));
+fixture.vk_delta = strip(formatG2(vk.vk_delta_2));
+vk.IC.forEach((p, i) => { fixture[`vk_ic${i}`] = strip(formatG1(p)); });
+
+const commitments = {};
+for (const epoch of [5, 6]) {
+  const report = { ...BASE, epoch: String(epoch) };
+  const commitmentDec = await computeReservesCommitment(report);
+  const commitmentHex = BigInt(commitmentDec).toString(16).padStart(64, "0");
+  commitments[epoch] = commitmentHex;
+  const { proof, publicSignals } = await generateReservesProof(report);
+  if (BigInt(publicSignals[0]).toString(16).padStart(64, "0") !== commitmentHex) throw new Error("commitment mismatch");
+  fixture[`commitment_epoch${epoch}`] = commitmentHex;
+  fixture[`proof_epoch${epoch}_a`] = strip(formatG1(proof.pi_a));
+  fixture[`proof_epoch${epoch}_b`] = strip(formatG2(proof.pi_b));
+  fixture[`proof_epoch${epoch}_c`] = strip(formatG1(proof.pi_c));
+  fixture[`sig_epoch${epoch}_ratio10000`] = sign(epoch, commitmentHex, 10000);
+  console.log(`epoch ${epoch} proof + sig written`);
+}
+// Older epoch than 5, signed over the epoch-5 commitment (epoch check fires
+// before proof signals are read, so no epoch-4 proof is needed).
+fixture.sig_epoch4_ratio10000 = sign(4, commitments[5], 10000);
+// Below-floor ratios at a fresh epoch, signed over the epoch-6 commitment.
+fixture.sig_epoch7_ratio9999 = sign(7, commitments[6], 9999);
+fixture.sig_epoch7_ratio0 = sign(7, commitments[6], 0);
+// Epoch 0 is never acceptable: last_epoch starts at 0.
+fixture.sig_epoch0_ratio10000 = sign(0, commitments[5], 10000);
+
+fs.writeFileSync(new URL("../contracts/router/tests/router_fixture.json", import.meta.url), JSON.stringify(fixture, null, 2) + "\n");
 console.log("written");

@@ -105,15 +105,19 @@ async function quorum() {
   return sim;
 }
 
-const REPORT = {
-  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000",
-  salt: "12345678901234567890",
-  epoch: "7",
-  min_ratio_bps: "15000",
-};
-
 async function attest() {
+  // Epochs must strictly increase on-chain (EpochReplay #24).
+  const last = await simulate(C.router, "last_epoch", [], deployer.publicKey());
+  if (last.error) throw new Error("last_epoch read failed: " + last.error);
+  const epoch = Number(last.value) + 1;
+  const REPORT = {
+    balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
+    liabilities: "1000000",
+    salt: "12345678901234567890",
+    epoch: String(epoch),
+    min_ratio_bps: "15000",
+  };
+  console.log("attesting at epoch", epoch);
   const commitmentDec = await computeReservesCommitment(REPORT);
   const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
   console.log("commitment", commitmentBuf.toString("hex"));
@@ -122,13 +126,13 @@ async function attest() {
   const valuation = await fetchValuation();
   const signers = [1, 2].map((id) => {
     const key = cliKey(id === 1 ? "attestor" : `attestor${id}`);
-    const msg = reportMessage(7, valuation, commitmentBuf, id);
+    const msg = reportMessage(epoch, valuation, commitmentBuf, id);
     const signature = ml_dsa65.sign(msg, Buffer.from(key.secretKey, "hex"));
     console.log(`attestor ${id} signed ML-DSA-65, local verify`, ml_dsa65.verify(signature, msg, Buffer.from(key.publicKey, "hex")));
     return { id, publicKeyHex: key.publicKey, signature };
   });
   const report = scStruct({
-    epoch: scU64(7),
+    epoch: scU64(epoch),
     valuation_price: scI128(valuation),
     commitment: scBytes(commitmentBuf),
     min_ratio_bps: scU32(15000),

@@ -49,7 +49,7 @@ if (!process.argv.includes("--fresh") && fs.existsSync(deploymentsPath)) {
   d = {
     headlineRoute: {},
     network: "testnet",
-    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after Phase B contract fixes; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
+    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after epoch monotonicity (EpochReplay #24) and reserve ratio floor (ReserveRatioTooLow #25) fixes; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
     contracts: {}, txs: {}, attacks: [], deployer: admin, cpu: {},
     artifactHashes: { wasm: {}, evmBytecodeSha256: {}, evmRuntimeCodeSha256: {} },
     gates: {}, oracles: {}, axelar: {}, layerzero: { arbSepolia: {} },

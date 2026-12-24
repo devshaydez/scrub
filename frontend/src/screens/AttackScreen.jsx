@@ -260,7 +260,7 @@ export function AttackScreen({ screen, route, navigate }) {
           className={`tab-btn${activeTab === 'attacks' ? ' is-active' : ''}`}
           onClick={() => switchTab('attacks')}
         >
-          Attack Lab <span className="tab-btn__count">{attacks.length || 15}</span>
+          Attack Lab <span className="tab-btn__count">{attacks.length || 17}</span>
         </button>
         <button
           type="button"
@@ -269,7 +269,7 @@ export function AttackScreen({ screen, route, navigate }) {
           className={`tab-btn${activeTab === 'evidence' ? ' is-active' : ''}`}
           onClick={() => switchTab('evidence')}
         >
-          Evidence Matrix <span className="tab-btn__count">{evidence.length || 39}</span>
+          Evidence Matrix <span className="tab-btn__count">{evidence.length || 41}</span>
         </button>
         <button
           type="button"

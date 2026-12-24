@@ -20,7 +20,9 @@ const d = JSON.parse(fs.readFileSync(deploymentsPath, "utf8"));
 const C = d.contracts;
 const USDC_SAC = "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA";
 const REFLECTOR = "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63";
-const EPOCH = 8; // epoch 7 attestation/route ID was already credited
+// Epochs must strictly increase on-chain (EpochReplay #24), so the
+// headline attestation uses last_epoch + 1 read from the router.
+let EPOCH = null;
 const AMOUNT_STROOPS = 10_000_000; // 1 USDC
 const deployer = await getDeployer();
 const save = () => fs.writeFileSync(deploymentsPath, JSON.stringify(d, null, 2) + "\n");
@@ -137,13 +139,16 @@ function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationId
   return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, dd, vaultBuf, n, x, attestationIdBuf, rail]);
 }
 
-const REPORT = {
-  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: "12345678901234567890",
-  epoch: String(EPOCH), min_ratio_bps: "15000",
-};
+function reportFor(epoch) {
+  return {
+    balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
+    liabilities: "1000000", salt: "12345678901234567890",
+    epoch: String(epoch), min_ratio_bps: "15000",
+  };
+}
 
 async function attest(valuation) {
+  const REPORT = reportFor(EPOCH);
   const commitmentDec = await computeReservesCommitment(REPORT);
   const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
   const { proof, publicSignals } = await generateReservesProof(REPORT);
@@ -164,7 +169,7 @@ async function attest(valuation) {
   if (sim.error) throw new Error("attest simulation failed: " + sim.error);
   const r = await invoke(deployer, C.router, "submit_attestation",
     [signersScVal(signers), report, proofToScVal(proof), signals],
-    "headline submit_attestation epoch 8 (2-of-3 + ZK)");
+    `headline submit_attestation epoch ${EPOCH} (2-of-3 + ZK)`);
   return { tx: r.hash, cpu: r.cpu, attestationId: Buffer.from(r.value).toString("hex"),
            commitment: commitmentBuf.toString("hex"), valuationBtcUsd1e7: valuation.toString() };
 }
@@ -215,7 +220,14 @@ if (pre.routerUsdc < BigInt(AMOUNT_STROOPS)) throw new Error(`router USDC ${pre.
 
 d.headlineRoute ??= {};
 const H = d.headlineRoute;
-H.note = `Fresh headline route ${new Date().toISOString().slice(0,10)} on the fresh Phase B deployment: epoch 8 attestation, nonce 1, burn/mint/credit/supply/Axelar/LayerZero share one route ID credited in the fresh vault.`;
+if (H.epoch) EPOCH = H.epoch;
+else {
+  const r = await simulate(C.router, "last_epoch", [], deployer.publicKey());
+  if (r.error) throw new Error("last_epoch read failed: " + r.error);
+  EPOCH = Number(r.value) + 1;
+}
+console.log("headline epoch", EPOCH);
+H.note = `Fresh headline route ${new Date().toISOString().slice(0,10)} on the fresh deployment: epoch ${EPOCH} attestation, nonce 1, burn/mint/credit/supply/Axelar/LayerZero share one route ID credited in the fresh vault.`;
 H.oraclePricesAtAttest = { readAtUtc: new Date().toISOString(), valuationBtcUsd1e7: pre.valuation.toString(), quorum: pre.quorum };
 H.vault = vaultAddr;
 H.amountBurnedUsdc = "1";
@@ -278,6 +290,16 @@ if (!H.supplyTx) {
   d.yield = { ...d.yield, supplyTx: tx.hash, suppliedUsdc6dec: minted.toString() };
   H.stateAfterSupply = await vaultState();
   save(); console.log("supply recorded", tx.hash, H.stateAfterSupply);
+}
+if (H.attestMeta?.createdAtUtc && H.supplyMeta?.timestampUtc) {
+  H.timing = {
+    attestUtc: H.attestMeta.createdAtUtc,
+    burnUtc: H.burnMeta?.createdAtUtc ?? null,
+    mintUtc: H.mintMeta?.timestampUtc ?? null,
+    creditUtc: H.creditMeta?.timestampUtc ?? null,
+    supplyUtc: H.supplyMeta.timestampUtc,
+    attestToSupplySeconds: Math.round((Date.parse(H.supplyMeta.timestampUtc) - Date.parse(H.attestMeta.createdAtUtc)) / 1000),
+  };
 }
 H.creditedRoutesRouteId = await vault.creditedRoutes(routeId32);
 H.stateFinal = await vaultState();
