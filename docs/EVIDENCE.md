@@ -1,5 +1,7 @@
 # Scrub evidence
 
+Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo
+
 Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arbitrum Sepolia) on 21 Dec 2026, on a fresh redeployment after the Phase B contract fixes (rail and `min_ratio_bps` bound into signatures, bounded quorum limits, TTL self-extension, attestor possession proofs, no mock-rails or spike deployed). The previous deployment record is `deployments.v1.json` (tag `v1-final`). Each hash links to an explorer. Architecture, trust boundaries and the `deployments.json` data contract: [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Headline route

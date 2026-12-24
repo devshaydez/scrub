@@ -2,6 +2,8 @@
 
 USDC can't leave the treasury unless every gate passes. Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
 
+Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo
+
 ```sh
 git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
 ```
