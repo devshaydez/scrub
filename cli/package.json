@@ -17,5 +17,8 @@
     "@noble/post-quantum": "^0.8.0",
     "@stellar/stellar-sdk": "^17.5.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "overrides": {
+    "axios": "^1.23.0"
+  }
 }
