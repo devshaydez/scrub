@@ -17,5 +17,8 @@
   "version": "0.1.0",
   "devDependencies": {
     "ganache": "^7.9.2"
+  },
+  "overrides": {
+    "tmp": "^0.2.7"
   }
 }
