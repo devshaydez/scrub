@@ -48,7 +48,7 @@ None of these are needed for the judge-path command in the README; every one is 
 | Minted into the vault | 0.94 USDC |
 | Gas payer for the mint | `0xaa4e98fAED1116034a11526824F2b2460F5a066C` (Circle forwarding relayer, from the mint transaction) |
 | Vault liquid USDC, final read-back | 0 base units (all supplied) |
-| Supplied to Aave, aToken balance | 940,000 base units at supply, 1.2476% APR; accrual read back at the 2026-12-25 02:06 UTC read-back (totalAssets 940,001) |
+| Supplied to Aave, aToken balance | 940,000 base units at supply, 1.2476% APR; accrual read back at the 2026-12-25 05:06 UTC read-back (totalAssets 940,001) |
 
 Withdrawal uses a Groth16 ownership proof and a nullifier: the position
 commitment hides which depositor owns which position, amounts and hashes

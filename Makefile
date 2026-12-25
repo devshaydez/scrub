@@ -1,6 +1,6 @@
 export PATH := $(HOME)/.cargo/bin:$(HOME)/.local/bin:$(PATH)
 
-.PHONY: build test deploy-testnet demo verify attack circuits dashboard
+.PHONY: build test deploy-testnet demo verify attack circuits dashboard check-links
 build:
 	stellar contract build
 test:
@@ -22,3 +22,6 @@ attack:
 	node scripts/attack.mjs
 dashboard:
 	node scripts/dashboard-serve.mjs
+check-links:
+	node scripts/check-links.mjs
+	node scripts/check-doc-hashes.mjs

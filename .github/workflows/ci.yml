@@ -60,6 +60,9 @@ jobs:
       - name: Check links
         timeout-minutes: 5
         run: node scripts/check-links.mjs
+      - name: Check doc hashes against deployments.json
+        timeout-minutes: 5
+        run: node scripts/check-doc-hashes.mjs
       - name: Dashboard build
         timeout-minutes: 10
         working-directory: frontend

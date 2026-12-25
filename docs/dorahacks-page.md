@@ -32,15 +32,15 @@ One route ID for burn, mint, credit and supply: `0x82887420437e8660a1988e90b3e97
 | Step | Result | Evidence |
 |---|---|---|
 | Attest | 2-of-3 distinct attestors sign the report with ML-DSA-65, Groth16 reserves proof verified on-chain, 38.7M of 100M CPU | https://stellar.expert/explorer/testnet/tx/2d47f615d98e779d999e80bf09c522d1e1b64de0431268791a30b4cc4d0f790a |
-| Peg gate + NAV quorum | USDC/USD peg 2 of 2 in band (Reflector 0.99967, RedStone 0.99978), BTC/USD NAV quorum 3 of 3 fresh and agreeing (Reflector 48467.49, RedStone 48559.87, Chainlink 48583.62) | read inside the route transaction |
+| Peg gate + NAV quorum | USDC/USD peg 2 of 2 in band (Reflector 0.99977, RedStone 0.99970), BTC/USD NAV quorum 3 of 3 fresh and agreeing (Reflector 49305.05, RedStone 49275.18, Chainlink 49279.78) | read inside the route transaction |
 | Burn | 1 USDC burned on Stellar after every gate passed | https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d |
 | Mint | 0.94 USDC minted by Circle directly into the vault | https://sepolia.basescan.org/tx/0xee6c35cbd610b7c14ea569294584199c597a963d686397288d4adfcba46617b1 |
 | Credit | 0.94 USDC credited under the same route ID, principal 940,000, shares 940,000, totalAssets 0 -> 940,000 | https://sepolia.basescan.org/tx/0xa60f2f58d3d4c61483032f0025458e92841ab85a336d6cf912aeed77362f906f |
-| Yield | Supplied to Aave v3, 1.2476% APR; accrual read back 2026-12-25 02:06 UTC, totalAssets 940001 | https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552 |
-| Attack lab | 17 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix); evidence matrix 48 rows, 21 PASS, 27 BLOCKED | README attack lab table |
+| Yield | Supplied to Aave v3, 1.2476% APR; accrual read back 2026-12-25 05:06 UTC, totalAssets 940001 | https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552 |
+| Attack lab | 17 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix); evidence matrix 48 rows, 21 PASS, 27 BLOCKED | docs/EVIDENCE.md |
 | Tests | 142 passing: 37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops | `make test` |
 
-Measured, headline route, 25 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 6 seconds, mint to credit 15 seconds, credit to supply 5 seconds, attest to supply 27 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0xaa4e98fAED1116034a11526824F2b2460F5a066C` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (1 USDC burned on Stellar after all gates, nonce 1, route ID 82887420…); no tokens move over either messaging rail.
+Measured, headline route, 25 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 8 seconds, mint to credit 12 seconds, credit to supply 2 seconds, attest to supply 27 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0xaa4e98fAED1116034a11526824F2b2460F5a066C` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (1 USDC burned on Stellar after all gates, nonce 1, route ID 82887420…); no tokens move over either messaging rail.
 
 Contracts: router `CCM3NUDIS3QSJ37XUFCPTRFUW2YCUHIRI5I5F2KD3H7OJ7OOSB7ZV5ZI`, quorum `CBAADQVJJNX2TFODRWCFT3B2PSPWRIF5AQAUWFAJQRWQ3N6USJERW5XV`, attestor registry `CD5LRKC4A5K5WOC4B3L6NHXWRLZAOMILK2PSCOCU3SSB4LUR5Q6J4ARH`, vault `0x283f481F65BDa9743DB9d9C61c02B2660bf51b71`.
 
@@ -116,7 +116,7 @@ The gap is documented. [RedStone Research (Oct 2026, data as of 16 Oct 2026)](ht
 - No customers or traction are claimed
 - Recovery is the named exception: admin proposes, 48-hour public timelock, execution needs admin authorization plus treasurer ML-DSA-65 signature, admin can cancel; no instant or single-key drain
 
-The full list, including admin-trust assumptions and test-only contracts, is in the README's Scope section. The production path is in its Roadmap.
+The full list, including admin-trust assumptions and test-only contracts, is in docs/LIMITS.md. The production path is in docs/PRODUCTION_ROADMAP.md.
 
 ## Tech stack
 
