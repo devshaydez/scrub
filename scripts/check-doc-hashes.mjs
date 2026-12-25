@@ -19,6 +19,12 @@ const ALLOWLIST = new Set([
   "ada7a2100242b87c7a94350f6654a879c7c2d2a8c9fe142a7897e9f0a3ef2022",
   "91b4a70f372d6699b5c18fa0e0a7945a6af0e0dcf7928e7cd7f689de5d6c753b",
   "092e5059a8591059658a1174a2bb8953a480c977a3d062a833dfeb7fd144b0c1",
+  // External mainnet addresses for the read-only Reflector check
+  // (scripts/mainnet-readonly.mjs); NOT Scrub deployments. Scrub is
+  // testnet only. Reflector mainnet oracle, then the placeholder
+  // simulation source account (sequence number only, never signs).
+  "cafjzqwsed6yawzu3gwrtocnppcgbn32l7qv43xx5lzlftk6jln34dln",
+  "ga5zsejyb37jrc5avcia5mop4rhtm335x2kgx3ihojapp5re34k4kzvn",
 ]);
 
 const TOKEN =

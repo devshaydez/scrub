@@ -117,9 +117,17 @@ pub struct RouteRecord {
     pub timestamp: u64,
 }
 
+/// Hard ceiling for max_route_amount: 10,000 USDC in 7-decimal stroops.
+/// No admin change, instant or timelocked, can raise the cap above it.
+const MAX_ROUTE_AMOUNT_CAP: i128 = 100_000_000_000;
+/// Hard ceiling for cctp_max_fee: 1 USDC in 7-decimal stroops.
+const MAX_CCTP_FEE: i128 = 10_000_000;
+const MAX_DELAY_SECS: u64 = 30 * 86_400;
+
 #[contracttype]
 enum DataKey {
     Config,
+    PendingAdmin,
     Paused,
     LastEpoch,
     Attestation(BytesN<32>),
@@ -141,6 +149,32 @@ pub struct Router;
 #[contractimpl]
 impl Router {
     pub fn __constructor(env: Env, config: RouterConfig) {
+        // Deploy-time config must satisfy the same bounds the admin
+        // setters enforce, so a bad deploy cannot start outside them.
+        assert!(
+            (1..=MAX_ROUTE_AMOUNT_CAP).contains(&config.max_route_amount),
+            "invalid router config: max_route_amount must be 1..=100000000000 (10000 USDC)"
+        );
+        assert!(
+            (0..=MAX_CCTP_FEE).contains(&config.cctp_max_fee),
+            "invalid router config: cctp_max_fee must be 0..=10000000 (1 USDC)"
+        );
+        assert!(
+            (1..=10).contains(&config.attestor_threshold),
+            "invalid router config: attestor_threshold must be 1..=10"
+        );
+        assert!(
+            config.recovery_delay_secs <= MAX_DELAY_SECS,
+            "invalid router config: recovery_delay_secs must be 0..=2592000 (30 days)"
+        );
+        assert!(
+            config.admin_delay_secs <= MAX_DELAY_SECS,
+            "invalid router config: admin_delay_secs must be 0..=2592000 (30 days)"
+        );
+        assert!(
+            (60..=MAX_DELAY_SECS).contains(&config.attestation_ttl_secs),
+            "invalid router config: attestation_ttl_secs must be 60..=2592000 (30 days)"
+        );
         env.storage().instance().set(&DataKey::Config, &config);
         env.storage().instance().set(&DataKey::Paused, &false);
         // Epochs start at 1 and must strictly increase. last_epoch only
@@ -165,9 +199,32 @@ impl Router {
         env.storage()
             .persistent()
             .set(&DataKey::AllowedDest(config.initial_dest_domain), &true);
+        Self::extend_allowlist_ttl(&env, &DataKey::AllowedDest(config.initial_dest_domain));
         env.storage()
             .persistent()
             .set(&DataKey::AllowedVault(config.initial_vault.clone()), &true);
+        Self::extend_allowlist_ttl(&env, &DataKey::AllowedVault(config.initial_vault.clone()));
+    }
+
+    /// Allowlist entries are persistent and must not archive away:
+    /// extend on write and on read in route(). Caller must only pass a
+    /// key that exists (extend_ttl traps on a missing entry).
+    fn extend_allowlist_ttl(env: &Env, key: &DataKey) {
+        env.storage().persistent().extend_ttl(key, 100_000, 535_679);
+    }
+
+    fn check_max_route_amount(max_route_amount: i128) -> Result<(), ScrubError> {
+        if !(1..=MAX_ROUTE_AMOUNT_CAP).contains(&max_route_amount) {
+            return Err(ScrubError::LimitOutOfBounds);
+        }
+        Ok(())
+    }
+
+    fn check_cctp_max_fee(cctp_max_fee: i128) -> Result<(), ScrubError> {
+        if !(0..=MAX_CCTP_FEE).contains(&cctp_max_fee) {
+            return Err(ScrubError::LimitOutOfBounds);
+        }
+        Ok(())
     }
 
     fn extend_ttl(env: &Env) {
@@ -293,21 +350,40 @@ impl Router {
         if env.ledger().timestamp() < change.execute_after {
             return Err(ScrubError::AdminChangeTooEarly);
         }
+        // Re-check amount bounds at execution time, before removing the
+        // proposal, so an out-of-bounds change stays pending for veto
+        // or cancellation instead of executing.
+        match change.kind {
+            2 => Self::check_max_route_amount(change.amount)?,
+            3 => Self::check_cctp_max_fee(change.amount)?,
+            _ => {}
+        }
         env.storage().persistent().remove(&DataKey::AdminChange(id));
         let mut cfg = Self::config(&env);
         match change.kind {
             1 => cfg.treasurer_pk = change.treasurer_pk.unwrap(),
             2 => cfg.max_route_amount = change.amount,
             3 => cfg.cctp_max_fee = change.amount,
-            4 => env
+            4 => {
+                env.storage()
+                    .persistent()
+                    .set(&DataKey::AllowedDest(change.dest_domain), &true);
+                Self::extend_allowlist_ttl(&env, &DataKey::AllowedDest(change.dest_domain));
+            }
+            5 => {
+                let vault = change.vault.unwrap();
+                env.storage()
+                    .persistent()
+                    .set(&DataKey::AllowedVault(vault.clone()), &true);
+                Self::extend_allowlist_ttl(&env, &DataKey::AllowedVault(vault));
+            }
+            // Admin rotation is two-step: execution only records the
+            // pending admin; the new admin must accept_admin() with its
+            // own authorization before it replaces the current admin.
+            6 => env
                 .storage()
-                .persistent()
-                .set(&DataKey::AllowedDest(change.dest_domain), &true),
-            5 => env
-                .storage()
-                .persistent()
-                .set(&DataKey::AllowedVault(change.vault.unwrap()), &true),
-            6 => cfg.admin = change.new_address.unwrap(),
+                .instance()
+                .set(&DataKey::PendingAdmin, &change.new_address.unwrap()),
             7 => cfg.guardian = change.new_address.unwrap(),
             _ => return Err(ScrubError::AdminChangeNotFound),
         }
@@ -323,6 +399,7 @@ impl Router {
     /// baseline. Raising the cap above baseline is timelocked.
     pub fn set_max_route_amount(env: Env, max_route_amount: i128) -> Result<(), ScrubError> {
         Self::require_admin(&env);
+        Self::check_max_route_amount(max_route_amount)?;
         let baseline: i128 = env.storage().instance().get(&DataKey::BaselineCap).unwrap();
         if max_route_amount > baseline {
             return Err(ScrubError::AdminChangeTimelocked);
@@ -333,15 +410,17 @@ impl Router {
         Ok(())
     }
 
-    pub fn propose_max_route_amount(env: Env, max_route_amount: i128) -> u64 {
+    pub fn propose_max_route_amount(env: Env, max_route_amount: i128) -> Result<u64, ScrubError> {
         Self::require_admin(&env);
+        Self::check_max_route_amount(max_route_amount)?;
         let mut change = Self::blank_change(2);
         change.amount = max_route_amount;
-        Self::propose_change(&env, change)
+        Ok(Self::propose_change(&env, change))
     }
 
     pub fn set_cctp_max_fee(env: Env, cctp_max_fee: i128) -> Result<(), ScrubError> {
         Self::require_admin(&env);
+        Self::check_cctp_max_fee(cctp_max_fee)?;
         let baseline: i128 = env.storage().instance().get(&DataKey::BaselineFee).unwrap();
         if cctp_max_fee > baseline {
             return Err(ScrubError::AdminChangeTimelocked);
@@ -352,11 +431,12 @@ impl Router {
         Ok(())
     }
 
-    pub fn propose_cctp_max_fee(env: Env, cctp_max_fee: i128) -> u64 {
+    pub fn propose_cctp_max_fee(env: Env, cctp_max_fee: i128) -> Result<u64, ScrubError> {
         Self::require_admin(&env);
+        Self::check_cctp_max_fee(cctp_max_fee)?;
         let mut change = Self::blank_change(3);
         change.amount = cctp_max_fee;
-        Self::propose_change(&env, change)
+        Ok(Self::propose_change(&env, change))
     }
 
     /// Removing a destination is instant; adding one is timelocked.
@@ -368,6 +448,7 @@ impl Router {
         env.storage()
             .persistent()
             .set(&DataKey::AllowedDest(dest_domain), &false);
+        Self::extend_allowlist_ttl(&env, &DataKey::AllowedDest(dest_domain));
         Ok(())
     }
 
@@ -386,7 +467,8 @@ impl Router {
         }
         env.storage()
             .persistent()
-            .set(&DataKey::AllowedVault(vault), &false);
+            .set(&DataKey::AllowedVault(vault.clone()), &false);
+        Self::extend_allowlist_ttl(&env, &DataKey::AllowedVault(vault));
         Ok(())
     }
 
@@ -399,8 +481,20 @@ impl Router {
 
     /// Treasurer rotation is always timelocked: a stolen admin key
     /// cannot instantly install its own treasurer and sign routes.
-    pub fn propose_treasurer_rotation(env: Env, new_treasurer_pk: BytesN<1952>) -> u64 {
+    /// The new treasurer must prove possession of the new key at
+    /// proposal time, signing
+    /// "SCRUB:TREASURER:REGISTER:V1" || new_treasurer_pk with it, so a
+    /// rotation to a key nobody controls cannot sit pending. Bad
+    /// possession signature traps in the host verifier (CAP-87).
+    pub fn propose_treasurer_rotation(
+        env: Env,
+        new_treasurer_pk: BytesN<1952>,
+        possession_sig: BytesN<3309>,
+    ) -> u64 {
         Self::require_admin(&env);
+        let mut msg = Bytes::from_slice(&env, b"SCRUB:TREASURER:REGISTER:V1");
+        msg.extend_from_slice(&new_treasurer_pk.to_array());
+        verify_ml_dsa_65(&env, &new_treasurer_pk, &msg, &possession_sig);
         let mut change = Self::blank_change(1);
         change.treasurer_pk = Some(new_treasurer_pk);
         Self::propose_change(&env, change)
@@ -411,6 +505,33 @@ impl Router {
         let mut change = Self::blank_change(6);
         change.new_address = Some(new_admin);
         Self::propose_change(&env, change)
+    }
+
+    /// Second step of admin rotation: only the pending admin recorded
+    /// by execute_admin_change can accept, proving the new admin key
+    /// is live before the old admin is replaced. Executing a newer
+    /// rotation overwrites any unaccepted pending admin.
+    pub fn accept_admin(env: Env) -> Result<(), ScrubError> {
+        let pending: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingAdmin)
+            .ok_or(ScrubError::AdminChangeNotFound)?;
+        pending.require_auth();
+        Self::extend_ttl(&env);
+        let mut cfg = Self::config(&env);
+        cfg.admin = pending.clone();
+        env.storage().instance().set(&DataKey::Config, &cfg);
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+        env.events().publish(
+            (symbol_short!("adminchg"), symbol_short!("accepted")),
+            pending,
+        );
+        Ok(())
+    }
+
+    pub fn pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::PendingAdmin)
     }
 
     pub fn propose_guardian_rotation(env: Env, new_guardian: Address) -> u64 {
@@ -694,19 +815,23 @@ impl Router {
             // rather than silently stranding it.
             return Err(ScrubError::InvalidAmount);
         }
-        let dest_allowed: bool = env
-            .storage()
-            .persistent()
-            .get(&DataKey::AllowedDest(req.dest_domain))
-            .unwrap_or(false);
+        // Extend allowlist TTLs on read when the entry exists, so an
+        // actively used destination/vault cannot archive away. A
+        // missing entry stays missing (not allowed); extend_ttl would
+        // trap on it.
+        let dest_key = DataKey::AllowedDest(req.dest_domain);
+        if env.storage().persistent().has(&dest_key) {
+            Self::extend_allowlist_ttl(&env, &dest_key);
+        }
+        let dest_allowed: bool = env.storage().persistent().get(&dest_key).unwrap_or(false);
         if !dest_allowed {
             return Err(ScrubError::DestinationNotAllowed);
         }
-        let vault_allowed: bool = env
-            .storage()
-            .persistent()
-            .get(&DataKey::AllowedVault(req.vault.clone()))
-            .unwrap_or(false);
+        let vault_key = DataKey::AllowedVault(req.vault.clone());
+        if env.storage().persistent().has(&vault_key) {
+            Self::extend_allowlist_ttl(&env, &vault_key);
+        }
+        let vault_allowed: bool = env.storage().persistent().get(&vault_key).unwrap_or(false);
         if !vault_allowed {
             return Err(ScrubError::VaultNotAllowed);
         }

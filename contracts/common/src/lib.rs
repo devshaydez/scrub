@@ -41,6 +41,7 @@ pub enum ScrubError {
     AdminChangeNotFound = 28,
     AdminChangeTooEarly = 29,
     AdminChangeTimelocked = 30,
+    AttestorExists = 31,
 }
 // Note: there is deliberately no BadSignature error. CAP-87
 // env.crypto().ml_dsa_65_verify panics/traps on an invalid signature.

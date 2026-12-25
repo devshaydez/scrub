@@ -4,7 +4,10 @@
 // The contract side MUST reconstruct exactly these bytes before calling
 // env.crypto().ml_dsa_65_verify, or every signature will fail (and, per
 // Soroban host semantics, trap rather than return an error code).
-// See cli/README.md for the full specification and open ambiguities.
+// cli/README.md documents these layouts, but its "open ambiguities"
+// section is stale: the empty FIPS 204 context and these layouts are
+// confirmed against the contracts (contracts/common/src/lib.rs), which
+// are authoritative if the README and this file ever disagree.
 //
 // All integers are big-endian. There is no length prefix and no padding
 // except where stated (vault). Domain separators are raw UTF-8, no NUL.
@@ -139,6 +142,7 @@ function concat(parts) {
  *   || valuation_price  i128 BE (16 bytes, scaled 1e7, e.g. USDC/USD)
  *   || commitment       32 bytes (Poseidon commitment from the reserves circuit)
  *   || attestor_id      u32 BE  (4 bytes)
+ *   || min_ratio_bps    u32 BE  (4 bytes)
  * Total: 80 bytes.
  */
 export function buildReportMessage({ epoch, valuationPriceScaled, commitment, attestorId, minRatioBps = 15000 }) {
@@ -172,6 +176,7 @@ export function padEvmAddress(vault) {
  *   || nonce           u64 BE  (8 bytes)
  *   || expiry          u64 BE  (8 bytes, Unix seconds)
  *   || attestation_id  32 bytes (id of the stored attestation this route relies on)
+ *   || rail            u32 BE  (4 bytes; only 0 = CCTP settles)
  * Total: 119 bytes.
  */
 export function buildRouteMessage({ amountScaled, destDomain, vault, nonce, expiry, attestationId, rail = 0 }) {

@@ -2,10 +2,21 @@
 // sandbox: its own router, attestation, treasurer and EVM vault, testnet
 // only, small amounts. Secrets come from hosting env, never the repo:
 // DEMO_STELLAR_SECRET, DEMO_TREASURER_SK, DEMO_EVM_KEY, DEMO_ROUTER,
-// DEMO_ATTESTATION_ID, DEMO_VAULT.
+// DEMO_ATTESTATION_ID, DEMO_VAULT, plus for 1-click break-it:
+// DEMO_ATTESTOR1_SK, DEMO_ATTESTOR2_SK (ML-DSA-65 secret hex; public keys
+// are derived), DEMO_TEST_ROUTER, DEMO_TEST_ATTESTATION_ID (demo-owned
+// depeg sandbox router wired to the labeled 0.95 test peg reader),
+// DEMO_ATTEST_FOOTPRINT, DEMO_ROUTE_FOOTPRINT (JSON {data,fee} Soroban
+// footprints captured at setup from succeeding simulations; error
+// simulations carry no transactionData on this RPC, and without a
+// footprint the failing tx cannot be submitted for an explorer link).
 // POST {action:"refused"} simulate over-cap route (no funds move)
 // POST {action:"route"}   real 0.2 USDC route, rate-limited
 // POST {action:"status", burnTx, routeId} iris + mint, then credit+supply
+// POST {action:"break-replay"|"break-depeg"|"break-undercollat"}
+//   submit a REAL failing testnet tx so the block is recorded on-chain
+//   with an explorer link; rate-limited per action. If simulation
+//   unexpectedly succeeds nothing is submitted and blocked:false returns.
 import * as StellarSdk from "@stellar/stellar-sdk";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { ethers } from "ethers";
@@ -37,7 +48,23 @@ function rateLimited(ip) {
   list.push(now); hits.set(ip, list); lastRouteAt = now;
   return false;
 }
+
+// Break-it gets its own limiter so it never blocks (or is blocked by) the
+// real route: 3/hour/ip per action plus a 20s global gap per action. The
+// frontend runs the three actions sequentially, so per-action gaps do not
+// collide with each other.
+const breakHits = new Map(); // `${action}:${ip}` -> [timestamps]
+const breakLastAt = new Map(); // action -> timestamp
+function breakRateLimited(action, ip) {
+  const now = Date.now();
+  const key = `${action}:${ip}`;
+  const list = (breakHits.get(key) || []).filter((t) => now - t < 3600_000);
+  if (list.length >= 3 || now - (breakLastAt.get(action) || 0) < 20_000) return true;
+  list.push(now); breakHits.set(key, list); breakLastAt.set(action, now);
+  return false;
+}
 const scBytes = (b) => StellarSdk.xdr.ScVal.scvBytes(b);
+const scVec = (items) => StellarSdk.xdr.ScVal.scvVec(items);
 const scU32 = (n) => StellarSdk.nativeToScVal(n, { type: "u32" });
 const scU64 = (n) => StellarSdk.nativeToScVal(BigInt(n), { type: "u64" });
 const scI128 = (n) => StellarSdk.nativeToScVal(BigInt(n), { type: "i128" });
@@ -49,9 +76,9 @@ const i128 = (v) => { const b = Buffer.alloc(16); b.writeBigInt64BE(BigInt(v) >>
 const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(v)); return b; };
 const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32BE(v); return b; };
 
-function routeArgs(amount, nonce) {
+function routeArgs(amount, nonce, attestationIdHex = process.env.DEMO_ATTESTATION_ID) {
   const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(process.env.DEMO_VAULT.slice(2), "hex")]);
-  const attestationId = Buffer.from(process.env.DEMO_ATTESTATION_ID, "hex");
+  const attestationId = Buffer.from(attestationIdHex, "hex");
   const expiry = Math.floor(Date.now() / 1000) + 1800;
   const msg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), i128(amount), u32(6), vault32,
     u64(nonce), u64(expiry), attestationId, u32(0)]);
@@ -61,16 +88,134 @@ function routeArgs(amount, nonce) {
       nonce: scU64(nonce), expiry: scU64(expiry), rail: scU32(0) }),
     scBytes(Buffer.from(sig))];
 }
-async function buildTx(kp, fn, args) {
+async function buildTx(kp, fn, args, contractId = process.env.DEMO_ROUTER) {
   const account = await server.getAccount(kp.publicKey());
-  const contract = new StellarSdk.Contract(process.env.DEMO_ROUTER);
+  const contract = new StellarSdk.Contract(contractId);
   return new StellarSdk.TransactionBuilder(account, { fee: "10000000", networkPassphrase: PASSPHRASE })
     .addOperation(contract.call(fn, ...args)).setTimeout(120).build();
 }
-async function simulate(kp, fn, args) {
-  const sim = await server.simulateTransaction(await buildTx(kp, fn, args));
+async function simulate(kp, fn, args, contractId) {
+  const sim = await server.simulateTransaction(await buildTx(kp, fn, args, contractId));
   if (StellarSdk.rpc.Api.isSimulationError(sim)) return { error: sim.error };
   return { value: sim.result?.retval ? StellarSdk.scValToNative(sim.result.retval) : null };
+}
+
+// ---- 1-click break-it ----
+// ScrubError codes (contracts/common) for the gates these actions hit,
+// plus neighbours so an unexpected earlier gate is named honestly instead
+// of being mislabeled as the expected one.
+const ERROR_NAMES = {
+  1: "AttestorInactive", 2: "BadProof", 3: "CommitmentMismatch",
+  4: "QuorumFailed", 5: "StaleOracle", 6: "NonceUsed", 7: "Expired",
+  8: "PolicyLimit", 9: "Paused", 10: "AttestationNotFound",
+  11: "AttestationExpired", 18: "InvalidPublicSignals", 19: "PegBroken",
+  20: "ThresholdNotMet", 21: "DuplicateSigner",
+  24: "EpochReplay", 25: "ReserveRatioTooLow",
+};
+function errorLabel(simError, expected) {
+  const m = /Error\(Contract, #(\d+)\)/.exec(simError || "");
+  if (!m) return expected;
+  const code = Number(m[1]);
+  return ERROR_NAMES[code] ? `${ERROR_NAMES[code]} #${code}` : `ContractError #${code}`;
+}
+
+// submit_attestation args signed by the 2 demo attestors. The router
+// checks signatures, then epoch, then the reserve-ratio floor, and only
+// then public signals / ZK proof, so a dummy commitment/proof/signals
+// still reaches the EpochReplay and ReserveRatioTooLow gates by name.
+function attestArgs(epoch, ratioBps) {
+  const valuation = 100_000_000_000n; // any value; blocked before quorum/proof
+  const commitment = createHash("sha256").update("demo-break-it").digest();
+  const signers = [process.env.DEMO_ATTESTOR1_SK, process.env.DEMO_ATTESTOR2_SK]
+    .map((hex, i) => {
+      const sk = Buffer.from(hex, "hex");
+      const id = i + 1;
+      const msg = Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), u64(epoch),
+        i128(valuation), commitment, u32(id), u32(ratioBps)]);
+      return scStruct({ attestor_id: scU32(id),
+        public_key: scBytes(Buffer.from(ml_dsa65.getPublicKey(sk))),
+        signature: scBytes(Buffer.from(ml_dsa65.sign(msg, sk))) });
+    });
+  const zero32 = Buffer.alloc(32);
+  return [scVec(signers),
+    scStruct({ epoch: scU64(epoch), valuation_price: scI128(valuation),
+      commitment: scBytes(commitment), min_ratio_bps: scU32(ratioBps) }),
+    scStruct({ a: scBytes(Buffer.alloc(64)), b: scBytes(Buffer.alloc(128)),
+      c: scBytes(Buffer.alloc(64)) }),
+    scVec([scBytes(zero32), scBytes(zero32), scBytes(zero32)])];
+}
+
+// Submit a transaction expected to fail on-chain so the failure itself is
+// recorded with a tx hash (same pattern as scripts/lib.mjs
+// invokeExpectFail): simulate, build manually with the simulation
+// footprint/minResourceFee (assembleTransaction rejects error sims),
+// sign, send, poll. If simulation unexpectedly succeeds, submit nothing.
+async function invokeExpectFail(kp, contractId, fn, args, footprintEnv) {
+  const sim = await server.simulateTransaction(await buildTx(kp, fn, args, contractId));
+  if (!StellarSdk.rpc.Api.isSimulationError(sim)) return { blocked: false, simError: null };
+  const simError = sim.error;
+  let sorobanData = sim.transactionData?.build();
+  let minFee = Number(sim.minResourceFee ?? 0);
+  if (!sorobanData && footprintEnv && process.env[footprintEnv]) {
+    const fp = JSON.parse(process.env[footprintEnv]);
+    sorobanData = StellarSdk.xdr.SorobanTransactionData.fromXDR(fp.data, "base64");
+    minFee = Number(fp.fee ?? 0);
+  }
+  if (!sorobanData) {
+    return { blocked: true, simError, txHash: null, status: "NO_FOOTPRINT" };
+  }
+  const account = await server.getAccount(kp.publicKey());
+  const contract = new StellarSdk.Contract(contractId);
+  const tx = new StellarSdk.TransactionBuilder(account, {
+    fee: String(1_000_000 + minFee),
+    networkPassphrase: PASSPHRASE,
+    sorobanData,
+  }).addOperation(contract.call(fn, ...args)).setTimeout(120).build();
+  tx.sign(kp);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "ERROR") {
+    return { blocked: true, simError, txHash: sent.hash ?? null, status: "SEND_ERROR" };
+  }
+  let result = await server.getTransaction(sent.hash);
+  for (let i = 0; result.status === "NOT_FOUND" && i < 25; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    result = await server.getTransaction(sent.hash);
+  }
+  return { blocked: result.status !== "SUCCESS", simError,
+    txHash: sent.hash, status: result.status };
+}
+
+async function breakIt(kp, action) {
+  let router, fn, args, expected;
+  if (action === "break-replay") {
+    // Epoch 1 is the demo sandbox's accepted attestation epoch.
+    router = process.env.DEMO_ROUTER; fn = "submit_attestation";
+    args = attestArgs(1, 15000); expected = "EpochReplay #24";
+  } else if (action === "break-undercollat") {
+    // Fresh large epoch (never consumed: blocked at the ratio floor),
+    // ratio 9999 bps = 99.99% < the 10000 bps on-chain floor.
+    router = process.env.DEMO_ROUTER; fn = "submit_attestation";
+    args = attestArgs(Math.floor(Date.now() / 1000), 9999);
+    expected = "ReserveRatioTooLow #25";
+  } else { // break-depeg
+    // Demo-owned test router whose quorum reads the labeled 0.95 test
+    // peg reader (not a live oracle). Treasurer signature is valid, so
+    // the route reaches the peg gate.
+    router = process.env.DEMO_TEST_ROUTER; fn = "route";
+    let nonce = Math.floor(Date.now() / 1000);
+    while ((await simulate(kp, "nonce_used", [scU64(nonce)], router)).value) nonce++;
+    args = routeArgs(AMOUNT, nonce, process.env.DEMO_TEST_ATTESTATION_ID);
+    expected = "PegBroken #19";
+  }
+  const r = await invokeExpectFail(kp, router, fn, args,
+    action === "break-depeg" ? "DEMO_ROUTE_FOOTPRINT" : "DEMO_ATTEST_FOOTPRINT");
+  return { blocked: r.blocked, case: action,
+    error: r.blocked ? errorLabel(r.simError, expected) : null,
+    detail: (r.simError || "simulation succeeded; nothing submitted").slice(0, 300),
+    txHash: r.txHash ?? null,
+    explorerUrl: r.txHash
+      ? `https://stellar.expert/explorer/testnet/tx/${r.txHash}` : null,
+    status: r.status ?? null, router };
 }
 async function invoke(kp, fn, args) {
   let tx = await buildTx(kp, fn, args);
@@ -134,7 +279,19 @@ async function status(burnTx, routeId) {
   return out;
 }
 
+const BREAK_ACTIONS = {
+  "break-replay": ["DEMO_ATTESTOR1_SK", "DEMO_ATTESTOR2_SK"],
+  "break-undercollat": ["DEMO_ATTESTOR1_SK", "DEMO_ATTESTOR2_SK"],
+  "break-depeg": ["DEMO_TEST_ROUTER", "DEMO_TEST_ATTESTATION_ID"],
+};
+
 export default async function handler(req, res) {
+  // CORS: the dashboard is also served from GitHub Pages, which calls
+  // this function cross-origin on the Vercel mirror.
+  res.setHeader?.("Access-Control-Allow-Origin", "*");
+  res.setHeader?.("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader?.("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "POST only" });
   if (!process.env.DEMO_ROUTER) return res.status(503).json({ error: "demo backend not configured" });
   const { action, burnTx, routeId } = req.body || {};
@@ -155,6 +312,18 @@ export default async function handler(req, res) {
         router: process.env.DEMO_ROUTER, amountUsdc: "0.2" });
     }
     if (action === "status" && burnTx && routeId) return res.json(await status(burnTx, routeId));
+    if (BREAK_ACTIONS[action]) {
+      const missing = BREAK_ACTIONS[action].filter((n) => !process.env[n]);
+      if (missing.length) {
+        return res.status(503).json({
+          error: `break-it not configured: missing ${missing.join(", ")}` });
+      }
+      const ip = (req.headers["x-forwarded-for"] || "unknown").split(",")[0];
+      if (breakRateLimited(action, ip)) {
+        return res.status(429).json({ error: "rate limited, try again in a minute" });
+      }
+      return res.json(await breakIt(kp, action));
+    }
     return res.status(400).json({ error: "unknown action" });
   } catch (e) {
     return res.status(500).json({ error: String(e.message || e).slice(0, 300) });

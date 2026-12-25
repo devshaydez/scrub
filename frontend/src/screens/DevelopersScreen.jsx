@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ScreenFrame } from '../components/ScreenFrame.jsx';
-import { AddrLine, CmdLine, CopyButton, ErrorState, ExtLink, Loading, Tech } from '../components/ui.jsx';
+import { AddrLine, CmdLine, CopyButton, ErrorState, ExtLink, Loading, PlainCode, Tech } from '../components/ui.jsx';
 import { useData, useUi } from '../lib/context.jsx';
 import { VERIFY_COMMAND, buildAuditPacket, headline, packetCsv, readBack, routeRequestJson } from '../lib/derive.js';
 import { UNAVAILABLE, fmtUsdc, hasValue, orUnavailable, shortHash } from '../lib/format.js';
@@ -105,14 +105,68 @@ function ContractsTab({ data }) {
   );
 }
 
+// The demo backend lives on the Vercel mirror; GitHub Pages has no /api,
+// so call it cross-origin (the function sends CORS headers). Localhost
+// dev keeps the relative path.
+const DEMO_API = ['localhost', '127.0.0.1'].includes(window.location.hostname)
+  ? '/api/demo'
+  : 'https://scrub-live.vercel.app/api/demo';
+
+const BREAK_CASES = [
+  ['break-replay', 'Replay old epoch'],
+  ['break-depeg', 'Force USDC depeg (0.95 test reader)'],
+  ['break-undercollat', 'Under-collateralize reserves (ratio 99.99%)'],
+];
+
+// Free public Stellar mainnet RPCs, tried in order. The browser panel
+// only calls getHealth / getLatestLedger (plain JSON-RPC, no XDR, no
+// signing, no spend) for a live ledger check. The Reflector prices
+// shown are a recorded simulation read, labeled as such, because a
+// live lastprice simulation needs XDR envelope construction and the
+// frontend carries no Stellar SDK.
+const MAINNET_RPCS = [
+  'https://mainnet.sorobanrpc.com',
+  'https://soroban-rpc.mainnet.stellar.gateway.fm',
+];
+const MAINNET_RECORDED = {
+  date: '2026-12-25',
+  btcUsd: '$49,490.25',
+  usdcUsd: '$0.99971',
+  ledger: '66,185,338',
+  reflector: 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN',
+};
+
+async function mainnetRpc(rpc, method) {
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const res = await fetch(rpc, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = await res.json();
+    if (body.error) throw new Error(body.error.message || 'RPC error');
+    return body.result;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 function DemoPanel({ data }) {
   const h = headline(data);
   const [out, setOut] = useState('');
   const [busy, setBusy] = useState(false);
+  const [breaking, setBreaking] = useState(false);
+  const [breakResults, setBreakResults] = useState([]);
+  const [mainnetBusy, setMainnetBusy] = useState(false);
+  const [mainnetLive, setMainnetLive] = useState(null);
   async function call(action, extra = {}) {
     setBusy(true);
     try {
-      const res = await fetch('/api/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      const res = await fetch(DEMO_API, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, ...extra }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
@@ -140,15 +194,117 @@ function DemoPanel({ data }) {
       setOut(`Demo backend unavailable here (${e.message}). Recorded fallback, headline route: burn ${h.burnTx || ''} mint ${h.mintTx || ''} credit ${h.creditTx || ''} supply ${h.supplyTx || ''}`);
     }
   }
+  // One button, three real attacks run sequentially against the demo
+  // sandbox; each submits a failing testnet tx and lands here with its
+  // blocked error and explorer link as soon as it is recorded.
+  async function breakIt() {
+    setBreaking(true);
+    setBreakResults([]);
+    for (const [action, name] of BREAK_CASES) {
+      setBreakResults((prev) => [...prev, { action, name, state: 'running' }]);
+      let row;
+      try {
+        const r = await call(action);
+        row = r.blocked
+          ? { action, name, state: 'blocked', error: r.error, explorerUrl: r.explorerUrl, txHash: r.txHash }
+          : { action, name, state: 'not-blocked', error: 'NOT BLOCKED (simulation succeeded, nothing submitted)' };
+      } catch (e) {
+        row = { action, name, state: 'error', error: `Demo backend unavailable (${e.message})` };
+      }
+      setBreakResults((prev) => prev.map((x) => (x.action === action ? row : x)));
+    }
+    setBreaking(false);
+  }
+  // Live mainnet health + latest ledger only. This never signs or
+  // submits anything and does not fetch a live price; the prices in
+  // the panel stay the labeled recorded read.
+  async function readMainnet() {
+    setMainnetBusy(true);
+    let lastError;
+    for (const rpc of MAINNET_RPCS) {
+      try {
+        const [health, latest] = await Promise.all([
+          mainnetRpc(rpc, 'getHealth'),
+          mainnetRpc(rpc, 'getLatestLedger'),
+        ]);
+        const ledger = latest?.sequence ?? health?.latestLedger;
+        if (!hasValue(ledger)) throw new Error('no ledger in RPC response');
+        setMainnetLive({
+          ledger: Number(ledger).toLocaleString('en-US'),
+          status: health?.status || 'unknown',
+          rpc,
+        });
+        setMainnetBusy(false);
+        return;
+      } catch (e) {
+        lastError = e;
+      }
+    }
+    setMainnetLive({ error: lastError?.message || 'unreachable' });
+    setMainnetBusy(false);
+  }
   return (
     <article className="recipe-card">
       <div className="recipe-card__head"><h3>Try it live (testnet demo sandbox)</h3></div>
-      <p>Separate prefunded demo router and vault, rate-limited. Refused simulates an over-cap route; Route burns 0.2 testnet USDC through every gate, then mint, credit and Aave supply update here. On hosts without the demo backend, recorded headline evidence is shown and labeled.</p>
+      <p>Separate prefunded demo router and vault, rate-limited. Refused simulates an over-cap route; Route burns 0.2 testnet USDC through every gate, then mint, credit and Aave supply update here. Try to move unbacked USDC runs three real attacks in sequence, each submitted as a failing testnet transaction so the block is recorded on-chain: replaying the accepted attestation epoch, routing against a demo test router whose quorum reads a labeled 0.95 test peg reader (not a live oracle), and signing a report with reserves at 99.99% of liabilities. On hosts without the demo backend, recorded headline evidence is shown and labeled.</p>
       <div>
-        <button type="button" onClick={refused} disabled={busy}>Watch a bad transfer get refused</button>{' '}
-        <button type="button" onClick={route} disabled={busy}>Route 0.2 USDC live</button>
+        <button type="button" onClick={refused} disabled={busy || breaking}>Watch a bad transfer get refused</button>{' '}
+        <button type="button" onClick={route} disabled={busy || breaking}>Route 0.2 USDC live</button>{' '}
+        <button type="button" onClick={breakIt} disabled={busy || breaking}>{breaking ? 'Trying...' : 'Try to move unbacked USDC'}</button>
       </div>
+      {breakResults.length ? (
+        <ul className="addr-list" aria-live="polite">
+          {breakResults.map((r) => (
+            <li key={r.action}>
+              <span className="addr-list__name">{r.name}</span>
+              <span>
+                {r.state === 'running' ? 'submitting attack tx...' : r.state === 'blocked' ? `BLOCKED · ${r.error}` : r.error}{' '}
+                {r.explorerUrl ? <ExtLink href={r.explorerUrl}>failed tx {shortHash(r.txHash)}</ExtLink> : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {out ? <pre className="ops-out" aria-live="polite">{out}</pre> : null}
+      <div className="recipe-card__head">
+        <h3>Mainnet read-only (simulation only, no spend, Scrub not deployed on mainnet)</h3>
+      </div>
+      <p>The same Reflector oracle interface the quorum reads on testnet answers on Stellar mainnet. Prices below are a recorded simulation read from {MAINNET_RECORDED.date}, not a live price. Read mainnet oracle checks live mainnet health and the latest ledger from your browser; nothing is signed, submitted, or spent.</p>
+      <ul className="addr-list" aria-live="polite">
+        <li>
+          <span className="addr-list__name">BTC/USD (recorded {MAINNET_RECORDED.date})</span>
+          <span>{MAINNET_RECORDED.btcUsd}</span>
+        </li>
+        <li>
+          <span className="addr-list__name">USDC/USD (recorded {MAINNET_RECORDED.date})</span>
+          <span>{MAINNET_RECORDED.usdcUsd}</span>
+        </li>
+        <li>
+          <span className="addr-list__name">Recorded at mainnet ledger</span>
+          <span>{MAINNET_RECORDED.ledger}</span>
+        </li>
+        <li>
+          <span className="addr-list__name">Reflector mainnet oracle</span>
+          <PlainCode value={MAINNET_RECORDED.reflector} />
+        </li>
+        <li>
+          <span className="addr-list__name">Live mainnet ledger</span>
+          <span>
+            {mainnetBusy
+              ? 'reading mainnet...'
+              : mainnetLive?.ledger
+                ? `${mainnetLive.ledger} · health ${mainnetLive.status} · via ${mainnetLive.rpc}`
+                : mainnetLive?.error
+                  ? `live check unavailable (${mainnetLive.error}); recorded read above still stands`
+                  : 'not read yet'}
+          </span>
+        </li>
+      </ul>
+      <div>
+        <button type="button" onClick={readMainnet} disabled={mainnetBusy}>{mainnetBusy ? 'Reading...' : 'Read mainnet oracle'}</button>
+      </div>
+      <CmdLine text="node scripts/mainnet-readonly.mjs" label="reproduce the recorded mainnet read" />
+      <p>Reproduce the recorded prices yourself: simulation only, no keys, no XLM spent.</p>
       <CmdLine text="cd scripts && npm ci && cd ../circuits && npm ci && cd .. && node scripts/live-route.mjs" label="one-command fresh route" />
       <p>Or run your own fresh instance end to end: throwaway keys, sandbox router, proof, refused over-cap, real burn. No keys or funds needed.</p>
     </article>

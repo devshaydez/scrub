@@ -46,6 +46,7 @@ pub struct AdminChange {
 #[contracttype]
 enum DataKey {
     Admin,
+    PendingAdmin,
     Guardian,
     AdminDelay,
     Attestor(u32),
@@ -75,6 +76,14 @@ impl AttestorRegistry {
             .set(&DataKey::NextAdminChangeId, &1u64);
         for i in 0..initial.len() {
             let a = initial.get(i).unwrap();
+            // A repeated id must not silently overwrite the earlier key.
+            if env
+                .storage()
+                .persistent()
+                .has(&DataKey::Attestor(a.attestor_id))
+            {
+                panic!("duplicate attestor_id in constructor");
+            }
             Self::verify_possession(&env, a.attestor_id, &a.public_key, &a.possession_sig);
             env.storage().persistent().set(
                 &DataKey::Attestor(a.attestor_id),
@@ -189,6 +198,26 @@ impl AttestorRegistry {
         if env.ledger().timestamp() < change.execute_after {
             return Err(ScrubError::AdminChangeTooEarly);
         }
+        // Re-check attestor existence at execution time, before removing
+        // the proposal, so a conflicting change stays pending for veto or
+        // cancellation instead of overwriting a registered attestor.
+        match change.kind {
+            1 if env
+                .storage()
+                .persistent()
+                .has(&DataKey::Attestor(change.attestor_id)) =>
+            {
+                return Err(ScrubError::AttestorExists)
+            }
+            2 if !env
+                .storage()
+                .persistent()
+                .has(&DataKey::Attestor(change.attestor_id)) =>
+            {
+                return Err(ScrubError::AttestorInactive)
+            }
+            _ => {}
+        }
         env.storage().persistent().remove(&DataKey::AdminChange(id));
         match change.kind {
             1 => {
@@ -211,17 +240,25 @@ impl AttestorRegistry {
                     .storage()
                     .persistent()
                     .get(&DataKey::Attestor(change.attestor_id))
-                    .expect("unknown attestor");
+                    .ok_or(ScrubError::AttestorInactive)?;
                 attestor.public_key = change.public_key.unwrap();
                 attestor.version += 1;
                 env.storage()
                     .persistent()
                     .set(&DataKey::Attestor(change.attestor_id), &attestor);
+                env.storage().persistent().extend_ttl(
+                    &DataKey::Attestor(change.attestor_id),
+                    100_000,
+                    535_679,
+                );
             }
+            // Admin rotation is two-step: execution only records the
+            // pending admin; the new admin must accept_admin() with its
+            // own authorization before it replaces the current admin.
             3 => env
                 .storage()
                 .instance()
-                .set(&DataKey::Admin, &change.new_address.unwrap()),
+                .set(&DataKey::PendingAdmin, &change.new_address.unwrap()),
             4 => env
                 .storage()
                 .instance()
@@ -242,13 +279,22 @@ impl AttestorRegistry {
         attestor_id: u32,
         public_key: BytesN<1952>,
         possession_sig: BytesN<3309>,
-    ) -> u64 {
+    ) -> Result<u64, ScrubError> {
         Self::require_admin(&env);
+        // Adding must never overwrite a registered attestor (active or
+        // deactivated); key changes go through propose_rotate_key.
+        if env
+            .storage()
+            .persistent()
+            .has(&DataKey::Attestor(attestor_id))
+        {
+            return Err(ScrubError::AttestorExists);
+        }
         Self::verify_possession(&env, attestor_id, &public_key, &possession_sig);
         let mut change = Self::blank(1);
         change.attestor_id = attestor_id;
         change.public_key = Some(public_key);
-        Self::propose(&env, change)
+        Ok(Self::propose(&env, change))
     }
 
     /// Key rotation is timelocked and needs possession of the new key.
@@ -257,13 +303,24 @@ impl AttestorRegistry {
         attestor_id: u32,
         new_public_key: BytesN<1952>,
         possession_sig: BytesN<3309>,
-    ) -> u64 {
+    ) -> Result<u64, ScrubError> {
         Self::require_admin(&env);
+        // Unknown id: AttestorInactive (#1, "not registered or not
+        // active") is the existing code for this; no separate
+        // AttestorNotFound code is introduced. A deactivated attestor
+        // may still rotate; rotation does not reactivate it.
+        if !env
+            .storage()
+            .persistent()
+            .has(&DataKey::Attestor(attestor_id))
+        {
+            return Err(ScrubError::AttestorInactive);
+        }
         Self::verify_possession(&env, attestor_id, &new_public_key, &possession_sig);
         let mut change = Self::blank(2);
         change.attestor_id = attestor_id;
         change.public_key = Some(new_public_key);
-        Self::propose(&env, change)
+        Ok(Self::propose(&env, change))
     }
 
     pub fn propose_admin_rotation(env: Env, new_admin: Address) -> u64 {
@@ -271,6 +328,31 @@ impl AttestorRegistry {
         let mut change = Self::blank(3);
         change.new_address = Some(new_admin);
         Self::propose(&env, change)
+    }
+
+    /// Second step of admin rotation: only the pending admin recorded
+    /// by execute_admin_change can accept, proving the new admin key
+    /// is live before the old admin is replaced. Executing a newer
+    /// rotation overwrites any unaccepted pending admin.
+    pub fn accept_admin(env: Env) -> Result<(), ScrubError> {
+        let pending: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingAdmin)
+            .ok_or(ScrubError::AdminChangeNotFound)?;
+        pending.require_auth();
+        env.storage().instance().extend_ttl(100_000, 535_679);
+        env.storage().instance().set(&DataKey::Admin, &pending);
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+        env.events().publish(
+            (symbol_short!("adminchg"), symbol_short!("accepted")),
+            pending,
+        );
+        Ok(())
+    }
+
+    pub fn pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::PendingAdmin)
     }
 
     pub fn propose_guardian_rotation(env: Env, new_guardian: Address) -> u64 {
@@ -292,6 +374,9 @@ impl AttestorRegistry {
         env.storage()
             .persistent()
             .set(&DataKey::Attestor(attestor_id), &attestor);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Attestor(attestor_id), 100_000, 535_679);
         env.events().publish(
             (symbol_short!("attestor"), symbol_short!("inactive")),
             attestor_id,

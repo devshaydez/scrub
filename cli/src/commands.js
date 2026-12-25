@@ -39,9 +39,7 @@ import {
   getEventsForContract,
   getTransactionRpc,
   horizonGet,
-  invokeContract,
   rpcCall,
-  sourceAccount,
   stellarExpertContractUrl,
   stellarExpertTxUrl,
 } from './stellar.js';
@@ -123,29 +121,6 @@ export async function cmdAttest({ reportPath, keyPath = null, deploymentsPath = 
   }
   io.error('  LEGACY: cli attest targets the pre-threshold router ABI and does not submit against the current deployment. Use scripts/demo.mjs (Node SDK) for the proven path.');
   return 1;
-  const result = await invokeContract({
-    contractId: routerId(data),
-    functionName: data.cli?.attestFunction || 'attest',
-    sourceAccount: sourceAccount(data),
-    args: {
-      epoch: signed.epoch,
-      valuation_price: signed.valuationPriceScaled.toString(),
-      commitment: bytesToHex(signed.commitment),
-      attestor_id: signed.attestorId,
-      signature: bytesToHex(signed.signature),
-    },
-  });
-  if (!result.ok) {
-    io.error(`  SUBMISSION FAILED (stellar-cli exit ${result.exitCode}): ${result.command}`);
-    if (result.stderr) io.error(result.stderr);
-    if (result.stdout) io.error(result.stdout);
-    io.error('  UNVERIFIED: attestation was not confirmed on-chain.');
-    return 1;
-  }
-  io.log(`  submitted to router ${routerId(data)}`);
-  if (result.txHash) io.log(`  tx: ${result.txHash}\n  ${stellarExpertTxUrl(result.txHash)}`);
-  else io.log(`  stellar-cli output: ${result.stdout}`);
-  return 0;
 }
 
 // ----------------------------------------------------------------- route
@@ -208,31 +183,6 @@ export async function cmdRoute(
   }
   io.error('  LEGACY: cli route targets the pre-threshold router ABI and does not submit against the current deployment. Use scripts/demo.mjs (Node SDK) for the proven path.');
   return 1;
-  const result = await invokeContract({
-    contractId: routerId(data),
-    functionName: data.cli?.routeFunction || 'route',
-    sourceAccount: sourceAccount(data),
-    args: {
-      amount: signed.amountScaled.toString(),
-      dest_domain: signed.destDomain,
-      vault: bytesToHex(padEvmAddress(effectiveVault)),
-      nonce,
-      expiry: effectiveExpiry,
-      attestation_id: effectiveAttestationId.replace(/^0x/, ''),
-      signature: bytesToHex(signed.signature),
-    },
-  });
-  if (!result.ok) {
-    io.error(`  SUBMISSION FAILED (stellar-cli exit ${result.exitCode}): ${result.command}`);
-    if (result.stderr) io.error(result.stderr);
-    if (result.stdout) io.error(result.stdout);
-    io.error('  UNVERIFIED: route was not confirmed on-chain.');
-    return 1;
-  }
-  io.log(`  submitted to router ${routerId(data)}`);
-  if (result.txHash) io.log(`  tx: ${result.txHash}\n  ${stellarExpertTxUrl(result.txHash)}`);
-  else io.log(`  stellar-cli output: ${result.stdout}`);
-  return 0;
 }
 
 // ------------------------------------------------------------------ demo

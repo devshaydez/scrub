@@ -110,7 +110,7 @@ The Soroban contracts must reconstruct these exact bytes and pass them to
 `env.crypto().ml_dsa_65_verify(public_key, message, signature)`. All integers
 are big-endian. No length prefixes, no padding except the vault field. Domain
 separators are raw UTF-8 with no NUL terminator. ML-DSA-65 signing uses the
-empty FIPS 204 context string (see ambiguities below).
+empty FIPS 204 context string (confirmed against the deployed contracts; see resolved ambiguities below).
 
 ### REPORT (attestor signs) — 80 bytes
 
@@ -178,12 +178,22 @@ contract's job, and the signed amount stays in 1e7 units.
 | 8 | Amount over policy cap | `E_POLICY_LIMIT` |
 | 9 | Route while router is paused | `E_PAUSED` |
 
-Live attack execution needs the final contract ABI, funded test accounts, and
-proof fixtures from the contract side. Until those exist and results are
-recorded in `deployments.json`, `scrub attack` prints the table with
-UNVERIFIED status and exits non-zero rather than faking outcomes.
+Live attack execution runs against the deployed testnet router
+(`scripts/attack.mjs`, recorded in `deployments.json`); `scrub attack`
+prints the recorded table. Without a deployment it prints UNVERIFIED and
+exits non-zero rather than faking outcomes.
 
-## Open ambiguities for the coordinator
+## Resolved ambiguities (kept for record)
+
+All five are settled against the deployed contracts, which are
+authoritative (`contracts/common/src/lib.rs` for message layouts): empty
+FIPS 204 context confirmed by live attest/route; router ABI is the
+deployed `attest`/`route` (the CLI's own attest/route commands are legacy
+and refuse, the proven path is `scripts/demo.mjs`); `attestation_id` is
+derived contract-side from the stored report; route amounts are
+1e7-scaled stroops and the CCTP burn converts to 6 decimals in the
+router; the valuation price is BTC/USD 1e7-scaled, compared against the
+Reflector/RedStone/Chainlink quorum. Original questions:
 
 1. **ML-DSA-65 context string.** This CLI signs with the empty FIPS 204
    context (`@noble/post-quantum` default). Assumed the Soroban host

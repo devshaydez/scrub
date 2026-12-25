@@ -1,10 +1,53 @@
 use scrub_attestor_registry::{AttestorRegistry, AttestorRegistryClient, InitialAttestor};
-use scrub_common::{AttestorSig, Groth16Proof, Report, ScrubError, VerificationKey};
+use scrub_common::{
+    AttestorSig, Groth16Proof, QuorumResult, Report, RouteRequest, ScrubError, VerificationKey,
+};
 use scrub_router::{Router, RouterClient, RouterConfig};
 use soroban_sdk::{
+    contract, contractimpl,
     testutils::{Address as _, Ledger as _},
-    token, vec, Address, BytesN, Env, Vec,
+    token, vec, Address, Bytes, BytesN, Env, Vec,
 };
+
+// Mock quorum that always passes, and mock CCTP messenger that accepts
+// the burn call without moving funds, for the successful-route test.
+#[contract]
+pub struct MockQuorum;
+#[contractimpl]
+impl MockQuorum {
+    pub fn read_quorum(env: Env, _valuation_price: i128) -> (QuorumResult, u32) {
+        (
+            QuorumResult {
+                agree_count: 3,
+                fresh_count: 3,
+                readings: vec![&env],
+                peg_agree_count: 2,
+                peg_readings: vec![&env],
+            },
+            0,
+        )
+    }
+}
+
+#[contract]
+pub struct MockCctp;
+#[contractimpl]
+impl MockCctp {
+    #[allow(clippy::too_many_arguments)]
+    pub fn deposit_for_burn_with_hook(
+        _env: Env,
+        _caller: Address,
+        _amount: i128,
+        _destination_domain: u32,
+        _mint_recipient: BytesN<32>,
+        _burn_token: Address,
+        _destination_caller: BytesN<32>,
+        _max_fee: i128,
+        _min_finality_threshold: u32,
+        _hook_data: Bytes,
+    ) {
+    }
+}
 
 fn hex_decode(s: &str) -> std::vec::Vec<u8> {
     (0..s.len())
@@ -84,12 +127,12 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
     let cfg = RouterConfig {
         admin: admin.clone(),
         registry: registry_id.clone(),
-        quorum: Address::generate(env),
+        quorum: env.register(MockQuorum, ()),
         treasurer_pk: pk(env, "treasurer_pk"),
         usdc_sac: env
             .register_stellar_asset_contract_v2(admin.clone())
             .address(),
-        cctp_messenger: Address::generate(env),
+        cctp_messenger: env.register(MockCctp, ()),
         vk: real_vk(env),
         max_route_amount: 1_000_000_000,
         attestation_ttl_secs: 3600,
@@ -585,8 +628,12 @@ fn admin_hole_attack_rotate_propose_wait_execute_fails_after_guardian_veto() {
     let env = Env::default();
     env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
     let h = setup(&env);
-    let attacker_pk = BytesN::from_array(&env, &[9u8; 1952]);
-    let id = h.router.propose_treasurer_rotation(&attacker_pk);
+    // Attacker key with a valid proof-of-possession signature: the
+    // timelock + guardian veto, not possession, is what stops this.
+    let attacker_pk = pk(&env, "attacker_pk");
+    let id = h
+        .router
+        .propose_treasurer_rotation(&attacker_pk, &sig_key(&env, "attacker_possession_sig"));
     // Too early even without a veto.
     assert_eq!(
         h.router.try_execute_admin_change(&id),
@@ -630,3 +677,222 @@ fn timelocked_cap_raise_executes_after_delay_without_veto() {
     // New cap is live: tightening back to baseline still instant.
     h.router.set_max_route_amount(&1_000_000_000);
 }
+
+#[test]
+#[should_panic]
+fn treasurer_rotation_without_possession_traps() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    // report_sig is a valid ML-DSA signature over a different message by
+    // a different key: possession of the attacker key is not proven.
+    h.router
+        .propose_treasurer_rotation(&pk(&env, "attacker_pk"), &sig_key(&env, "report_sig"));
+}
+
+#[test]
+fn admin_rotation_two_step_accept() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    // Nothing pending yet.
+    assert_eq!(h.router.pending_admin(), None);
+    assert_eq!(
+        h.router.try_accept_admin(),
+        Err(Ok(ScrubError::AdminChangeNotFound))
+    );
+    let new_admin = Address::generate(&env);
+    let id = h.router.propose_admin_rotation(&new_admin);
+    assert_eq!(
+        h.router.try_execute_admin_change(&id),
+        Err(Ok(ScrubError::AdminChangeTooEarly))
+    );
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    h.router.execute_admin_change(&id);
+    // Execution only records the pending admin; acceptance is separate.
+    assert_eq!(h.router.pending_admin(), Some(new_admin.clone()));
+    h.router.accept_admin();
+    assert_eq!(h.router.pending_admin(), None);
+    // Pending is cleared: a second accept fails.
+    assert_eq!(
+        h.router.try_accept_admin(),
+        Err(Ok(ScrubError::AdminChangeNotFound))
+    );
+}
+
+#[test]
+#[should_panic]
+fn accept_admin_without_pending_auth_traps() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    let new_admin = Address::generate(&env);
+    let id = h.router.propose_admin_rotation(&new_admin);
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    h.router.execute_admin_change(&id);
+    // Only the pending admin can accept; no authorization traps.
+    env.set_auths(&[]);
+    h.router.accept_admin();
+}
+
+#[test]
+fn cap_and_fee_bounds_enforced() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    // Cap: 1..=100_000_000_000 (10,000 USDC) on both instant and
+    // timelocked paths.
+    for bad in [0i128, -1, 100_000_000_001] {
+        assert_eq!(
+            h.router.try_set_max_route_amount(&bad),
+            Err(Ok(ScrubError::LimitOutOfBounds))
+        );
+        assert_eq!(
+            h.router.try_propose_max_route_amount(&bad),
+            Err(Ok(ScrubError::LimitOutOfBounds))
+        );
+    }
+    // Fee: 0..=10_000_000 (1 USDC).
+    for bad in [-1i128, 10_000_001] {
+        assert_eq!(
+            h.router.try_set_cctp_max_fee(&bad),
+            Err(Ok(ScrubError::LimitOutOfBounds))
+        );
+        assert_eq!(
+            h.router.try_propose_cctp_max_fee(&bad),
+            Err(Ok(ScrubError::LimitOutOfBounds))
+        );
+    }
+    // In-bounds but above baseline stays timelocked, not instant.
+    assert_eq!(
+        h.router.try_set_cctp_max_fee(&700_000),
+        Err(Ok(ScrubError::AdminChangeTimelocked))
+    );
+    // Boundary values propose and execute cleanly.
+    let cap_id = h.router.propose_max_route_amount(&100_000_000_000);
+    let fee_id = h.router.propose_cctp_max_fee(&10_000_000);
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    h.router.execute_admin_change(&cap_id);
+    h.router.execute_admin_change(&fee_id);
+    // Tightening back inside the bounds is instant again.
+    h.router.set_max_route_amount(&1_000_000_000);
+    h.router.set_cctp_max_fee(&600_000);
+    h.router.set_cctp_max_fee(&0);
+}
+
+#[test]
+fn allowlist_ttl_extended_on_route_read() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    let attestation_id = h.router.submit_attestation(
+        &signers_with(&env, "sig_epoch5_ratio10000"),
+        &report_for(&env, 5, "commitment_epoch5", 10_000),
+        &real_proof(&env, 5),
+        &signals_for(&env, "commitment_epoch5", 5, 10_000),
+    );
+    assert_eq!(attestation_id, bytes_n(&env, "route_attestation_id"));
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&h.router_id, &10_000_000);
+    h.router.pause();
+    h.router.unpause();
+    // AllowedDest(6) entry key encoding: contracttype tuple variant.
+    let dest_ttl = |env: &Env, id: &Address| {
+        use soroban_sdk::testutils::storage::Persistent as _;
+        env.as_contract(id, || {
+            env.storage()
+                .persistent()
+                .get_ttl(&(soroban_sdk::Symbol::new(env, "AllowedDest"), 6u32))
+        })
+    };
+    let initial_ttl = dest_ttl(&env, &h.router_id);
+    assert!(initial_ttl > 100_000);
+    // Age the entry to below the 100_000 extend threshold. A route that
+    // then fails returns an error and rolls its writes back, so the
+    // extension is only observable on a successful route.
+    env.ledger()
+        .with_mut(|li| li.sequence_number += initial_ttl - 50_000);
+    assert!(dest_ttl(&env, &h.router_id) < 100_000);
+    let req = RouteRequest {
+        amount: 10_000_000,
+        dest_domain: 6,
+        vault: BytesN::from_array(&env, &[0u8; 32]),
+        nonce: 1,
+        expiry: 1_800_000_000,
+        rail: 0,
+    };
+    h.router
+        .route(&attestation_id, &req, &sig_key(&env, "route_sig"));
+    assert!(dest_ttl(&env, &h.router_id) > 100_000);
+}
+
+fn register_router_with(env: &Env, mutate: impl FnOnce(&mut RouterConfig)) {
+    env.mock_all_auths();
+    let admin = Address::generate(env);
+    let mut cfg = RouterConfig {
+        admin: admin.clone(),
+        registry: Address::generate(env),
+        quorum: Address::generate(env),
+        treasurer_pk: pk(env, "treasurer_pk"),
+        usdc_sac: Address::generate(env),
+        cctp_messenger: Address::generate(env),
+        vk: dummy_vk(env),
+        max_route_amount: 1_000_000_000,
+        attestation_ttl_secs: 3600,
+        cctp_max_fee: 600_000,
+        attestor_threshold: 2,
+        recovery_delay_secs: 172_800,
+        guardian: Address::generate(env),
+        admin_delay_secs: 172_800,
+        initial_dest_domain: 6,
+        initial_vault: BytesN::from_array(env, &[0u8; 32]),
+    };
+    mutate(&mut cfg);
+    env.register(Router, (&cfg,));
+}
+
+macro_rules! invalid_router_config_test {
+    ($name:ident, $mutate:expr) => {
+        #[test]
+        #[should_panic]
+        fn $name() {
+            let env = Env::default();
+            register_router_with(&env, $mutate);
+        }
+    };
+}
+
+invalid_router_config_test!(constructor_rejects_zero_cap, |c: &mut RouterConfig| {
+    c.max_route_amount = 0
+});
+invalid_router_config_test!(
+    constructor_rejects_cap_above_ceiling,
+    |c: &mut RouterConfig| { c.max_route_amount = 100_000_000_001 }
+);
+invalid_router_config_test!(
+    constructor_rejects_fee_above_ceiling,
+    |c: &mut RouterConfig| { c.cctp_max_fee = 10_000_001 }
+);
+invalid_router_config_test!(
+    constructor_rejects_zero_threshold,
+    |c: &mut RouterConfig| { c.attestor_threshold = 0 }
+);
+invalid_router_config_test!(
+    constructor_rejects_threshold_above_ten,
+    |c: &mut RouterConfig| { c.attestor_threshold = 11 }
+);
+invalid_router_config_test!(
+    constructor_rejects_short_attestation_ttl,
+    |c: &mut RouterConfig| { c.attestation_ttl_secs = 59 }
+);
+invalid_router_config_test!(
+    constructor_rejects_long_attestation_ttl,
+    |c: &mut RouterConfig| { c.attestation_ttl_secs = 30 * 86_400 + 1 }
+);
+invalid_router_config_test!(
+    constructor_rejects_long_admin_delay,
+    |c: &mut RouterConfig| { c.admin_delay_secs = 30 * 86_400 + 1 }
+);
+invalid_router_config_test!(
+    constructor_rejects_long_recovery_delay,
+    |c: &mut RouterConfig| { c.recovery_delay_secs = 30 * 86_400 + 1 }
+);

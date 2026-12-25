@@ -287,11 +287,123 @@ fn admin_limits_bounded_and_two_step_transfer() {
         client.try_execute_admin_change(&change),
         Err(Ok(ScrubError::AdminChangeNotFound))
     );
-    // Admin rotation is timelocked too.
+    // Admin rotation is timelocked and two-step: execution records the
+    // pending admin, accept_admin() by the new admin completes it.
+    assert_eq!(client.pending_admin(), None);
+    assert_eq!(
+        client.try_accept_admin(),
+        Err(Ok(ScrubError::AdminChangeNotFound))
+    );
     let new_admin = Address::generate(&env);
     let rotation = client.propose_admin(&new_admin);
     assert_eq!(
         client.try_execute_admin_change(&rotation),
         Err(Ok(ScrubError::AdminChangeTooEarly))
     );
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    client.execute_admin_change(&rotation);
+    assert_eq!(client.pending_admin(), Some(new_admin.clone()));
+    client.accept_admin();
+    assert_eq!(client.pending_admin(), None);
+    assert_eq!(
+        client.try_accept_admin(),
+        Err(Ok(ScrubError::AdminChangeNotFound))
+    );
 }
+
+#[test]
+#[should_panic]
+fn accept_admin_without_pending_auth_traps() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let client = setup(
+        &env,
+        (4_569_000_000_000_000_000, NOW - 60),
+        (4_571_000_000_000, (NOW - 120) * 1000),
+        (45_705_000_000_000_000_000_000, NOW - 30),
+    );
+    let new_admin = Address::generate(&env);
+    let rotation = client.propose_admin(&new_admin);
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    client.execute_admin_change(&rotation);
+    env.set_auths(&[]);
+    client.accept_admin();
+}
+
+fn register_quorum_with(env: &Env, admin_delay_secs: u64, mutate: impl FnOnce(&mut QuorumConfig)) {
+    env.mock_all_auths();
+    let admin = Address::generate(env);
+    let guardian = Address::generate(env);
+    let mut cfg = QuorumConfig {
+        reflector: Address::generate(env),
+        redstone: Address::generate(env),
+        chainlink: Address::generate(env),
+        chainlink_data_id: BytesN::from_array(env, &[7u8; 32]),
+        dia: None,
+        pyth_verifier: None,
+        max_staleness_secs: 10_800,
+        chainlink_max_staleness_secs: 90_000,
+        max_deviation_bps: 50,
+        peg_band_bps: 100,
+        peg_max_staleness_secs: 43_200,
+    };
+    mutate(&mut cfg);
+    env.register(Quorum, (&admin, &guardian, &admin_delay_secs, &cfg));
+}
+
+macro_rules! invalid_quorum_config_test {
+    ($name:ident, $delay:expr, $mutate:expr) => {
+        #[test]
+        #[should_panic]
+        fn $name() {
+            let env = Env::default();
+            register_quorum_with(&env, $delay, $mutate);
+        }
+    };
+}
+
+invalid_quorum_config_test!(
+    constructor_rejects_short_staleness,
+    172_800,
+    |c: &mut QuorumConfig| { c.max_staleness_secs = 59 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_long_staleness,
+    172_800,
+    |c: &mut QuorumConfig| { c.max_staleness_secs = 86_401 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_zero_deviation,
+    172_800,
+    |c: &mut QuorumConfig| { c.max_deviation_bps = 0 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_wide_deviation,
+    172_800,
+    |c: &mut QuorumConfig| { c.max_deviation_bps = 501 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_zero_peg_band,
+    172_800,
+    |c: &mut QuorumConfig| { c.peg_band_bps = 0 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_long_peg_staleness,
+    172_800,
+    |c: &mut QuorumConfig| { c.peg_max_staleness_secs = 172_801 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_short_chainlink_staleness,
+    172_800,
+    |c: &mut QuorumConfig| { c.chainlink_max_staleness_secs = 59 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_long_chainlink_staleness,
+    172_800,
+    |c: &mut QuorumConfig| { c.chainlink_max_staleness_secs = 604_801 }
+);
+invalid_quorum_config_test!(
+    constructor_rejects_long_admin_delay,
+    30 * 86_400 + 1,
+    |_: &mut QuorumConfig| {}
+);

@@ -54,7 +54,7 @@ if (!process.argv.includes("--fresh") && fs.existsSync(deploymentsPath)) {
   d = {
     headlineRoute: {},
     network: "testnet",
-    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after admin hardening: loosening changes timelocked 48h with guardian veto (AdminChangeTooEarly #29, AdminChangeTimelocked #30), admin is a 2-of-2 Stellar multisig account, initial attestors/allowlist fixed in constructors; plus timelocked recovery, epoch monotonicity, reserve ratio floor; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
+    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after contract hygiene round (allowlist TTL extension on route read, attestor overwrite rejected AttestorExists #31, treasurer rotation proof-of-possession signature, two-step accept_admin on router/quorum/registry, constructor and cap/fee bounds) on top of admin hardening: loosening changes timelocked 48h with guardian veto (AdminChangeTooEarly #29, AdminChangeTimelocked #30), admin is a 2-of-2 Stellar multisig account, initial attestors/allowlist fixed in constructors; plus timelocked recovery, epoch monotonicity, reserve ratio floor; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
     contracts: {}, txs: {}, attacks: [], deployer: admin, cpu: {},
     artifactHashes: { wasm: {}, evmBytecodeSha256: {}, evmRuntimeCodeSha256: {} },
     gates: {}, oracles: {}, axelar: {}, layerzero: { arbSepolia: {} },

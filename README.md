@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/devshaydez/scrub/actions/workflows/ci.yml/badge.svg)](https://github.com/devshaydez/scrub/actions/workflows/ci.yml) [![Security](https://github.com/devshaydez/scrub/actions/workflows/security.yml/badge.svg)](https://github.com/devshaydez/scrub/actions/workflows/security.yml)
 
-USDC can't leave the treasury unless every gate passes, with one named exception: timelocked recovery (below). Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
+USDC can't leave the treasury until the reserves, the peg, and the signatures all prove valid on-chain. The one named exception is timelocked recovery (below). Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
 
 ## Reproduce it
 
@@ -19,19 +19,19 @@ Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo. Watch the blocked transfe
 ## Proof in 30 seconds
 
 ```text
-Router (Stellar testnet):    CCM3NUDIS3QSJ37XUFCPTRFUW2YCUHIRI5I5F2KD3H7OJ7OOSB7ZV5ZI
-Quorum (Stellar testnet):    CBAADQVJJNX2TFODRWCFT3B2PSPWRIF5AQAUWFAJQRWQ3N6USJERW5XV
-Attestor registry:           CD5LRKC4A5K5WOC4B3L6NHXWRLZAOMILK2PSCOCU3SSB4LUR5Q6J4ARH
-Vault (Base Sepolia):        0x283f481F65BDa9743DB9d9C61c02B2660bf51b71
-Attest tx:  https://stellar.expert/explorer/testnet/tx/2d47f615d98e779d999e80bf09c522d1e1b64de0431268791a30b4cc4d0f790a
-Route tx:   https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d
-Mint tx:    https://sepolia.basescan.org/tx/0xee6c35cbd610b7c14ea569294584199c597a963d686397288d4adfcba46617b1
-Credit tx:  https://sepolia.basescan.org/tx/0xa60f2f58d3d4c61483032f0025458e92841ab85a336d6cf912aeed77362f906f
-Supply tx:  https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552
+Router (Stellar testnet):    CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK
+Quorum (Stellar testnet):    CB76NPVZT4PIB57ACIRYASH2HPLYDOK3ABCXI2JAGYZEMGOBBI27W3XB
+Attestor registry:           CBOMOH4YCNRF7AP3KQA2UKLWED46PEXTACPVE4ANNLR4SALRQWJEHY6P
+Vault (Base Sepolia):        0x10Fd739A14c8da5F6beA760cB46Eb5F7C2a06ce7
+Attest tx:  https://stellar.expert/explorer/testnet/tx/8797651d5000cbd00e9a5d5a3ed66640228e1173e14b629cfa543cf932946677
+Route tx:   https://stellar.expert/explorer/testnet/tx/7e2f490bfb98f87fe704aab2a9f38a3a04448b7ba6a862c00fe88d1299efe38d
+Mint tx:    https://sepolia.basescan.org/tx/0x1f26d759deec8b36edb6b6adee34ad25ecccdf7d54a1aae317730504605e31f8
+Credit tx:  https://sepolia.basescan.org/tx/0xc48de122b818611d68af844b23d5ea8ddda3769f82e1cd91496a59f9556b85af
+Supply tx:  https://sepolia.basescan.org/tx/0x77cc60076c77d457ac37b6c87c32c76f8da6ac0c39fb360cc8e52e08f35025ba
 Route ID:   0x82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02 (same ID for burn, mint, credit, supply)
 ```
 
-The headline route ran **27 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
+The headline route ran **33 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
 
 ## Happy path
 
@@ -71,16 +71,16 @@ The peg gate is the primary price check because USDC is the asset leaving the tr
 
 | Scenario | Result | Evidence |
 |---|---|---|
-| Attest, 2-of-3 ML-DSA-65 plus Groth16 proof | PASS | [tx](https://stellar.expert/explorer/testnet/tx/2d47f615d98e779d999e80bf09c522d1e1b64de0431268791a30b4cc4d0f790a) |
-| Burn 1 USDC on Stellar after every gate | PASS | [tx](https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d) |
-| Mint 0.94 USDC into the vault | PASS | [tx](https://sepolia.basescan.org/tx/0xee6c35cbd610b7c14ea569294584199c597a963d686397288d4adfcba46617b1) |
-| Credit 0.94 USDC under the same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0xa60f2f58d3d4c61483032f0025458e92841ab85a336d6cf912aeed77362f906f) |
-| Supply to Aave v3, same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552) |
+| Attest, 2-of-3 ML-DSA-65 plus Groth16 proof | PASS | [tx](https://stellar.expert/explorer/testnet/tx/8797651d5000cbd00e9a5d5a3ed66640228e1173e14b629cfa543cf932946677) |
+| Burn 1 USDC on Stellar after every gate | PASS | [tx](https://stellar.expert/explorer/testnet/tx/7e2f490bfb98f87fe704aab2a9f38a3a04448b7ba6a862c00fe88d1299efe38d) |
+| Mint 0.94 USDC into the vault | PASS | [tx](https://sepolia.basescan.org/tx/0x1f26d759deec8b36edb6b6adee34ad25ecccdf7d54a1aae317730504605e31f8) |
+| Credit 0.94 USDC under the same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0xc48de122b818611d68af844b23d5ea8ddda3769f82e1cd91496a59f9556b85af) |
+| Supply to Aave v3, same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0x77cc60076c77d457ac37b6c87c32c76f8da6ac0c39fb360cc8e52e08f35025ba) |
 | Reserves below liabilities | BLOCKED | No valid proof can be generated; circuit assertion fails at proving time, no tx exists |
-| Replayed nonce | BLOCKED | `NonceUsed` #6, [failed tx](https://stellar.expert/explorer/testnet/tx/92c3f416bfbd80c4c476f630b5ea823b5e1ed7e331a31baa0d149b3b250b36b8) |
-| USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/ca9da14a19efc8f8e6147452f8cbc812fcc8a8612a038997e81d4da9bb9dc747) |
+| Replayed nonce | BLOCKED | `NonceUsed` #6, [failed tx](https://stellar.expert/explorer/testnet/tx/1621ca0b063db9a4df7d5e555a72978120a46e457fbacbbc00a4119cdf6856ba) |
+| USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/911c14aacd81c40b7b73f2e0498bc72fe1050555d76e00fb633148960d524a96) |
 
-Full 48-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 142 passing (37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps for recovery timing and circuit reserves; CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
+Full 48-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 163 passing (58 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps for recovery timing and circuit reserves; CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
 
 ## More ways to try it
 
@@ -96,7 +96,9 @@ Run your own fresh route end to end, no keys or funds (throwaway account and key
 
 Or click it on the [evidence site mirror](https://scrub-live.vercel.app/) Developers screen: a prefunded, rate-limited demo sandbox refuses an over-cap transfer and routes 0.2 testnet USDC, with mint, credit and supply updating after the burn. Hosts without the demo backend show the recorded headline route, labeled as recorded.
 
-Break it live, no keys: `node cli/bin/scrub.js break-it` creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move.
+Or click **Break it** on the Developers screen of the [evidence site](https://devshaydez.github.io/scrub/dashboard/) (mirror: https://scrub-live.vercel.app/): one button runs three real attacks against the prefunded demo sandbox, each submitting a failing testnet transaction and showing the blocked error with its explorer link: replaying an old report epoch (`EpochReplay` #24), forcing a USDC depeg through a clearly labeled 0.95 test peg reader (`PegBroken` #19), and under-collateralizing the reserves at a 99.99% ratio (`ReserveRatioTooLow` #25). The same screen's mainnet panel shows a recorded 2026-12-25 simulation read of the Reflector mainnet oracle (BTC and USDC, labeled recorded) next to a live mainnet ledger health check from your browser; nothing is signed, submitted or spent, and Scrub is not deployed on mainnet.
+
+Break it from the CLI, no keys: `node cli/bin/scrub.js break-it` creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move.
 
 ## Who it is for
 
@@ -110,7 +112,7 @@ Buyers are tokenized funds issuing on Stellar, such as the Spiko and Franklin Te
 
 The security work is documented in [docs/AUDIT_PACKET.md](docs/AUDIT_PACKET.md), written for an independent auditor: invariants checked, adversarial, boundary, access-control and reentrancy analysis, and static and dependency analysis. What has actually been run:
 
-- **142 tests passing** (37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps: 64 router cases proving recovery never executes before its delay, 12 valid circuit cases prove and verify and 12 over-liability cases are rejected. CI runs the same suites on every push.
+- **163 tests passing** (58 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps: 64 router cases proving recovery never executes before its delay, 12 valid circuit cases prove and verify and 12 over-liability cases are rejected. CI runs the same suites on every push.
 - **17 bad routes blocked live on testnet**, each by its named gate, in a 48-row evidence matrix (21 PASS, 27 BLOCKED) with a transaction hash per row: [docs/EVIDENCE.md](docs/EVIDENCE.md). `node cli/bin/scrub.js break-it` re-simulates one-signature, over-cap and stale/bad-signature requests against the deployed router, no keys needed.
 - **Dependency and static audits in CI** (Security workflow, badge above): `npm audit` at high severity or above on production dependencies for cli, circuits, evm, frontend and scripts; RustSec `cargo audit` (two advisories ignored with documented reason, both only via the host/test side of soroban-sdk, not in the deployed wasm); CodeQL for JavaScript/TypeScript; `cargo fmt --check` and `cargo clippy -D warnings`.
 - **Admin attack tested end to end:** propose a treasurer rotation, execute early and get blocked, guardian vetoes, execute after the veto and get blocked again, live on testnet and in contract tests (trust table below).
@@ -119,7 +121,7 @@ That is internal security auditing and testing, done and evidenced. The counterw
 
 ## Limits
 
-- Testnet only (Stellar testnet, Base Sepolia, Arbitrum Sepolia), small amounts, no mainnet readiness claimed.
+- Testnet only (Stellar testnet, Base Sepolia, Arbitrum Sepolia), small amounts, no mainnet readiness claimed. Background check, 2026-12-25: `node scripts/mainnet-readonly.mjs` simulated (never signed or submitted, no spend) Reflector mainnet oracle `CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN` reads, BTC 49487.32 and USDC 0.99970 at ledger 66185484, so the same oracle interface answers on mainnet. Scrub itself is not deployed on mainnet.
 - No independent external audit yet; the internal security checks above are documented in [docs/AUDIT_PACKET.md](docs/AUDIT_PACKET.md), which is prepared as the handover for an auditor.
 - Trusted setup is hackathon-grade: three phase-2 contributions by non-independent contributors, not a production ceremony.
 - Attestors are fixed in the registry constructor at deploy; one operator could still hold multiple attestor IDs, so distinctness is an off-chain trust assumption. Adding or rotating attestors later is timelocked with guardian veto (trust table below).
@@ -136,11 +138,12 @@ Admin is a 2-of-2 Stellar multisig account (two keys, threshold 2). The guardian
 | Change | Who | Delay | Veto |
 |---|---|---|---|
 | Pause, lower cap/fee, remove destination/vault, deactivate attestor, tighten oracle/peg limits (or restore up to deploy baseline) | Admin multisig | Instant | n/a |
-| Treasurer rotation | Admin proposes, admin executes | 48 hours | Guardian |
-| Add attestor, rotate attestor key | Admin proposes, admin executes | 48 hours | Guardian |
+| Treasurer rotation | Admin proposes with the new treasurer's proof-of-possession signature, admin executes | 48 hours | Guardian |
+| Add attestor, rotate attestor key | Admin proposes, admin executes; adding an existing attestor_id is rejected (`AttestorExists` #31), never an overwrite | 48 hours | Guardian |
 | Cap/fee raise above deploy baseline, new destination, new vault | Admin proposes, admin executes | 48 hours | Guardian |
 | Widen oracle staleness/deviation or peg band beyond deploy baseline | Admin proposes, admin executes | 48 hours | Guardian |
-| Admin or guardian rotation | Admin proposes, admin executes | 48 hours | Guardian |
+| Admin rotation | Admin proposes, timelock executes into a pending admin, new admin calls `accept_admin` to take over (two-step, router/quorum/registry) | 48 hours | Guardian |
+| Guardian rotation | Admin proposes, admin executes | 48 hours | Guardian |
 | Recovery withdraw | Admin proposes, admin + treasurer signature executes | 48 hours | Admin cancel; treasurer can withhold signature |
 | Route USDC | Treasurer signature plus every gate | No admin path | Any gate failure blocks |
 
@@ -185,4 +188,4 @@ cd frontend && npm ci && npm run dev  # evidence site, http://localhost:5173/scr
 - `frontend/` evidence site source (Vite + React); `dashboard/` committed production build served by GitHub Pages. `evm/` ScrubVaultV2, position verifier, receivers. `scripts/` deploy, demo, attack, link audit.
 - `deployments.json` machine-readable headline route, contracts, hashes and evidence matrix. `deployments.v1.json` previous deployment record (tag `v1-final`).
 
-MIT licensed, see [LICENSE](LICENSE). Created during the Stellar Hacks: Full Orbit window (submissions close 29 Dec 2026). Test keys only; no private keys are committed.
+MIT licensed, see [LICENSE](LICENSE), except the snarkjs-generated Solidity verifiers (for example `evm/contracts/ScrubPositionVerifier.sol`), which retain their GPL-3.0 headers. Created during the Stellar Hacks: Full Orbit window (submissions close 29 Dec 2026). Test keys only; no private keys are committed.

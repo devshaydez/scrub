@@ -44,3 +44,19 @@ rec.evmPrivateKey = demo.privateKey;
 rec.evmAddress = demo.address;
 fs.writeFileSync(path.join(ROOT, ".keys/demo.json"), JSON.stringify(rec, null, 2), { mode: 0o600 });
 console.log("demo ready router", rec.router, "vault", vault);
+
+// Break-it depeg sandbox: demo-owned test router wired to the labeled
+// 0.95 test peg reader, same demo attestors/treasurer/vault.
+const depeg = spawnSync("node", ["scripts/setup-demo-depeg.mjs"], {
+  cwd: ROOT, stdio: "inherit", env: { ...process.env },
+});
+if (depeg.status !== 0) throw new Error("setup-demo-depeg failed");
+const final = JSON.parse(fs.readFileSync(path.join(ROOT, ".keys/demo.json"), "utf8"));
+console.log("demo + break-it ready. Hosting env to set (values in .keys/demo.json):");
+console.log("  DEMO_STELLAR_SECRET=stellarSecret DEMO_TREASURER_SK=treasurerSecretHex");
+console.log("  DEMO_EVM_KEY=evmPrivateKey DEMO_ROUTER=router");
+console.log("  DEMO_ATTESTATION_ID=attestationId DEMO_VAULT=vault");
+console.log("  DEMO_ATTESTOR1_SK=attestor1SecretHex DEMO_ATTESTOR2_SK=attestor2SecretHex");
+console.log("  DEMO_TEST_ROUTER=testRouter DEMO_TEST_ATTESTATION_ID=testAttestationId");
+console.log("  DEMO_ATTEST_FOOTPRINT=attestFootprint DEMO_ROUTE_FOOTPRINT=routeFootprint (JSON)");
+console.log("testRouter", final.testRouter);

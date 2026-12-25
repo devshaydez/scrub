@@ -181,6 +181,12 @@
       "name": "AdminChangeTimelocked",
       "message": "That loosening change cannot be made instantly.",
       "nextAction": "Use the matching propose_* function, wait out the timelock, and execute unless the guardian vetoes."
+    },
+    {
+      "code": 31,
+      "name": "AttestorExists",
+      "message": "That attestor_id is already registered; adding it again would overwrite the existing key.",
+      "nextAction": "Use a fresh attestor_id, or rotate the existing attestor key with propose_rotate_key."
     }
   ]
 }

@@ -103,7 +103,7 @@ export function OverviewScreen() {
               Money that refuses to move<br />unless the reserves are proven.
             </h1>
             <p className="hero__lead">
-              Scrub enforces a ZK reserves proof, 2-of-3 attestor signatures, live oracle peg and NAV checks, and ML-DSA-65 policy on Stellar before Circle CCTP burns a single USDC.
+              USDC can't leave the treasury until the reserves, the peg, and the signatures all prove valid on-chain.
             </p>
             <div className="hero__actions">
               <RouteLink to="/demo" className="btn btn--primary">Launch Demo</RouteLink>

@@ -59,6 +59,7 @@ pub struct AdminChange {
 #[contracttype]
 enum DataKey {
     Admin,
+    PendingAdmin,
     Guardian,
     AdminDelay,
     Config,
@@ -79,6 +80,22 @@ impl Quorum {
         admin_delay_secs: u64,
         config: QuorumConfig,
     ) {
+        // Deploy-time config must satisfy the same bounds the admin
+        // setters enforce, so a bad deploy cannot start outside them.
+        Self::check_limits(config.max_staleness_secs, config.max_deviation_bps).expect(
+            "invalid quorum config: max_staleness_secs must be 60..=86400 and max_deviation_bps 1..=500",
+        );
+        Self::check_peg_limits(config.peg_band_bps, config.peg_max_staleness_secs).expect(
+            "invalid quorum config: peg_band_bps must be 1..=500 and peg_max_staleness_secs 60..=172800",
+        );
+        assert!(
+            (60..=604_800).contains(&config.chainlink_max_staleness_secs),
+            "invalid quorum config: chainlink_max_staleness_secs must be 60..=604800"
+        );
+        assert!(
+            admin_delay_secs <= 30 * 86_400,
+            "invalid quorum config: admin_delay_secs must be 0..=2592000 (30 days)"
+        );
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::Guardian, &guardian);
         env.storage()
@@ -192,10 +209,13 @@ impl Quorum {
                 cfg.peg_band_bps = change.peg_band_bps;
                 cfg.peg_max_staleness_secs = change.peg_max_staleness_secs;
             }
+            // Admin rotation is two-step: execution only records the
+            // pending admin; the new admin must accept_admin() with its
+            // own authorization before it replaces the current admin.
             3 => env
                 .storage()
                 .instance()
-                .set(&DataKey::Admin, &change.new_address.unwrap()),
+                .set(&DataKey::PendingAdmin, &change.new_address.unwrap()),
             4 => env
                 .storage()
                 .instance()
@@ -300,13 +320,39 @@ impl Quorum {
         Ok(Self::propose(&env, change))
     }
 
-    /// Admin rotation is timelocked and guardian-vetoable, replacing
-    /// the old instant two-step transfer.
+    /// Admin rotation is timelocked and guardian-vetoable, and
+    /// two-step: after execute_admin_change records the pending admin,
+    /// the new admin must accept_admin() to take over.
     pub fn propose_admin(env: Env, new_admin: Address) -> u64 {
         Self::require_admin(&env);
         let mut change = Self::blank(3);
         change.new_address = Some(new_admin);
         Self::propose(&env, change)
+    }
+
+    /// Second step of admin rotation: only the pending admin recorded
+    /// by execute_admin_change can accept, proving the new admin key
+    /// is live before the old admin is replaced. Executing a newer
+    /// rotation overwrites any unaccepted pending admin.
+    pub fn accept_admin(env: Env) -> Result<(), ScrubError> {
+        let pending: Address = env
+            .storage()
+            .instance()
+            .get(&DataKey::PendingAdmin)
+            .ok_or(ScrubError::AdminChangeNotFound)?;
+        pending.require_auth();
+        env.storage().instance().extend_ttl(100_000, 535_679);
+        env.storage().instance().set(&DataKey::Admin, &pending);
+        env.storage().instance().remove(&DataKey::PendingAdmin);
+        env.events().publish(
+            (symbol_short!("adminchg"), symbol_short!("accepted")),
+            pending,
+        );
+        Ok(())
+    }
+
+    pub fn pending_admin(env: Env) -> Option<Address> {
+        env.storage().instance().get(&DataKey::PendingAdmin)
     }
 
     pub fn propose_guardian_rotation(env: Env, new_guardian: Address) -> u64 {

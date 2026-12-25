@@ -84,5 +84,41 @@ fixture.sig_epoch0_ratio10000 = sign(0, commitments[5], 10000);
   fixture.recovery_recipient = recipient;
   fixture.recovery_sig = Buffer.from(ml_dsa65.sign(Buffer.concat(parts), treasurer.secretKey)).toString("hex");
 }
+// Successful route against the epoch-5 attestation: amount 1 USDC
+// (10000000 stroops), dest domain 6, zero vault, nonce 1, expiry
+// 1800000000, rail 0. Attestation id derivation mirrors the router:
+// sha256("SCRUB:ATTESTATION:" || commitment || epoch u64BE || id u32BE).
+{
+  const { createHash } = await import("crypto");
+  const epoch = Buffer.alloc(8); epoch.writeBigUInt64BE(5n);
+  const attId = createHash("sha256").update(Buffer.concat([
+    Buffer.from("SCRUB:ATTESTATION:"), Buffer.from(commitments[5], "hex"), epoch, Buffer.from([0, 0, 0, 1]),
+  ])).digest();
+  const amt = Buffer.alloc(16); amt.writeBigUInt64BE(10000000n, 8);
+  const dest = Buffer.alloc(4); dest.writeUInt32BE(6);
+  const nonce = Buffer.alloc(8); nonce.writeBigUInt64BE(1n);
+  const exp = Buffer.alloc(8); exp.writeBigUInt64BE(1800000000n);
+  const msg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, dest, Buffer.alloc(32), nonce, exp, attId, Buffer.alloc(4)]);
+  fixture.route_attestation_id = attId.toString("hex");
+  fixture.route_sig = Buffer.from(ml_dsa65.sign(msg, treasurer.secretKey)).toString("hex");
+}
+// Second attestor (id 2, fixed test seed 44) for registry add/overwrite
+// tests: possession over "SCRUB:ATTESTOR:REGISTER:V1" || id2 || pk.
+{
+  const attestor2 = ml_dsa65.keygen(new Uint8Array(32).fill(44));
+  fixture.attestor2_pk = Buffer.from(attestor2.publicKey).toString("hex");
+  fixture.attestor2_possession_sig = Buffer.from(ml_dsa65.sign(
+    Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0, 0, 0, 2]), Buffer.from(attestor2.publicKey)]),
+    attestor2.secretKey)).toString("hex");
+}
+// Treasurer rotation proof-of-possession: throwaway attacker keypair
+// (fixed test seed 33) signing "SCRUB:TREASURER:REGISTER:V1" || pk.
+{
+  const attacker = ml_dsa65.keygen(new Uint8Array(32).fill(33));
+  fixture.attacker_pk = Buffer.from(attacker.publicKey).toString("hex");
+  fixture.attacker_possession_sig = Buffer.from(ml_dsa65.sign(
+    Buffer.concat([Buffer.from("SCRUB:TREASURER:REGISTER:V1"), Buffer.from(attacker.publicKey)]),
+    attacker.secretKey)).toString("hex");
+}
 fs.writeFileSync(new URL("../contracts/router/tests/router_fixture.json", import.meta.url), JSON.stringify(fixture, null, 2) + "\n");
 console.log("written");

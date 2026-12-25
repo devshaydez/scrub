@@ -17,16 +17,22 @@ const d = JSON.parse(fs.readFileSync(deploymentsPath, "utf8"));
 const router = d.contracts.router;
 const deployer = await getDeployer();
 
-// Attacker treasurer key the stolen admin would install.
+// Attacker treasurer key the stolen admin would install. Rotation
+// proposals require proof of possession of the new key:
+// ML-DSA-65 sign of "SCRUB:TREASURER:REGISTER:V1" || new_pk.
 const attacker = ml_dsa65.keygen();
+const possessionSig = ml_dsa65.sign(
+  Buffer.concat([Buffer.from("SCRUB:TREASURER:REGISTER:V1"), Buffer.from(attacker.publicKey)]),
+  attacker.secretKey);
+const rotationArgs = [scBytes(Buffer.from(attacker.publicKey)), scBytes(Buffer.from(possessionSig))];
 const proposed = await invokeAdmin(router, "propose_treasurer_rotation",
-  [scBytes(Buffer.from(attacker.publicKey))], "admin propose treasurer rotation (attack)");
+  rotationArgs, "admin propose treasurer rotation (attack)");
 const proposalId = Number(proposed.value);
 const stored = await simulate(router, "get_admin_change", [scU64(proposalId)], deployer.publicKey());
 console.log("proposal", proposalId, "execute_after", Number(stored.value.execute_after));
 
 const footprint = await simulateRaw(adminKeys().account, router, "propose_treasurer_rotation",
-  [scBytes(Buffer.from(attacker.publicKey))]);
+  rotationArgs);
 const early = await invokeAdminExpectFail(router, "execute_admin_change",
   [scU64(proposalId)], "admin execute rotation too early", footprint);
 if (!/29|AdminChangeTooEarly/.test(early.simError ?? "")) {

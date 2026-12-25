@@ -119,6 +119,7 @@ const attest = await invoke(admin, router, "submit_attestation", [
 const attestationId = Buffer.from(attest.value);
 console.log("attestation_id", attestationId.toString("hex"));
 
+const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(VAULT.slice(2), "hex")]);
 function routeArgs(amount, nonce) {
   const expiry = Math.floor(Date.now() / 1000) + 1800;
   const msg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), i128(amount), u32(6), vault32,
@@ -138,7 +139,12 @@ if (process.env.SAVE_DEMO) {
   fs.mkdirSync(path.join(ROOT, ".keys"), { recursive: true });
   fs.writeFileSync(path.join(ROOT, ".keys/demo.json"), JSON.stringify({
     stellarSecret: admin.secret(), treasurerSecretHex: Buffer.from(treasurer.secretKey).toString("hex"),
-    router, attestationId: attestationId.toString("hex"), vault: VAULT,
+    // Attestor secrets: the hosted break-it actions sign replay /
+    // under-collateralized reports with these (env DEMO_ATTESTOR1_SK /
+    // DEMO_ATTESTOR2_SK; public keys are derived, never stored).
+    attestor1SecretHex: Buffer.from(attestors[0].secretKey).toString("hex"),
+    attestor2SecretHex: Buffer.from(attestors[1].secretKey).toString("hex"),
+    router, registry, quorum, attestationId: attestationId.toString("hex"), vault: VAULT,
     attestTx: attest.hash, note: "hosted demo sandbox, testnet only",
   }, null, 2), { mode: 0o600 });
   console.log("demo sandbox saved to .keys/demo.json router", router);
