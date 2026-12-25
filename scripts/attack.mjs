@@ -7,8 +7,7 @@ import path from "path";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
   ROOT, getDeployer, invoke, simulate,
-  scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal, signersScVal,
-} from "./lib.mjs";
+  scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal, signersScVal, invokeAdmin } from "./lib.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
@@ -179,12 +178,12 @@ try {
 // 4. Stale readings: tighten our own staleness bound to 1s, route, restore.
 {
   await waitReflectorAge(75);
-  await invoke(deployer, C.quorum, "set_limits", [scU64(60), scU32(50)], "attack setup: staleness 60s");
+  await invokeAdmin(C.quorum, "set_limits", [scU64(60), scU32(50)], "attack setup: staleness 60s");
   try {
     const sim = await simulate(C.router, "route", routeArgs({ nonce: 902 }), src);
     record("stale oracle readings", "oracle quorum staleness (StaleOracle #5)", /Error\(Contract, #5\)/, sim);
   } finally {
-    await invoke(deployer, C.quorum, "set_limits", [scU64(10800), scU32(50)], "attack cleanup: restore staleness");
+    await invokeAdmin(C.quorum, "set_limits", [scU64(10800), scU32(50)], "attack cleanup: restore staleness");
   }
 }
 
@@ -214,23 +213,23 @@ try {
 
 // 9. Circuit breaker paused.
 {
-  await invoke(deployer, C.router, "pause", [], "attack setup: pause");
+  await invokeAdmin(C.router, "pause", [], "attack setup: pause");
   try {
     const sim = await simulate(C.router, "route", routeArgs({ nonce: 906 }), src);
     record("route while paused", "circuit breaker (Paused #9)", /Error\(Contract, #9\)/, sim);
   } finally {
-    await invoke(deployer, C.router, "unpause", [], "attack cleanup: unpause");
+    await invokeAdmin(C.router, "unpause", [], "attack cleanup: unpause");
   }
 }
 
 // 10. Peg gate: tighten band to 1bp, route must fail PegBroken, restore.
 {
-  await invoke(deployer, C.quorum, "set_peg_limits", [scU32(1), scU64(43200)], "attack setup: peg band 1bp");
+  await invokeAdmin(C.quorum, "set_peg_limits", [scU32(1), scU64(43200)], "attack setup: peg band 1bp");
   try {
     const sim = await simulate(C.router, "route", routeArgs({ nonce: 910 }), src);
     record("USDC peg broken", "peg gate (PegBroken #19)", /Error\(Contract, #19\)/, sim);
   } finally {
-    await invoke(deployer, C.quorum, "set_peg_limits", [scU32(100), scU64(43200)], "attack cleanup: restore peg band");
+    await invokeAdmin(C.quorum, "set_peg_limits", [scU32(100), scU64(43200)], "attack cleanup: restore peg band");
   }
 }
 

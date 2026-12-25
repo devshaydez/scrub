@@ -11,8 +11,8 @@ import { createHash } from "crypto";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { ethers } from "ethers";
 import {
-  ROOT, getDeployer, uploadWasm, createContract, invoke, simulate,
-  scAddress, scBytes, scU32, scU64, scI128, scBool, scOption, scStruct, vkToScVal,
+  ROOT, getDeployer, ensureAdminAccounts, uploadWasm, createContract, invoke, simulate,
+  scAddress, scBytes, scU32, scU64, scI128, scBool, scOption, scStruct, scVec, vkToScVal,
 } from "./lib.mjs";
 import { compileAll } from "../evm/scripts/compile.mjs";
 
@@ -38,8 +38,13 @@ const AAVE_POOL = "0x07eA79F68B2B3df564D0A34F8e19D9B1e339814b";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
 const deployer = await getDeployer();
-const admin = deployer.publicKey();
-console.log("deployer", admin);
+console.log("deployer", deployer.publicKey());
+// Admin is a 2-of-2 Stellar multisig account; guardian is a separate
+// veto-only key. Deployer only pays fees and deploys.
+const adminAccounts = await ensureAdminAccounts();
+const admin = adminAccounts.admin;
+const guardian = adminAccounts.guardian;
+const ADMIN_DELAY_SECS = 172800;
 
 let d;
 if (!process.argv.includes("--fresh") && fs.existsSync(deploymentsPath)) {
@@ -49,7 +54,7 @@ if (!process.argv.includes("--fresh") && fs.existsSync(deploymentsPath)) {
   d = {
     headlineRoute: {},
     network: "testnet",
-    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after timelocked admin+treasurer recovery (RecoveryTooEarly #27, 48h delay), epoch monotonicity and reserve ratio floor fixes; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
+    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after admin hardening: loosening changes timelocked 48h with guardian veto (AdminChangeTooEarly #29, AdminChangeTimelocked #30), admin is a 2-of-2 Stellar multisig account, initial attestors/allowlist fixed in constructors; plus timelocked recovery, epoch monotonicity, reserve ratio floor; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
     contracts: {}, txs: {}, attacks: [], deployer: admin, cpu: {},
     artifactHashes: { wasm: {}, evmBytecodeSha256: {}, evmRuntimeCodeSha256: {} },
     gates: {}, oracles: {}, axelar: {}, layerzero: { arbSepolia: {} },
@@ -166,8 +171,22 @@ d.yield = {
 };
 save();
 
-const registryId = await deployStellar("attestorRegistry", "scrub_attestor_registry.wasm", [scAddress(admin)]);
-const quorumId = await deployStellar("quorum", "scrub_quorum.wasm", [scAddress(admin), quorumConfig(ORACLES.reflector)]);
+const initialAttestors = [1, 2, 3].map((id) => {
+  const key = cliKey(id === 1 ? "attestor" : `attestor${id}`);
+  const possession = ml_dsa65.sign(
+    Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0, 0, 0, id]), Buffer.from(key.publicKey, "hex")]),
+    Buffer.from(key.secretKey, "hex"));
+  return scStruct({
+    attestor_id: scU32(id),
+    public_key: scBytes(Buffer.from(key.publicKey, "hex")),
+    possession_sig: scBytes(Buffer.from(possession)),
+  });
+});
+const registryId = await deployStellar("attestorRegistry", "scrub_attestor_registry.wasm",
+  [scAddress(admin), scAddress(guardian), scU64(ADMIN_DELAY_SECS),
+   scVec(initialAttestors)]);
+const quorumId = await deployStellar("quorum", "scrub_quorum.wasm",
+  [scAddress(admin), scAddress(guardian), scU64(ADMIN_DELAY_SECS), quorumConfig(ORACLES.reflector)]);
 const treasurer = cliKey("treasurer");
 const vk = JSON.parse(fs.readFileSync(path.join(ROOT, "circuits/reserves/verification_key.json"), "utf8"));
 const routerId = await deployStellar("router", "scrub_router.wasm", [
@@ -184,12 +203,16 @@ const routerId = await deployStellar("router", "scrub_router.wasm", [
     cctp_max_fee: scI128(600_000),
     attestor_threshold: scU32(2),
     recovery_delay_secs: scU64(172800),
+    guardian: scAddress(guardian),
+    admin_delay_secs: scU64(ADMIN_DELAY_SECS),
+    initial_dest_domain: scU32(6),
+    initial_vault: scBytes(Buffer.concat([Buffer.alloc(12), Buffer.from(vault.address.slice(2), "hex")])),
   }),
 ]);
 const axelarAdapterId = await deployStellar("axelarAdapter", "scrub_axelar_adapter.wasm",
-  [scAddress(admin), scAddress(AXELAR_GATEWAY_STELLAR), scAddress(AXELAR_GAS_STELLAR), scAddress(XLM_SAC)]);
+  [scAddress(deployer.publicKey()), scAddress(AXELAR_GATEWAY_STELLAR), scAddress(AXELAR_GAS_STELLAR), scAddress(XLM_SAC)]);
 const lzAdapterId = await deployStellar("layerzeroAdapter", "scrub_layerzero_adapter.wasm",
-  [scAddress(admin), scAddress(LZ_ENDPOINT_STELLAR), scAddress(XLM_SAC)]);
+  [scAddress(deployer.publicKey()), scAddress(LZ_ENDPOINT_STELLAR), scAddress(XLM_SAC)]);
 
 const axelarReceiver = await deployEvm("axelarReceiver", "ScrubAxelarReceiver", baseWallet, base, [
   AXELAR_GATEWAY_BASE,
@@ -247,27 +270,20 @@ async function once(key, fn) {
   d.txs[key] = r.hash ?? r;
   save();
 }
-for (const id of [1, 2, 3]) {
-  const key = cliKey(id === 1 ? "attestor" : `attestor${id}`);
-  const possession = ml_dsa65.sign(
-    Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0, 0, 0, id]), Buffer.from(key.publicKey, "hex")]),
-    Buffer.from(key.secretKey, "hex"));
-  await once(id === 1 ? "add_attestor" : `add_attestor_${id}`, () =>
-    invoke(deployer, registryId, "add_attestor",
-      [scU32(id), scBytes(Buffer.from(key.publicKey, "hex")), scBytes(Buffer.from(possession))],
-      `registry add_attestor(${id}) with possession sig`));
-}
-d.thresholdAttestors = { threshold: 2, attestors: [1, 2, 3], note: "2-of-3 distinct active attestors, possession proof at registration" };
-await once("allow_destination", () =>
-  invoke(deployer, routerId, "allow_destination", [scU32(6), scBool(true)], "router allow_destination(6 Base Sepolia)"));
-const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(vault.address.slice(2), "hex")]);
-await once("allow_vault", () =>
-  invoke(deployer, routerId, "allow_vault", [scBytes(vault32), scBool(true)], `router allow_vault(${vault.address})`));
+d.thresholdAttestors = { threshold: 2, attestors: [1, 2, 3], note: "2-of-3 distinct active attestors, fixed in registry constructor with possession proofs; adding/rotating later is timelocked with guardian veto" };
+d.adminHardening = {
+  adminMultisig: admin,
+  adminSigners: adminAccounts.signers.map((x) => ({ key: x.key, weight: x.weight })),
+  adminThresholds: adminAccounts.thresholds,
+  guardian,
+  adminDelaySecs: ADMIN_DELAY_SECS,
+  note: "Admin is a 2-of-2 Stellar multisig account. Loosening changes (treasurer/attestor rotation or add, cap/fee/limit raises beyond deploy baseline, new vault/destination, admin/guardian rotation) are timelocked proposals the guardian can veto. Tightening is instant. Initial attestors, destination 6 and headline vault fixed in constructors.",
+};
 await once("layerzero_set_delegate", () =>
-  invoke(deployer, lzAdapterId, "set_delegate", [scAddress(admin)], "lz adapter set_delegate(deployer)"));
+  invoke(deployer, lzAdapterId, "set_delegate", [scAddress(deployer.publicKey())], "lz adapter set_delegate(deployer)"));
 d.layerzero.setDelegateTx = d.txs.layerzero_set_delegate;
 
-const paused = await simulate(routerId, "paused", [], admin);
+const paused = await simulate(routerId, "paused", [], deployer.publicKey());
 console.log("router paused:", paused.value);
 d.freshDeploy.deployedAtUtc = new Date().toISOString();
 save();

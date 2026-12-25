@@ -6,8 +6,7 @@ import path from "path";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
   ROOT, getDeployer, invoke, invokeExpectFail, simulate, simulateRaw,
-  scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal, signersScVal,
-} from "./lib.mjs";
+  scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal, signersScVal, invokeAdmin } from "./lib.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
@@ -156,18 +155,18 @@ await failRow("proof bound to a different report", "CommitmentMismatch #3", C.ro
 await failRow("flipped attestor signature", "ML-DSA-65 host trap CAP-87", C.router, "submit_attestation", await attestArgs({ flipSig: true }));
 // 5. Stale oracle.
 await waitReflectorAge(75);
-await invoke(deployer, C.quorum, "set_limits", [scU64(60), scU32(50)], "matrix staleness 60s");
+await invokeAdmin(C.quorum, "set_limits", [scU64(60), scU32(50)], "matrix staleness 60s");
 try {
   await failRow("stale oracle readings", "StaleOracle #5", C.router, "route", routeArgs({ nonce: 902 }));
 } finally {
-  await invoke(deployer, C.quorum, "set_limits", [scU64(10800), scU32(50)], "matrix restore staleness");
+  await invokeAdmin(C.quorum, "set_limits", [scU64(10800), scU32(50)], "matrix restore staleness");
 }
 // 6. Peg broken: tighten peg band to 1bp, route blocked, restore.
-await invoke(deployer, C.quorum, "set_peg_limits", [scU32(1), scU64(43200)], "matrix peg band 1bp");
+await invokeAdmin(C.quorum, "set_peg_limits", [scU32(1), scU64(43200)], "matrix peg band 1bp");
 try {
   await failRow("USDC peg broken", "PegBroken #19", C.router, "route", routeArgs({ nonce: 903 }));
 } finally {
-  const r = await invoke(deployer, C.quorum, "set_peg_limits", [scU32(100), scU64(43200)], "matrix restore peg band");
+  const r = await invokeAdmin(C.quorum, "set_peg_limits", [scU32(100), scU64(43200)], "matrix restore peg band");
   row("peg band restored", "PASS", r.hash, "peg_band_bps back to 100");
 }
 // 7-12. Route gate failures.
@@ -179,11 +178,11 @@ await failRow("destination not allowlisted", "DestinationNotAllowed #13", C.rout
 const badVault = Buffer.concat([Buffer.alloc(12), Buffer.from("000000000000000000000000000000000000dEaD", "hex")]);
 await failRow("vault not allowlisted", "VaultNotAllowed #14", C.router, "route", routeArgs({ nonce: 908, vault: badVault }));
 // 13. Paused.
-await invoke(deployer, C.router, "pause", [], "matrix pause");
+await invokeAdmin(C.router, "pause", [], "matrix pause");
 try {
   await failRow("route while paused", "Paused #9", C.router, "route", routeArgs({ nonce: 909 }));
 } finally {
-  await invoke(deployer, C.router, "unpause", [], "matrix unpause");
+  await invokeAdmin(C.router, "unpause", [], "matrix unpause");
 }
 // 4. Quorum disagreement: attest bad valuation (pass), route blocked.
 {

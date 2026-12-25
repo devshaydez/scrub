@@ -38,8 +38,17 @@ console.log("friendbot funded", txLink(fb.hash));
 const attestors = [1, 2].map((id) => ({ id, ...ml_dsa65.keygen() }));
 const treasurer = ml_dsa65.keygen();
 
-const registry = (await createContract(admin, WASM.attestorRegistry, [scAddress(admin.publicKey())], "registry")).contractId;
-const quorum = (await createContract(admin, WASM.quorum, [scAddress(admin.publicKey()), scStruct({
+const guardian = StellarSdk.Keypair.random();
+const initialAttestors = attestors.map((a) => scStruct({
+  attestor_id: scU32(a.id),
+  public_key: scBytes(Buffer.from(a.publicKey)),
+  possession_sig: scBytes(Buffer.from(ml_dsa65.sign(
+    Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0, 0, 0, a.id]), Buffer.from(a.publicKey)]),
+    a.secretKey))),
+}));
+const registry = (await createContract(admin, WASM.attestorRegistry,
+  [scAddress(admin.publicKey()), scAddress(guardian.publicKey()), scU64(172800), scVec(initialAttestors)], "registry")).contractId;
+const quorum = (await createContract(admin, WASM.quorum, [scAddress(admin.publicKey()), scAddress(guardian.publicKey()), scU64(172800), scStruct({
   reflector: scAddress(REFLECTOR),
   redstone: scAddress("CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3"),
   chainlink: scAddress("CBUF6IADAWPWIDWRTHJNINKXHG2UTIQ6TU2F2HRAXWAI7OT3KJPKK6O4"),
@@ -56,19 +65,11 @@ const router = (await createContract(admin, WASM.router, [scStruct({
   cctp_messenger: scAddress(CCTP_MESSENGER), vk: vkToScVal(vk),
   max_route_amount: scI128(1_000_000_000), attestation_ttl_secs: scU64(Number(process.env.ATTEST_TTL_SECS || 3600)),
   cctp_max_fee: scI128(600_000), attestor_threshold: scU32(2), recovery_delay_secs: scU64(172800),
+  guardian: scAddress(guardian.publicKey()), admin_delay_secs: scU64(172800),
+  initial_dest_domain: scU32(6),
+  initial_vault: scBytes(Buffer.concat([Buffer.alloc(12), Buffer.from(VAULT.slice(2), "hex")])),
 })], "router")).contractId;
 console.log("fresh router", router);
-
-for (const a of attestors) {
-  const possession = ml_dsa65.sign(
-    Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0, 0, 0, a.id]), Buffer.from(a.publicKey)]),
-    a.secretKey);
-  await invoke(admin, registry, "add_attestor",
-    [scU32(a.id), scBytes(Buffer.from(a.publicKey)), scBytes(Buffer.from(possession))], `add_attestor(${a.id})`);
-}
-await invoke(admin, router, "allow_destination", [scU32(6), scBool(true)], "allow_destination(Base Sepolia)");
-const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(VAULT.slice(2), "hex")]);
-await invoke(admin, router, "allow_vault", [scBytes(vault32), scBool(true)], `allow_vault(${VAULT})`);
 
 // Fund router: trustline, SDEX path payment XLM -> 2 USDC, SAC transfer 1.1.
 async function classic(ops, label) {

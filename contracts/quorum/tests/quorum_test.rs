@@ -128,7 +128,8 @@ fn setup_peg(
         peg_band_bps: 100,
         peg_max_staleness_secs: 43_200,
     };
-    let id = env.register(Quorum, (&admin, &cfg));
+    let guardian = Address::generate(env);
+    let id = env.register(Quorum, (&admin, &guardian, &172_800u64, &cfg));
     QuorumClient::new(env, &id)
 }
 
@@ -261,9 +262,36 @@ fn admin_limits_bounded_and_two_step_transfer() {
         client.try_set_peg_limits(&0, &43200),
         Err(Ok(ScrubError::LimitOutOfBounds))
     );
+    // Tightening and restoring to baseline are instant.
+    client.set_limits(&60, &50);
     client.set_limits(&10800, &50);
-    let new_admin = Address::generate(&env);
-    client.propose_admin(&new_admin);
-    client.accept_admin();
+    client.set_peg_limits(&1, &43200);
     client.set_peg_limits(&100, &43200);
+    // Loosening beyond baseline is timelocked, guardian can veto.
+    assert_eq!(
+        client.try_set_limits(&86400, &50),
+        Err(Ok(ScrubError::AdminChangeTimelocked))
+    );
+    assert_eq!(
+        client.try_set_peg_limits(&500, &43200),
+        Err(Ok(ScrubError::AdminChangeTimelocked))
+    );
+    let change = client.propose_limits(&86400, &50);
+    assert_eq!(
+        client.try_execute_admin_change(&change),
+        Err(Ok(ScrubError::AdminChangeTooEarly))
+    );
+    client.veto_admin_change(&change);
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    assert_eq!(
+        client.try_execute_admin_change(&change),
+        Err(Ok(ScrubError::AdminChangeNotFound))
+    );
+    // Admin rotation is timelocked too.
+    let new_admin = Address::generate(&env);
+    let rotation = client.propose_admin(&new_admin);
+    assert_eq!(
+        client.try_execute_admin_change(&rotation),
+        Err(Ok(ScrubError::AdminChangeTooEarly))
+    );
 }

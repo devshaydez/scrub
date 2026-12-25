@@ -55,6 +55,35 @@ pub struct RouterConfig {
     /// compromised admin or treasurer key cannot drain instantly and
     /// operators have time to cancel.
     pub recovery_delay_secs: u64,
+    /// Separate guardian account. Its only power is vetoing pending
+    /// admin changes (and it cannot propose, execute or move funds), so
+    /// a stolen admin key cannot override the veto.
+    pub guardian: Address,
+    /// Public delay before a loosening admin change can execute:
+    /// treasurer rotation, cap/fee raises above the deploy baseline,
+    /// new destinations/vaults, admin or guardian rotation. Tightening
+    /// (pause, lower caps, removing allowlist entries) stays instant.
+    pub admin_delay_secs: u64,
+    /// Destination domain and vault allowlisted at deploy. Adding any
+    /// other destination or vault is a timelocked admin change.
+    pub initial_dest_domain: u32,
+    pub initial_vault: BytesN<32>,
+}
+
+/// A pending loosening change. kind: 1 treasurer rotation, 2 cap raise,
+/// 3 CCTP fee raise, 4 allow destination, 5 allow vault, 6 admin
+/// rotation, 7 guardian rotation.
+#[derive(Clone)]
+#[contracttype]
+pub struct AdminChange {
+    pub kind: u32,
+    pub treasurer_pk: Option<BytesN<1952>>,
+    pub amount: i128,
+    pub dest_domain: u32,
+    pub vault: Option<BytesN<32>>,
+    pub new_address: Option<Address>,
+    pub proposed_at: u64,
+    pub execute_after: u64,
 }
 
 #[derive(Clone)]
@@ -100,6 +129,10 @@ enum DataKey {
     AllowedVault(BytesN<32>),
     NextRecoveryId,
     Recovery(u64),
+    BaselineCap,
+    BaselineFee,
+    NextAdminChangeId,
+    AdminChange(u64),
 }
 
 #[contract]
@@ -118,6 +151,23 @@ impl Router {
         env.storage()
             .instance()
             .set(&DataKey::NextRecoveryId, &1u64);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextAdminChangeId, &1u64);
+        // Deploy baseline: tightening to at most these values is instant;
+        // loosening beyond them needs a timelocked proposal.
+        env.storage()
+            .instance()
+            .set(&DataKey::BaselineCap, &config.max_route_amount);
+        env.storage()
+            .instance()
+            .set(&DataKey::BaselineFee, &config.cctp_max_fee);
+        env.storage()
+            .persistent()
+            .set(&DataKey::AllowedDest(config.initial_dest_domain), &true);
+        env.storage()
+            .persistent()
+            .set(&DataKey::AllowedVault(config.initial_vault.clone()), &true);
     }
 
     fn extend_ttl(env: &Env) {
@@ -159,41 +209,215 @@ impl Router {
         Self::is_paused(&env)
     }
 
-    pub fn set_max_route_amount(env: Env, max_route_amount: i128) {
+    fn propose_change(env: &Env, mut change: AdminChange) -> u64 {
+        let cfg = Self::config(env);
+        let now = env.ledger().timestamp();
+        change.proposed_at = now;
+        change.execute_after = now + cfg.admin_delay_secs;
+        let id: u64 = env
+            .storage()
+            .instance()
+            .get(&DataKey::NextAdminChangeId)
+            .unwrap_or(1);
+        env.storage()
+            .persistent()
+            .set(&DataKey::AdminChange(id), &change);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::AdminChange(id), 100_000, 535_679);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextAdminChangeId, &(id + 1));
+        env.events().publish(
+            (symbol_short!("adminchg"), symbol_short!("proposed")),
+            (id, change.kind, change.execute_after),
+        );
+        id
+    }
+
+    fn blank_change(kind: u32) -> AdminChange {
+        AdminChange {
+            kind,
+            treasurer_pk: None,
+            amount: 0,
+            dest_domain: 0,
+            vault: None,
+            new_address: None,
+            proposed_at: 0,
+            execute_after: 0,
+        }
+    }
+
+    pub fn get_admin_change(env: Env, id: u64) -> Option<AdminChange> {
+        env.storage().persistent().get(&DataKey::AdminChange(id))
+    }
+
+    /// Guardian veto: the separate guardian key deletes a pending
+    /// loosening change. The guardian cannot propose or execute, and
+    /// the admin cannot override a veto; it would have to propose
+    /// again and wait out a fresh delay under public view.
+    pub fn veto_admin_change(env: Env, id: u64) -> Result<(), ScrubError> {
+        Self::config(&env).guardian.require_auth();
+        Self::extend_ttl(&env);
+        if !env.storage().persistent().has(&DataKey::AdminChange(id)) {
+            return Err(ScrubError::AdminChangeNotFound);
+        }
+        env.storage().persistent().remove(&DataKey::AdminChange(id));
+        env.events()
+            .publish((symbol_short!("adminchg"), symbol_short!("vetoed")), id);
+        Ok(())
+    }
+
+    pub fn cancel_admin_change(env: Env, id: u64) -> Result<(), ScrubError> {
         Self::require_admin(&env);
+        if !env.storage().persistent().has(&DataKey::AdminChange(id)) {
+            return Err(ScrubError::AdminChangeNotFound);
+        }
+        env.storage().persistent().remove(&DataKey::AdminChange(id));
+        env.events()
+            .publish((symbol_short!("adminchg"), symbol_short!("cancelled")), id);
+        Ok(())
+    }
+
+    /// Execute a loosening change after the public delay. Admin only;
+    /// a vetoed or cancelled proposal no longer exists, so the
+    /// rotate-propose-wait-execute attack fails with
+    /// AdminChangeNotFound even after waiting out the delay.
+    pub fn execute_admin_change(env: Env, id: u64) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        let change: AdminChange = env
+            .storage()
+            .persistent()
+            .get(&DataKey::AdminChange(id))
+            .ok_or(ScrubError::AdminChangeNotFound)?;
+        if env.ledger().timestamp() < change.execute_after {
+            return Err(ScrubError::AdminChangeTooEarly);
+        }
+        env.storage().persistent().remove(&DataKey::AdminChange(id));
+        let mut cfg = Self::config(&env);
+        match change.kind {
+            1 => cfg.treasurer_pk = change.treasurer_pk.unwrap(),
+            2 => cfg.max_route_amount = change.amount,
+            3 => cfg.cctp_max_fee = change.amount,
+            4 => env
+                .storage()
+                .persistent()
+                .set(&DataKey::AllowedDest(change.dest_domain), &true),
+            5 => env
+                .storage()
+                .persistent()
+                .set(&DataKey::AllowedVault(change.vault.unwrap()), &true),
+            6 => cfg.admin = change.new_address.unwrap(),
+            7 => cfg.guardian = change.new_address.unwrap(),
+            _ => return Err(ScrubError::AdminChangeNotFound),
+        }
+        env.storage().instance().set(&DataKey::Config, &cfg);
+        env.events().publish(
+            (symbol_short!("adminchg"), symbol_short!("executed")),
+            (id, change.kind),
+        );
+        Ok(())
+    }
+
+    /// Instant only when tightening or restoring up to the deploy
+    /// baseline. Raising the cap above baseline is timelocked.
+    pub fn set_max_route_amount(env: Env, max_route_amount: i128) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        let baseline: i128 = env.storage().instance().get(&DataKey::BaselineCap).unwrap();
+        if max_route_amount > baseline {
+            return Err(ScrubError::AdminChangeTimelocked);
+        }
         let mut cfg = Self::config(&env);
         cfg.max_route_amount = max_route_amount;
         env.storage().instance().set(&DataKey::Config, &cfg);
+        Ok(())
     }
 
-    pub fn set_cctp_max_fee(env: Env, cctp_max_fee: i128) {
+    pub fn propose_max_route_amount(env: Env, max_route_amount: i128) -> u64 {
         Self::require_admin(&env);
+        let mut change = Self::blank_change(2);
+        change.amount = max_route_amount;
+        Self::propose_change(&env, change)
+    }
+
+    pub fn set_cctp_max_fee(env: Env, cctp_max_fee: i128) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        let baseline: i128 = env.storage().instance().get(&DataKey::BaselineFee).unwrap();
+        if cctp_max_fee > baseline {
+            return Err(ScrubError::AdminChangeTimelocked);
+        }
         let mut cfg = Self::config(&env);
         cfg.cctp_max_fee = cctp_max_fee;
         env.storage().instance().set(&DataKey::Config, &cfg);
+        Ok(())
     }
 
-    pub fn allow_destination(env: Env, dest_domain: u32, allowed: bool) {
+    pub fn propose_cctp_max_fee(env: Env, cctp_max_fee: i128) -> u64 {
         Self::require_admin(&env);
+        let mut change = Self::blank_change(3);
+        change.amount = cctp_max_fee;
+        Self::propose_change(&env, change)
+    }
+
+    /// Removing a destination is instant; adding one is timelocked.
+    pub fn allow_destination(env: Env, dest_domain: u32, allowed: bool) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        if allowed {
+            return Err(ScrubError::AdminChangeTimelocked);
+        }
         env.storage()
             .persistent()
-            .set(&DataKey::AllowedDest(dest_domain), &allowed);
+            .set(&DataKey::AllowedDest(dest_domain), &false);
+        Ok(())
     }
 
-    pub fn allow_vault(env: Env, vault: BytesN<32>, allowed: bool) {
+    pub fn propose_allow_destination(env: Env, dest_domain: u32) -> u64 {
         Self::require_admin(&env);
+        let mut change = Self::blank_change(4);
+        change.dest_domain = dest_domain;
+        Self::propose_change(&env, change)
+    }
+
+    /// Removing a vault is instant; adding one is timelocked.
+    pub fn allow_vault(env: Env, vault: BytesN<32>, allowed: bool) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        if allowed {
+            return Err(ScrubError::AdminChangeTimelocked);
+        }
         env.storage()
             .persistent()
-            .set(&DataKey::AllowedVault(vault), &allowed);
+            .set(&DataKey::AllowedVault(vault), &false);
+        Ok(())
     }
 
-    pub fn rotate_treasurer(env: Env, new_treasurer_pk: BytesN<1952>) {
+    pub fn propose_allow_vault(env: Env, vault: BytesN<32>) -> u64 {
         Self::require_admin(&env);
-        let mut cfg = Self::config(&env);
-        cfg.treasurer_pk = new_treasurer_pk;
-        env.storage().instance().set(&DataKey::Config, &cfg);
-        env.events()
-            .publish((symbol_short!("treasurer"), symbol_short!("rotated")), ());
+        let mut change = Self::blank_change(5);
+        change.vault = Some(vault);
+        Self::propose_change(&env, change)
+    }
+
+    /// Treasurer rotation is always timelocked: a stolen admin key
+    /// cannot instantly install its own treasurer and sign routes.
+    pub fn propose_treasurer_rotation(env: Env, new_treasurer_pk: BytesN<1952>) -> u64 {
+        Self::require_admin(&env);
+        let mut change = Self::blank_change(1);
+        change.treasurer_pk = Some(new_treasurer_pk);
+        Self::propose_change(&env, change)
+    }
+
+    pub fn propose_admin_rotation(env: Env, new_admin: Address) -> u64 {
+        Self::require_admin(&env);
+        let mut change = Self::blank_change(6);
+        change.new_address = Some(new_admin);
+        Self::propose_change(&env, change)
+    }
+
+    pub fn propose_guardian_rotation(env: Env, new_guardian: Address) -> u64 {
+        Self::require_admin(&env);
+        let mut change = Self::blank_change(7);
+        change.new_address = Some(new_guardian);
+        Self::propose_change(&env, change)
     }
 
     // ---- timelocked recovery (named exception to the gate claim) ----

@@ -156,7 +156,7 @@ function RouteContent() {
   ].filter(([, hash]) => hasValue(hash));
   const lzItems = [
     ['Send from Stellar', rowHash('layerzero send') || lz.sendTx || '', ''],
-    ['Deliver on Arbitrum Sepolia', rowHash('layerzero deliver') || lz.arbSepolia?.deliveryTx || '', 'layerzero'],
+    ['Deliver on Arbitrum Sepolia', rowHash('axelar send') || lz.arbSepolia?.deliveryTx || '', 'layerzero'],
   ].filter(([, hash]) => hasValue(hash));
 
   let diffText = UNAVAILABLE;
@@ -222,19 +222,19 @@ function RouteContent() {
 
       <div className="waterfall" aria-label="Measured end-to-end timing">
         <div className="waterfall__head">
-          <h3>Measured latency: 31 seconds end to end</h3>
+          <h3>Measured latency: 27 seconds end to end</h3>
         </div>
         <div className="waterfall__bar">
-          <span className="waterfall__seg waterfall__seg--1" style={{ width: '16.1%' }}>5s</span>
-          <span className="waterfall__seg waterfall__seg--2" style={{ width: '19.4%' }}>6s</span>
-          <span className="waterfall__seg waterfall__seg--3" style={{ width: '48.4%' }}>15s</span>
-          <span className="waterfall__seg waterfall__seg--4" style={{ width: '16.1%' }}>5s</span>
+          <span className="waterfall__seg waterfall__seg--1" style={{ width: '18.5%' }}>5s</span>
+          <span className="waterfall__seg waterfall__seg--2" style={{ width: '29.6%' }}>8s</span>
+          <span className="waterfall__seg waterfall__seg--3" style={{ width: '44.4%' }}>12s</span>
+          <span className="waterfall__seg waterfall__seg--4" style={{ width: '18.5%' }}>5s</span>
         </div>
         <div className="waterfall__legend">
-          <div><strong>Attest → Burn (5s)</strong>01:43:54Z → 01:43:59Z</div>
-          <div><strong>Burn → Mint (6s)</strong>CCTP to Base block 76205881</div>
-          <div><strong>Mint → Credit (15s)</strong>Vault block 76205958</div>
-          <div><strong>Credit → Supply (5s)</strong>Aave block 76205984</div>
+          <div><strong>Attest → Burn (5s)</strong>04:42:29Z → 04:42:34Z</div>
+          <div><strong>Burn → Mint (8s)</strong>CCTP to Base block 76259468</div>
+          <div><strong>Mint → Credit (12s)</strong>Vault block 76259529</div>
+          <div><strong>Credit → Supply (2s)</strong>Aave block 76259538</div>
         </div>
       </div>
 

@@ -5,7 +5,7 @@
 import fs from "fs";
 import path from "path";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
-import { ROOT, getDeployer, invoke, invokeExpectFail, simulate, simulateRaw, scAddress, scBytes, scU64, scI128 } from "./lib.mjs";
+import { ROOT, getDeployer, adminKeys, invokeAdmin, invokeAdminExpectFail, simulate, simulateRaw, scAddress, scBytes, scU64, scI128 } from "./lib.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
 const d = JSON.parse(fs.readFileSync(deploymentsPath, "utf8"));
@@ -14,7 +14,7 @@ const deployer = await getDeployer();
 const recipient = deployer.publicKey();
 const amount = 1_000_000; // 0.1 USDC, never moves in this evidence run
 
-const proposed = await invoke(deployer, router, "propose_recovery",
+const proposed = await invokeAdmin(router, "propose_recovery",
   [scAddress(recipient), scI128(amount)], "recovery propose");
 const proposalId = Number(proposed.value);
 const stored = await simulate(router, "get_recovery", [scU64(proposalId)], recipient);
@@ -29,18 +29,18 @@ parts.push(Buffer.from(recipient));
 const amt = Buffer.alloc(16); amt.writeBigUInt64BE(BigInt(amount), 8); parts.push(amt);
 const after = Buffer.alloc(8); after.writeBigUInt64BE(BigInt(executeAfter)); parts.push(after);
 const sig = ml_dsa65.sign(Buffer.concat(parts), Buffer.from(treasurer.secretKey, "hex"));
-const footprint = await simulateRaw(deployer, router, "propose_recovery", [scAddress(recipient), scI128(amount)]);
-const early = await invokeExpectFail(deployer, router, "execute_recovery",
+const footprint = await simulateRaw(adminKeys().account, router, "propose_recovery", [scAddress(recipient), scI128(amount)]);
+const early = await invokeAdminExpectFail(router, "execute_recovery",
   [scU64(proposalId), scBytes(Buffer.from(sig))], "recovery execute too early", footprint);
 if (!/27|RecoveryTooEarly/.test(early.simError ?? "")) {
   throw new Error(`early recovery did not fail with #27: ${early.simError}`);
 }
-const cancelled = await invoke(deployer, router, "cancel_recovery",
+const cancelled = await invokeAdmin(router, "cancel_recovery",
   [scU64(proposalId)], "recovery cancel");
 
 d.recovery = {
   delaySecs: 172800,
-  rule: "admin proposes, 48h public timelock, execution needs admin authorization plus treasurer ML-DSA-65 signature over exact proposal; admin can cancel any time before execution; no instant or single-key withdraw",
+  rule: "admin (2-of-2 multisig) proposes, 48h public timelock, execution needs admin authorization plus treasurer ML-DSA-65 signature over exact proposal; admin can cancel any time before execution; no instant or single-key withdraw",
   proposalId, recipient, amountStroops: amount, executeAfter,
   proposeTx: proposed.hash, earlyExecuteTx: early.hash,
   earlyExecuteError: "RecoveryTooEarly #27", cancelTx: cancelled.hash,

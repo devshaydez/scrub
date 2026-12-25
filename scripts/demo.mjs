@@ -55,26 +55,10 @@ function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationId
 }
 
 async function setup() {
-  const attestor = cliKey("attestor");
-  let r = await invoke(deployer, C.attestorRegistry, "add_attestor",
-    [scU32(1), scBytes(Buffer.from(attestor.publicKey, "hex")), scBytes(Buffer.from(ml_dsa65.sign(Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0,0,0,1]), Buffer.from(attestor.publicKey,"hex")]), Buffer.from(attestor.secretKey,"hex"))))], "registry add_attestor(1)");
-  deployments.txs.add_attestor = r.hash;
-  for (const id of [2, 3]) {
-    const key = cliKey(`attestor${id}`);
-    r = await invoke(deployer, C.attestorRegistry, "add_attestor",
-      [scU32(id), scBytes(Buffer.from(key.publicKey, "hex")), scBytes(Buffer.from(ml_dsa65.sign(Buffer.concat([Buffer.from("SCRUB:ATTESTOR:REGISTER:V1"), Buffer.from([0,0,0,id]), Buffer.from(key.publicKey,"hex")]), Buffer.from(key.secretKey,"hex"))))], `registry add_attestor(${id})`);
-    deployments.txs[`add_attestor_${id}`] = r.hash;
-  }
-  r = await invoke(deployer, C.router, "allow_destination", [scU32(6), scBool(true)], "router allow_destination(6 Base Sepolia)");
-  deployments.txs.allow_destination = r.hash;
-  r = await invoke(deployer, C.router, "allow_vault", [scBytes(vault32), scBool(true)], `router allow_vault(${vaultEvm})`);
-  deployments.txs.allow_vault = r.hash;
-  deployments.evmVault = vaultEvm;
-  deployments.evmVaultNote = process.env.VAULT_EVM_ADDRESS
-    ? "deployed vault contract"
-    : "EOA placeholder until vault contract is deployed on Base Sepolia; CCTP mint recipient for now";
-  save();
-  console.log("setup done, vault", vaultEvm, deployments.evmVaultNote);
+  // Initial attestors, destination and vault are fixed in the contract
+  // constructors at deploy; adding or rotating later is a timelocked
+  // admin proposal with guardian veto. Nothing to set up here.
+  console.log("setup: initial attestors/allowlist fixed in constructors at deploy; vault", vaultEvm);
 }
 
 // Valuation asset: BTC/USD at 1e7 scale. Fetch the live Reflector reading

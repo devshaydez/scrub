@@ -110,7 +110,7 @@ export function LimitsScreen({ screen }) {
 
       <Tech summary="Known technical limits in the deployed contracts" className="tech--block">
         <p>
-          Distinct attestors are admin-registered with a possession proof at registration, so distinctness remains an admin-trust assumption. Quorum limit changes are bounded on-chain and emit events, and admin transfer is two-step, though the admin remains a trusted operator. Contracts self-extend TTL on use, while idle contracts need keepalive before TTL expiry. Groth16 G1 and IC points are validated on-chain; G2 validation relies on Soroban&rsquo;s pairing host function. DIA, Pyth, and Band are not in the live quorum.
+          Initial attestors are fixed in the registry constructor with possession proofs; adding or rotating attestors is timelocked with guardian veto. Distinctness remains an off-chain trust assumption. Quorum limit changes are bounded on-chain and emit events, and loosening changes are timelocked 48h with guardian veto; admin is a 2-of-2 multisig, though one operator holds the keys on testnet. Contracts self-extend TTL on use, while idle contracts need keepalive before TTL expiry. Groth16 G1 and IC points are validated on-chain; G2 validation relies on Soroban&rsquo;s pairing host function. DIA, Pyth, and Band are not in the live quorum.
         </p>
         <p>
           <ExtLink href="https://github.com/devshaydez/scrub#scope-what-is-real-and-what-is-not-claimed">Read the full scope in README.md</ExtLink>

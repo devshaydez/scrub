@@ -204,9 +204,10 @@ function CliTab({ data }) {
               <li><code>submit_attestation(signers, report, proof, signals)</code><span>Verifies 2-of-3 ML-DSA-65 + Groth16 proof.</span></li>
               <li><code>route(attestation_id, req, treasurer_sig)</code><span>Runs peg, quorum, sig, and policy gates before CCTP burn.</span></li>
               <li><code>pause() / unpause() / paused()</code><span>Emergency circuit breaker.</span></li>
-              <li><code>allow_destination(domain, allowed)</code><span>CCTP destination allowlist.</span></li>
-              <li><code>allow_vault(vault, allowed)</code><span>32-byte EVM vault allowlist.</span></li>
-              <li><code>set_max_route_amount(amount)</code><span>Per-route spending cap.</span></li>
+              <li><code>propose_allow_destination(domain)</code><span>New destination: 48h timelock, guardian veto. Removal is instant.</span></li>
+              <li><code>propose_allow_vault(vault)</code><span>New vault: 48h timelock, guardian veto. Removal is instant.</span></li>
+              <li><code>set_max_route_amount(amount)</code><span>Cap tightening instant; raising above deploy baseline is timelocked.</span></li>
+              <li><code>propose_treasurer_rotation(pk) / veto_admin_change(id)</code><span>Loosening changes wait 48h; separate guardian key can veto.</span></li>
               <li><code>propose_recovery(recipient, amount)</code><span>Admin proposes; 48-hour public timelock starts.</span></li>
               <li><code>execute_recovery(id, treasurer_sig)</code><span>After the delay, admin plus treasurer ML-DSA-65 signature executes. No instant or single-key drain.</span></li>
               <li><code>cancel_recovery(id)</code><span>Admin cancels before execution.</span></li>

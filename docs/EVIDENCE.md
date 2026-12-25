@@ -2,20 +2,20 @@
 
 Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo
 
-Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arbitrum Sepolia) on 25 Dec 2026, on a fresh redeployment after timelocked recovery (`RecoveryTooEarly` #27), epoch monotonicity and reserve-ratio floor fixes, on top of the Phase B fixes (rail and `min_ratio_bps` bound into signatures, bounded quorum limits, TTL self-extension, attestor possession proofs, no mock-rails or spike deployed). The previous deployment record is `deployments.v1.json` (tag `v1-final`). Each hash links to an explorer. Architecture, trust boundaries and the `deployments.json` data contract: [ARCHITECTURE.md](../ARCHITECTURE.md).
+Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arbitrum Sepolia) on 25 Dec 2026, on a fresh redeployment after admin hardening (timelocked loosening changes with guardian veto, 2-of-2 multisig admin), timelocked recovery (`RecoveryTooEarly` #27), epoch monotonicity and reserve-ratio floor fixes, on top of the Phase B fixes (rail and `min_ratio_bps` bound into signatures, bounded quorum limits, TTL self-extension, attestor possession proofs, no mock-rails or spike deployed). The previous deployment record is `deployments.v1.json` (tag `v1-final`). Each hash links to an explorer. Architecture, trust boundaries and the `deployments.json` data contract: [ARCHITECTURE.md](../ARCHITECTURE.md).
 
 ## Headline route
 
 | Step | Result | Evidence |
 |---|---|---|
-| Attest | 2-of-3 distinct attestors sign the report with ML-DSA-65, Groth16 reserves proof verified on-chain, 38.4M of 100M CPU | [tx](https://stellar.expert/explorer/testnet/tx/00376548c6dadec06a426196921b216c6845187abc69b3f33ed87afa840defc2) |
-| USDC/USD peg gate + NAV quorum | Primary check: USDC/USD peg gate 2 of 2 in band (Reflector 0.99964, RedStone 0.99970) on the asset moving, plus BTC/USD NAV valuation quorum 3 of 3 fresh and agreeing (Reflector 49362.85, RedStone 49298.81, Chainlink 49277.79) for non-stablecoin reserves | read inside the route transaction below |
-| Burn | 1 USDC burned on Stellar after every gate passed, peg gate and 2-of-3 attestor threshold included | [tx](https://stellar.expert/explorer/testnet/tx/e4b939fd344f2c923c03868775d73bf0027352a968df790bfb5113b0aed6ffb7) |
-| Mint | 0.94 USDC minted by Circle directly into the vault (forwarding fee taken from the amount) | [tx](https://sepolia.basescan.org/tx/0x1221a4449579dd20178aa0eb69f3ea7aab9f1b33dd264e6fb255b5ecd0793af5) |
-| Credit | 0.94 USDC credited in the fresh headline vault under the same route ID as the burn and mint (`0x82887420…`, nonce 1): position principal 940,000, shares 940,000, active; totalAssets 0 -> 940,000, totalShares 0 -> 940,000 | [credit tx](https://sepolia.basescan.org/tx/0x393fc405b7d03886fe4f771f5f19c2cd81dd451f496fec1dbef52b746e5d9264) |
-| Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.2476% APR; accrual read back 2026-12-25 02:06 UTC, totalAssets 940001 | [supply tx](https://sepolia.basescan.org/tx/0x16677c923dcd065335856a3a85232875015d4413b56ecba11250ce2043c97bd6) |
+| Attest | 2-of-3 distinct attestors sign the report with ML-DSA-65, Groth16 reserves proof verified on-chain, 38.7M of 100M CPU | [tx](https://stellar.expert/explorer/testnet/tx/2d47f615d98e779d999e80bf09c522d1e1b64de0431268791a30b4cc4d0f790a) |
+| USDC/USD peg gate + NAV quorum | Primary check: USDC/USD peg gate 2 of 2 in band (Reflector 0.99977, RedStone 0.99970) on the asset moving, plus BTC/USD NAV valuation quorum 3 of 3 fresh and agreeing (Reflector 49305.05, RedStone 49275.18, Chainlink 49279.78) for non-stablecoin reserves | read inside the route transaction below |
+| Burn | 1 USDC burned on Stellar after every gate passed, peg gate and 2-of-3 attestor threshold included | [tx](https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d) |
+| Mint | 0.94 USDC minted by Circle directly into the vault (forwarding fee taken from the amount) | [tx](https://sepolia.basescan.org/tx/0xee6c35cbd610b7c14ea569294584199c597a963d686397288d4adfcba46617b1) |
+| Credit | 0.94 USDC credited in the fresh headline vault under the same route ID as the burn and mint (`0x82887420…`, nonce 1): position principal 940,000, shares 940,000, active; totalAssets 0 -> 940,000, totalShares 0 -> 940,000 | [credit tx](https://sepolia.basescan.org/tx/0xa60f2f58d3d4c61483032f0025458e92841ab85a336d6cf912aeed77362f906f) |
+| Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.2476% APR; accrual read back in the yield row below, totalAssets 940001 | [supply tx](https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552) |
 | Attack lab | 17 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix) | [table below](#attack-lab) |
-| Tests | 140 passing: 35 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push, and CI fails if the committed `dashboard/` differs from the `frontend/` source | `make test` |
+| Tests | 142 passing: 37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push, and CI fails if the committed `dashboard/` differs from the `frontend/` source | `make test` |
 
 ### Measured
 
@@ -23,25 +23,25 @@ Headline route timestamps from Horizon (Stellar) and Base Sepolia block timestam
 
 | Leg | From | To | Time |
 |---|---|---|---|
-| Attest to burn | 01:43:54Z, ledger 6427875 | 01:43:59Z, ledger 6427876 | 5 seconds |
-| Burn to mint | 01:43:59Z | 01:44:05Z, Base Sepolia block 76205881 | 6 seconds |
-| Mint to credit | 01:44:05Z | 01:44:20Z, block 76205958 | 15 seconds |
-| Credit to supply | 01:44:20Z | 01:44:25Z, block 76205984 | 5 seconds |
-| Attest to supply, end to end | 01:43:54Z | 01:44:25Z | 31 seconds |
+| Attest to burn | 04:42:29Z, ledger 6430018 | 04:42:34Z, ledger 6430019 | 5 seconds |
+| Burn to mint | 04:42:34Z | 04:42:42Z, Base Sepolia block 76259468 | 8 seconds |
+| Mint to credit | 04:42:42Z | 04:42:54Z, block 76259529 | 12 seconds |
+| Credit to supply | 04:42:54Z | 04:42:56Z, block 76259538 | 2 seconds |
+| Attest to supply, end to end | 04:42:29Z | 04:42:56Z | 27 seconds |
 
 Fee breakdown, withdrawal and route-lifecycle detail: [DETAILS.md](DETAILS.md).
 
 ## Contracts and explorer links
 
 Contracts on Stellar testnet:
-[router](https://stellar.expert/explorer/testnet/contract/CBJB4GHFWTAOXHVCQMIZIORBD62N4PZ4PALEUKRGVRSZHIK7P3J7SYMX),
-[quorum](https://stellar.expert/explorer/testnet/contract/CBSRUN4M5F6Y7DZIFA2CQUCPQ5BOKLJVYJZRGSB5FZOZEFTMBJILDVQD),
-[attestor registry](https://stellar.expert/explorer/testnet/contract/CDOQ6QTI23KXPJV3UUBPDQGADPW5IZD3NDURSBTPZUMOHS65DIYGKWJQ),
-[Axelar adapter](https://stellar.expert/explorer/testnet/contract/CAZTYYVB566YRMXPJP2GJRVPTWLL2XDD7RJMW2UCK2QOI23PJ3CYDVPN),
-[LayerZero adapter](https://stellar.expert/explorer/testnet/contract/CDLS7TKJ62LAI5HY64FPEOQAEKSEWJPKA4VB5I7HHENBUUROGKWEQWPG).
+[router](https://stellar.expert/explorer/testnet/contract/CCM3NUDIS3QSJ37XUFCPTRFUW2YCUHIRI5I5F2KD3H7OJ7OOSB7ZV5ZI),
+[quorum](https://stellar.expert/explorer/testnet/contract/CBAADQVJJNX2TFODRWCFT3B2PSPWRIF5AQAUWFAJQRWQ3N6USJERW5XV),
+[attestor registry](https://stellar.expert/explorer/testnet/contract/CD5LRKC4A5K5WOC4B3L6NHXWRLZAOMILK2PSCOCU3SSB4LUR5Q6J4ARH),
+[Axelar adapter](https://stellar.expert/explorer/testnet/contract/CAV76WP46LQZCKSQBCFYIGD5ZTLS54PCIWATNFJ7UBX5X6EZMCMUXN2W),
+[LayerZero adapter](https://stellar.expert/explorer/testnet/contract/CAFPLCHXPIHVKMZUF7YYWV4B2GZDCWOVD6MCLLZEK64BES5RX5XLJ6MS).
 Base Sepolia:
-[ScrubVaultV2](https://sepolia.basescan.org/address/0x5eea9cB26482dFB25DE7815BcD9359f89A1e2f8C),
-[position verifier](https://sepolia.basescan.org/address/0xD7cC9AEa935a1158fd675189E7460DA906c2eCb6).
+[ScrubVaultV2](https://sepolia.basescan.org/address/0x283f481F65BDa9743DB9d9C61c02B2660bf51b71),
+[position verifier](https://sepolia.basescan.org/address/0x50c0cc857De8eBd336EaB6e059BeDd65812d5023).
 Every ID and hash is in [`deployments.json`](deployments.json), with the full record in [STATUS.md](STATUS.md).
 
 ## Attack lab
@@ -59,69 +59,73 @@ Seventeen bad routes are documented below: `make attack` runs sixteen of them ag
 | Expired authorization | Expiry check | `Expired` #7 |
 | Amount over the cap | Policy limit | `PolicyLimit` #8 |
 | Route while paused | Circuit breaker | `Paused` #9 |
-| USDC depeg (0.95 test reader) | Peg gate | `PegBroken` #19 on a submitted failed route tx against a test quorum/router wired to a clearly labeled test peg reader (not a live oracle): [tx](https://stellar.expert/explorer/testnet/tx/eed63954a1996cf3cd9a0930db6be2494d1b07f59f2e348d59c22b4228e2ec38) |
+| USDC depeg (0.95 test reader) | Peg gate | `PegBroken` #19 on a submitted failed route tx against a test quorum/router wired to a clearly labeled test peg reader (not a live oracle): [tx](https://stellar.expert/explorer/testnet/tx/ca9da14a19efc8f8e6147452f8cbc812fcc8a8612a038997e81d4da9bb9dc747) |
 | Only one attestor signature | Attestor threshold | `ThresholdNotMet` #20 |
-| Duplicate attestor signer | Attestor threshold | `DuplicateSigner` #21 on a submitted failed tx in the evidence matrix: [tx](https://stellar.expert/explorer/testnet/tx/5efb0c8c7899dd5edf53c45f62d7fce31a2ef99ed9074723c5dfb0b076816bd7) |
+| Duplicate attestor signer | Attestor threshold | `DuplicateSigner` #21 on a submitted failed tx in the evidence matrix: [tx](https://stellar.expert/explorer/testnet/tx/362cddc88ae12b32d8981bcf5983916ffca71c6a9f0d6cfb8d7faa106fa5ee0e) |
 | Destination not allowlisted | Policy | `DestinationNotAllowed` #13 |
 | Vault not allowlisted | Policy | `VaultNotAllowed` #14 |
 | Non-production rail (rail 1) | Rail allowlist | `RailNotAllowed` #22; only rail 0 (CCTP) settles, signed rail cannot be swapped |
-| Replayed attestation epoch | Epoch monotonicity | `EpochReplay` #24 on a submitted failed tx resubmitting the exact attestation that had just succeeded: [tx](https://stellar.expert/explorer/testnet/tx/197fabfbbe67433e830016fd52473b1d8fa3f7da61288e799c08415b22bd83d6) |
-| Reserve ratio below floor | Reserve ratio floor | `ReserveRatioTooLow` #25 on a submitted failed tx with valid signatures and a valid proof for a 9999 bps floor: [tx](https://stellar.expert/explorer/testnet/tx/0cf9badee538d3d2743a8b5285a8a90af537efd8445f87b5b24c678af8377108) |
+| Replayed attestation epoch | Epoch monotonicity | `EpochReplay` #24 on a submitted failed tx resubmitting the exact attestation that had just succeeded: [tx](https://stellar.expert/explorer/testnet/tx/f33561f3a3886a79fc031ff993efb44a3a864a0a48c071b5ccfb86fb4e346196) |
+| Reserve ratio below floor | Reserve ratio floor | `ReserveRatioTooLow` #25 on a submitted failed tx with valid signatures and a valid proof for a 9999 bps floor: [tx](https://stellar.expert/explorer/testnet/tx/ce1fd711475bab0236b7dcdb0310d870811c99334b3483d2dd76f93621458781) |
 
 ## Evidence matrix
 
-44 rows: 19 PASS, 25 BLOCKED.
+48 rows: 21 PASS, 27 BLOCKED.
 
-Every pass and blocked scenario below was executed on testnet and recorded with its transaction hash in `deployments.json`. Blocked rows are submitted transactions that failed on-chain, except reserves-below-liabilities, where no valid proof and therefore no transaction can exist. Rerun the Stellar rows with `node scripts/evidence-matrix.mjs`, the EVM rows with `node evm/scripts/evidence-matrix-evm.mjs`, the depeg row with `node scripts/depeg-test-reader.mjs`, and recovery rows with `node scripts/recovery-evidence.mjs`.
+Every pass and blocked scenario below was executed on testnet and recorded with its transaction hash in `deployments.json`. Blocked rows are submitted transactions that failed on-chain, except reserves-below-liabilities, where no valid proof and therefore no transaction can exist. Rerun the Stellar rows with `node scripts/evidence-matrix.mjs`, the EVM rows with `node evm/scripts/evidence-matrix-evm.mjs`, the depeg row with `node scripts/depeg-test-reader.mjs`, and recovery rows with `node scripts/recovery-evidence.mjs`, and admin-hardening rows with `node scripts/admin-evidence.mjs`.
 
 Withdraw and nullifier rows run on the matrix vault, a test deployment of the same ScrubVaultV2 contract, so destructive nullifier and wrong-proof cases do not disturb the headline vault, where the headline mint, credit, Aave supply and yield accrual are proven under one route ID.
 
 | Scenario | Result | Tx | Detail |
 |---|---|---|---|
 | reserves below liabilities | BLOCKED | no tx exists (see detail) | ZK circuit assertion at proving time, no tx can exist: Error: Assert Failed. Error in template Num2Bits_5 line: 38 |
-| proof bound to a different report | BLOCKED | [e9ee05db12…](https://stellar.expert/explorer/testnet/tx/e9ee05db129b71a7c5abbc430114676b72f756a442b31564168a1f1195d99c5a) | CommitmentMismatch #3; status=FAILED; HostError: Error(Contract, #3) |
-| flipped attestor signature | BLOCKED | [7e58808e83…](https://stellar.expert/explorer/testnet/tx/7e58808e8364496bb4c154fd92c1c53c1d7fac4c9e8a8c11f3d69a71dcb1dd88) | ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput) |
-| stale oracle readings | BLOCKED | [563f9cc5a3…](https://stellar.expert/explorer/testnet/tx/563f9cc5a3eac042aaa8e4c15ca5ac5c7fc5c166802e1dbd9f1c12c0156bc4ae) | StaleOracle #5; status=FAILED; HostError: Error(Contract, #5) |
-| USDC peg broken | BLOCKED | [9e848fc6ee…](https://stellar.expert/explorer/testnet/tx/9e848fc6eec000b2e043e352d358cc2a344475e5a0ac0bae23fc3d8b0f0860ce) | PegBroken #19; status=FAILED; HostError: Error(Contract, #19) |
-| peg band restored | PASS | [cc49df3933…](https://stellar.expert/explorer/testnet/tx/cc49df39338957c2eab8daac0f771ebd1da737332e90395a607b598bf3cfccc0) | peg_band_bps back to 100 |
-| flipped treasurer signature | BLOCKED | [62e0a50753…](https://stellar.expert/explorer/testnet/tx/62e0a50753602cdb64cd9dddad76ab86ed8311ffa1c76ddd684328659fec7785) | ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput) |
-| replayed route nonce | BLOCKED | [2fdac8dd07…](https://stellar.expert/explorer/testnet/tx/2fdac8dd0705154dda1e7ff2dd081c237e49b5bb33b00defda1afadb1a7d9c9c) | NonceUsed #6; status=FAILED; HostError: Error(Contract, #6) |
-| expired route authorization | BLOCKED | [0fadd6be67…](https://stellar.expert/explorer/testnet/tx/0fadd6be67cb26ef4ac2c0bb4563b5e574933aef923f6ec0416d7ae3efeee330) | Expired #7; status=FAILED; HostError: Error(Contract, #7) |
-| amount over policy cap | BLOCKED | [380cfbbb90…](https://stellar.expert/explorer/testnet/tx/380cfbbb905d9842c67cee578d0ff5ae8f5f117758294697dc9c7607e56a6386) | PolicyLimit #8; status=FAILED; HostError: Error(Contract, #8) |
-| destination not allowlisted | BLOCKED | [ace7964cc7…](https://stellar.expert/explorer/testnet/tx/ace7964cc73fa504b0d772f0f05910f612b5edadaf7be7db2d36e3a9556119e3) | DestinationNotAllowed #13; status=FAILED; HostError: Error(Contract, #13) |
-| vault not allowlisted | BLOCKED | [945091040f…](https://stellar.expert/explorer/testnet/tx/945091040fc81a98692d48748b4a671f8797207b3f9880c3a05117e2df530734) | VaultNotAllowed #14; status=FAILED; HostError: Error(Contract, #14) |
-| route while paused | BLOCKED | [567910b409…](https://stellar.expert/explorer/testnet/tx/567910b40954491eb8b4e5e95574a0a0349c767ffe287e2c55b87b89de811e7e) | Paused #9; status=FAILED; HostError: Error(Contract, #9) |
-| attest bad valuation (setup) | PASS | [fcd2e3a6eb…](https://stellar.expert/explorer/testnet/tx/fcd2e3a6eb25453c656a39d0c36ab3e2886444bbd7b93b42bd94f0a371037e97) | attestation stored; route must fail quorum |
-| valuation no oracle agrees with | BLOCKED | [0adb5425a2…](https://stellar.expert/explorer/testnet/tx/0adb5425a2025fcd384f06278899563c9a8aeb35641eb42cb9cdbbbb7d26f490) | QuorumFailed #4; status=FAILED; HostError: Error(Contract, #4) |
-| non-production rail | BLOCKED | [f00111d891…](https://stellar.expert/explorer/testnet/tx/f00111d89118dd0746ef1acb49b029983051744894e3ae82d8a9f43e38e6805f) | RailNotAllowed #22; status=FAILED; HostError: Error(Contract, #22) |
-| only one attestor signature | BLOCKED | [15ab58884f…](https://stellar.expert/explorer/testnet/tx/15ab58884fefbafed38d26c1fbc3aafbc20dcb999d4e0ad23cad97ab90f4e53e) | ThresholdNotMet #20 (2-of-3); status=FAILED; HostError: Error(Contract, #20) |
-| duplicate attestor signer | BLOCKED | [5efb0c8c78…](https://stellar.expert/explorer/testnet/tx/5efb0c8c7899dd5edf53c45f62d7fce31a2ef99ed9074723c5dfb0b076816bd7) | DuplicateSigner #21; status=FAILED; HostError: Error(Contract, #21) |
-| unregistered attestor signer | BLOCKED | [aa14c04ba9…](https://stellar.expert/explorer/testnet/tx/aa14c04ba9f41b411b549480db898a7a60b42062150d523f7ea9bc7f63442eaa) | AttestorInactive #1; status=FAILED; HostError: Error(Contract, #1) |
-| replayed attestation epoch | BLOCKED | [197fabfbbe…](https://stellar.expert/explorer/testnet/tx/197fabfbbe67433e830016fd52473b1d8fa3f7da61288e799c08415b22bd83d6) | EpochReplay #24; status=FAILED; HostError: Error(Contract, #24) |
-| reserve ratio below floor | BLOCKED | [0cf9badee5…](https://stellar.expert/explorer/testnet/tx/0cf9badee538d3d2743a8b5285a8a90af537efd8445f87b5b24c678af8377108) | ReserveRatioTooLow #25; status=FAILED; HostError: Error(Contract, #25) |
-| USDC depeg 0.95 (test reader) | BLOCKED | [eed63954a1…](https://stellar.expert/explorer/testnet/tx/eed63954a1996cf3cd9a0930db6be2494d1b07f59f2e348d59c22b4228e2ec38) | PegBroken #19 via labeled test peg reader CAR6IFOEL62KRHCZIR7THE4VME4M2UYOLX4O7BBBUFXPY2DKTU3HX2S4 returning 0.95; status=FAILED; HostError: Error(Contract, #19) |
-| axelar unapproved execution | BLOCKED | [0x2d1a4c8d…](https://sepolia.basescan.org/tx/0x2d1a4c8d65d69c9e1e6fc1849e95567f86d06bd1be1f2e401f99379b0ef82c09) | gateway validateContractCall false; status=0 |
-| layerzero untrusted sender | BLOCKED | [0xa2ddb9ba…](https://sepolia.arbiscan.io/tx/0xa2ddb9bab553f09460540c5abc330736cdb17a8264f500144344dc1901fc8484) | only endpoint may call lzReceive; status=0 |
-| matrix vault deployed | PASS | [0x95176f03…](https://sepolia.basescan.org/tx/0x95176f03870dac6a1b04365a9395585c3a5dd1c551dce19e6ac4bed1369a9a81) | ScrubVaultV2 0x8f893349890e155BF06D18b9F3EC6F0f128e4E3B |
-| vault credit position | PASS | [0x121333d2…](https://sepolia.basescan.org/tx/0x121333d223c67cc1804cff0ff1bb5a68782510eb7a9298d5cd08456a580e0177) | 0.20 USDC commitment position in matrix vault |
-| vault withdraw wrong proof | BLOCKED | [0xf3d91898…](https://sepolia.basescan.org/tx/0xf3d91898632c87dfdf4d7cd3e2f909f0ea5e87c0cae3ff26e83ff9a9ae4af2e2) | Groth16 verifier rejects; status=0 |
-| vault withdraw with proof | PASS | [0x4786d278…](https://sepolia.basescan.org/tx/0x4786d2784628225127121ec6acf8c46c279c4f1bd82d186a18cb2d7b54540d6a) | payout 200000 USDC base units to deployer |
-| vault nullifier reuse | BLOCKED | [0xa660f1a5…](https://sepolia.basescan.org/tx/0xa660f1a5232f479feba15b3294d23527d6fb7175a25871e991dd18e5210e2ee9) | nullifier already consumed; status=0 |
-| yield accrual read-back | PASS | no tx exists (see detail) | totalAssets 940001 -> 940001 blocks 76212592->76212695 2026-12-25T02:06:26.510Z -> 2026-12-25T02:06:47.157Z, supplyRateRay 12476304662785964564870920 |
-| recovery propose (timelocked) | PASS | [6df6682cee…](https://stellar.expert/explorer/testnet/tx/6df6682ceed39d8deb6cd3514f409c2b276892232aed95217e3d887220fcc65a) | proposal 2, 0.1 USDC to deployer, execute_after 1798337294 (48h delay), nothing moved |
-| recovery execute before delay | BLOCKED | [9c1fd73487…](https://stellar.expert/explorer/testnet/tx/9c1fd734870d0770896de1c729f8d3127a0adb4708c2a5e8b10a5a38b073b739) | RecoveryTooEarly #27 even with valid treasurer signature |
-| recovery cancel | PASS | [440f4434b2…](https://stellar.expert/explorer/testnet/tx/440f4434b2fe69471e9cdaf8166e1567d219ae1160fa5599b83c95a711e28ffb) | proposal 2 cancelled before execution |
-| attest valid 2-of-3 | PASS | [00376548c6…](https://stellar.expert/explorer/testnet/tx/00376548c6dadec06a426196921b216c6845187abc69b3f33ed87afa840defc2) | 2 distinct ML-DSA-65 attestor signatures + Groth16 proof, epoch 1, CPU 38.4M |
-| valuation quorum + peg gate pass | PASS | [e4b939fd34…](https://stellar.expert/explorer/testnet/tx/e4b939fd344f2c923c03868775d73bf0027352a968df790bfb5113b0aed6ffb7) | USDC/USD peg 2-of-2 in band (primary), BTC/USD NAV quorum 3-of-3 agreeing, read inside route |
-| route CCTP burn | PASS | [e4b939fd34…](https://stellar.expert/explorer/testnet/tx/e4b939fd344f2c923c03868775d73bf0027352a968df790bfb5113b0aed6ffb7) | 1 USDC burned on Stellar after all gates, nonce 1, route ID 82887420… |
-| CCTP mint into vault | PASS | [0x1221a444…](https://sepolia.basescan.org/tx/0x1221a4449579dd20178aa0eb69f3ea7aab9f1b33dd264e6fb255b5ecd0793af5) | 0.94 USDC minted directly into headline ScrubVaultV2, fee 0.06 USDC, gas payer 0x39396b24dc4B170E7A179D28A3c9638A3935fEEc |
-| vault credit headline route | PASS | [0x393fc405…](https://sepolia.basescan.org/tx/0x393fc405b7d03886fe4f771f5f19c2cd81dd451f496fec1dbef52b746e5d9264) | 0.94 USDC credited in headline vault, same route ID as burn/mint, principal 940000 shares 940000 active |
-| Aave supply | PASS | [0x16677c92…](https://sepolia.basescan.org/tx/0x16677c923dcd065335856a3a85232875015d4413b56ecba11250ce2043c97bd6) | 0.94 USDC supplied to Aave v3 legacy market, same route ID |
-| axelar send | PASS | [ecca993f89…](https://stellar.expert/explorer/testnet/tx/ecca993f89b3444c3a3fe60585495ac4a104527a47b17231d7b04bae6cb91724) | headline route ID GMP message from Stellar adapter |
-| axelar approve | PASS | [0xaf79db63…](https://sepolia.basescan.org/tx/0xaf79db637d3644f3201be99e1cd8689c8ac21371a9ff93c3027c4bdec893e36c) | headline route approved on Base Sepolia gateway |
-| axelar execute | PASS | [0x5735e30b…](https://sepolia.basescan.org/tx/0x5735e30b89786c497edf7a7b99eb3f574d2a6b4599b2d5b8c46f504c943fdc63) | executed on receiver, executedCount=1, lastRouteId=0x82887420… |
-| layerzero send | PASS | [3ef81b1eb4…](https://stellar.expert/explorer/testnet/tx/3ef81b1eb481d9cf47121abd67704cf673668169a86e14f3c7607d138e5e005c) | headline route ID EndpointV2 send, nonce 1 |
-| layerzero deliver | PASS | [0x824ced23…](https://sepolia.arbiscan.io/tx/0x824ced234e087fee7205918b52c1d83a3abf1e426fbcacf2986d0bee7532a9f4) | delivered to Arbitrum Sepolia receiver, receivedCount=1 |
+| proof bound to a different report | BLOCKED | [5c24c1b005…](https://stellar.expert/explorer/testnet/tx/5c24c1b00541a38a3e666cd839e001a0f6f37240d1795939bbca703dab1dc723) | CommitmentMismatch #3; status=FAILED; HostError: Error(Contract, #3) |
+| flipped attestor signature | BLOCKED | [d5d6e5b011…](https://stellar.expert/explorer/testnet/tx/d5d6e5b0117874fa8b5413e4466b380e1dfc22566965482187088466dcc14cbf) | ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput) |
+| stale oracle readings | BLOCKED | [1426818566…](https://stellar.expert/explorer/testnet/tx/1426818566c1a54dd2612ce62b00f37e24129ebb7ef320b336138c503384ffe4) | StaleOracle #5; status=FAILED; HostError: Error(Contract, #5) |
+| USDC peg broken | BLOCKED | [1731367a36…](https://stellar.expert/explorer/testnet/tx/1731367a3643d572116219a67f12e84be33694c0114f8c11d970de227056de7e) | PegBroken #19; status=FAILED; HostError: Error(Contract, #19) |
+| peg band restored | PASS | [329c962db2…](https://stellar.expert/explorer/testnet/tx/329c962db201461500a46821b5bbbf660f2245d8f07dc40da5fbbe4b679b110e) | peg_band_bps back to 100 |
+| flipped treasurer signature | BLOCKED | [74c06a44e1…](https://stellar.expert/explorer/testnet/tx/74c06a44e1f4b67897593709cf9c6f346fcc19bb7644d25e9d9c8c680af86c7e) | ML-DSA-65 host trap CAP-87; status=FAILED; HostError: Error(Crypto, InvalidInput) |
+| replayed route nonce | BLOCKED | [92c3f416bf…](https://stellar.expert/explorer/testnet/tx/92c3f416bfbd80c4c476f630b5ea823b5e1ed7e331a31baa0d149b3b250b36b8) | NonceUsed #6; status=FAILED; HostError: Error(Contract, #6) |
+| expired route authorization | BLOCKED | [7a35c254f3…](https://stellar.expert/explorer/testnet/tx/7a35c254f378114a370dd8e348db9064d8bf75a4d46095fa8935622670ca623b) | Expired #7; status=FAILED; HostError: Error(Contract, #7) |
+| amount over policy cap | BLOCKED | [cd12fe06b2…](https://stellar.expert/explorer/testnet/tx/cd12fe06b2ecaedc4ebaa86d7ee455f31906ca2bcd3c5b0718314c1580bc500d) | PolicyLimit #8; status=FAILED; HostError: Error(Contract, #8) |
+| destination not allowlisted | BLOCKED | [ae726b55e3…](https://stellar.expert/explorer/testnet/tx/ae726b55e3cf2183f2bfe1b77afa3ac48b48d5f75e183911e046751181d190c7) | DestinationNotAllowed #13; status=FAILED; HostError: Error(Contract, #13) |
+| vault not allowlisted | BLOCKED | [9cd35fe6e0…](https://stellar.expert/explorer/testnet/tx/9cd35fe6e0fd92b4acfcb238f0743874d139b4d4f170f595ab4ccdfe5d652497) | VaultNotAllowed #14; status=FAILED; HostError: Error(Contract, #14) |
+| route while paused | BLOCKED | [e0736a25dd…](https://stellar.expert/explorer/testnet/tx/e0736a25ddbb5dcad28245d7ebbd0c5cddbe7827f7831a947f0dcdd6b261736e) | Paused #9; status=FAILED; HostError: Error(Contract, #9) |
+| attest bad valuation (setup) | PASS | [a59c634838…](https://stellar.expert/explorer/testnet/tx/a59c6348388f2957d1b95e1574a416319e519b4fbbb070446db02132fd2edf23) | attestation stored; route must fail quorum |
+| valuation no oracle agrees with | BLOCKED | [e7a074a54f…](https://stellar.expert/explorer/testnet/tx/e7a074a54f84475896ecf5a19059e4d7144f31aa29f80da7cf219bd07b1aeadf) | QuorumFailed #4; status=FAILED; HostError: Error(Contract, #4) |
+| non-production rail | BLOCKED | [1eafdad367…](https://stellar.expert/explorer/testnet/tx/1eafdad36750f1c49e325732850e64e18e2e16adb69a9e9ef87939147ed65446) | RailNotAllowed #22; status=FAILED; HostError: Error(Contract, #22) |
+| only one attestor signature | BLOCKED | [2e8049aeb2…](https://stellar.expert/explorer/testnet/tx/2e8049aeb2bb0313ffe671ccc8901bcd13452888f08a43c468a14c4d56607e25) | ThresholdNotMet #20 (2-of-3); status=FAILED; HostError: Error(Contract, #20) |
+| duplicate attestor signer | BLOCKED | [362cddc88a…](https://stellar.expert/explorer/testnet/tx/362cddc88ae12b32d8981bcf5983916ffca71c6a9f0d6cfb8d7faa106fa5ee0e) | DuplicateSigner #21; status=FAILED; HostError: Error(Contract, #21) |
+| unregistered attestor signer | BLOCKED | [f5b0fc681e…](https://stellar.expert/explorer/testnet/tx/f5b0fc681efbfe753e330a174001082b7a2b5ca2edf4754a870cdba388f5c880) | AttestorInactive #1; status=FAILED; HostError: Error(Contract, #1) |
+| replayed attestation epoch | BLOCKED | [f33561f3a3…](https://stellar.expert/explorer/testnet/tx/f33561f3a3886a79fc031ff993efb44a3a864a0a48c071b5ccfb86fb4e346196) | EpochReplay #24; status=FAILED; HostError: Error(Contract, #24) |
+| reserve ratio below floor | BLOCKED | [ce1fd71147…](https://stellar.expert/explorer/testnet/tx/ce1fd711475bab0236b7dcdb0310d870811c99334b3483d2dd76f93621458781) | ReserveRatioTooLow #25; status=FAILED; HostError: Error(Contract, #25) |
+| USDC depeg 0.95 (test reader) | BLOCKED | [ca9da14a19…](https://stellar.expert/explorer/testnet/tx/ca9da14a19efc8f8e6147452f8cbc812fcc8a8612a038997e81d4da9bb9dc747) | PegBroken #19 via labeled test peg reader CCECHWNBHZJREF2TLWZCFXQSEWFQ2BGM2JRF3EO2V2TYI4S63ZCAOEZV returning 0.95; status=FAILED; HostError: Error(Contract, #19) |
+| axelar unapproved execution | BLOCKED | [0xb15012686d…](https://sepolia.basescan.org/tx/0xb15012686d5b1e0216fa9e85bbdd8418d1e93445a78a1b8cbd24da1680c48409) | gateway validateContractCall false; status=0 |
+| layerzero untrusted sender | BLOCKED | [0x40b967d8b8…](https://sepolia.arbiscan.io/tx/0x40b967d8b898e6f469d4380882d1cdea12ae2e71950a99140bfea6ac1a8a0d99) | only endpoint may call lzReceive; status=0 |
+| matrix vault deployed | PASS | [0x87c587f597…](https://sepolia.basescan.org/tx/0x87c587f597af0e4949518e9fc34191518285689a4a7a35fb5d4100c4e32671bc) | ScrubVaultV2 0x2b7bDD70C52f2A7A79d0ff0e007a80C0aba6F765 |
+| vault credit position | PASS | [0xc8a70eb6a7…](https://sepolia.basescan.org/tx/0xc8a70eb6a7f00c1f747ac7e7269d75027fb921a664bc1c41601ab169fb7d2e95) | 0.20 USDC commitment position in matrix vault |
+| vault withdraw wrong proof | BLOCKED | [0xccd76f3522…](https://sepolia.basescan.org/tx/0xccd76f35221f9856dcecb369b8c052641a68e901ea9796c31f66ec9923e24396) | Groth16 verifier rejects; status=0 |
+| vault withdraw with proof | PASS | [0xd7bde40e98…](https://sepolia.basescan.org/tx/0xd7bde40e9831a2f7160fadc602e86cde74d7c20fc0d0a7068209769568a9bc19) | payout 200000 USDC base units to deployer |
+| vault nullifier reuse | BLOCKED | [0x007dbb0acc…](https://sepolia.basescan.org/tx/0x007dbb0acc74b06e10c06b364078b83ec6dad7349e8e595f19d58e2aaea85754) | nullifier already consumed; status=0 |
+| yield accrual read-back | PASS | no tx exists (see detail) | totalAssets 940001 -> 940001 blocks 76266467->76266572 2026-12-25T05:06:01.286Z -> 2026-12-25T05:06:22.265Z, supplyRateRay 12476426375567962622796624 |
+| recovery propose (timelocked) | PASS | [be6712edec…](https://stellar.expert/explorer/testnet/tx/be6712edecfc32a39c71777d4c02f00a3ba453fd26c6f9afdd730fb50c310a42) | proposal 1, 0.1 USDC to deployer, execute_after 1798348039 (48h delay), nothing moved |
+| recovery execute before delay | BLOCKED | [de257437dd…](https://stellar.expert/explorer/testnet/tx/de257437dddbf4b0b103e98dec50456b51bbae24036dd8bc04b1f8ac74a04413) | RecoveryTooEarly #27 even with valid treasurer signature |
+| recovery cancel | PASS | [161d360a6d…](https://stellar.expert/explorer/testnet/tx/161d360a6d0f5437329662985e4fb8438ea74a3d1444d3a8ea4884a095e4fcc3) | proposal 1 cancelled before execution |
+| admin propose treasurer rotation | PASS | [2e0d729238…](https://stellar.expert/explorer/testnet/tx/2e0d729238e9d5a8adda711c865afed5fb377fe069ce6ce44d7ded7285d0ff4e) | proposal 1 by 2-of-2 multisig admin, 48h timelock, nothing changed yet |
+| admin execute rotation before delay | BLOCKED | [b6e3b1122b…](https://stellar.expert/explorer/testnet/tx/b6e3b1122bd5839266a490eb6e881a460e42859c1b93cc7c1f8882efa32a3000) | AdminChangeTooEarly #29 |
+| guardian veto rotation | PASS | [5cc052fefb…](https://stellar.expert/explorer/testnet/tx/5cc052fefbec9c3ca229145ea784ef17f4d83d6548dcbc53b479da585e39f49a) | separate guardian key vetoed the pending rotation |
+| admin execute vetoed rotation | BLOCKED | [8e6d86f927…](https://stellar.expert/explorer/testnet/tx/8e6d86f927f79739295526cb8dd2a0562d29e1a2d5c880d55db741bc09632031) | AdminChangeNotFound #28, veto cannot be overridden by admin |
+| attest valid 2-of-3 | PASS | [2d47f615d9…](https://stellar.expert/explorer/testnet/tx/2d47f615d98e779d999e80bf09c522d1e1b64de0431268791a30b4cc4d0f790a) | 2 distinct ML-DSA-65 attestor signatures + Groth16 proof, epoch 1, CPU 38.7M |
+| valuation quorum + peg gate pass | PASS | [96a5d04ad7…](https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d) | USDC/USD peg 2-of-2 in band (primary), BTC/USD NAV quorum 3-of-3 agreeing, read inside route |
+| route CCTP burn | PASS | [96a5d04ad7…](https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d) | 1 USDC burned on Stellar after all gates, nonce 1, route ID 82887420… |
+| CCTP mint into vault | PASS | [0xee6c35cbd6…](https://sepolia.basescan.org/tx/0xee6c35cbd610b7c14ea569294584199c597a963d686397288d4adfcba46617b1) | 0.94 USDC minted directly into headline ScrubVaultV2, fee 0.06 USDC, gas payer 0xaa4e98fAED1116034a11526824F2b2460F5a066C |
+| vault credit headline route | PASS | [0xa60f2f58d3…](https://sepolia.basescan.org/tx/0xa60f2f58d3d4c61483032f0025458e92841ab85a336d6cf912aeed77362f906f) | 0.94 USDC credited in headline vault, same route ID as burn/mint, principal 940000 shares 940000 active |
+| Aave supply | PASS | [0xfbcf8338c3…](https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552) | 0.94 USDC supplied to Aave v3 legacy market, same route ID |
+| axelar send | PASS | [c95a8d6cd9…](https://stellar.expert/explorer/testnet/tx/c95a8d6cd94fb9ba3d8776a40253d91962db0b7fa3ded62cdce2ec0fd7f69dfe) | headline route ID GMP message from Stellar adapter |
+| axelar approve | PASS | [0x9591ad757f…](https://sepolia.basescan.org/tx/0x9591ad757fa3ef3b45580de48fcf9e879a61f717cc4557686ea897fad75427b9) | headline route approved on Base Sepolia gateway |
+| axelar execute | PASS | [0x15ffb0af3e…](https://sepolia.basescan.org/tx/0x15ffb0af3ef95e820b062500df5feefbf8cb1d27bc1820f24b1047bc0401881c) | executed on receiver, executedCount=1, lastRouteId=0x82887420… |
+| layerzero send | PASS | [00eee6b9cf…](https://stellar.expert/explorer/testnet/tx/00eee6b9cf46394e16cfb8956b6f069a255965a9d34f3fbd8c171aaf21d671aa) | headline route ID EndpointV2 send, nonce 1 |
+| layerzero deliver | PASS | [0xce21e62367…](https://sepolia.arbiscan.io/tx/0xce21e62367d6f89af37e98b0dad32aab2335f7c33bfaa572c85dbbe770c08c14) | delivered to Arbitrum Sepolia receiver, receivedCount=1 |
 
 ## How it works
 

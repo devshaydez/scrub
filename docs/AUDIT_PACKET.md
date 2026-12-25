@@ -41,7 +41,7 @@ submission; they are not an independent audit.
 
 - Live attack lab: 17 bad routes blocked on testnet, each by a named gate
   (16 via `make attack`, duplicate signer in the evidence matrix), plus a
-  44-row evidence matrix (19 PASS, 25 BLOCKED) with a transaction hash per
+  48-row evidence matrix (21 PASS, 27 BLOCKED) with a transaction hash per
   row. See [EVIDENCE.md](EVIDENCE.md).
 - Live break-it: `node cli/bin/scrub.js break-it` creates a throwaway
   friendbot account and simulates one-signature, over-cap and
@@ -58,7 +58,7 @@ submission; they are not an independent audit.
   exact delay succeeds with a real SAC transfer in contract tests.
 - Access control: propose without admin auth traps; wrong treasurer
   signature traps after the delay; admin functions require auth; admin
-  transfer is two-step; quorum limit changes are bounded
+  rotation is timelocked with guardian veto; quorum limit changes are bounded
   (`LimitOutOfBounds` #23) and evented.
 - Reentrancy: Soroban SAC transfer has no recipient callback (unlike
   ERC777); recovery removes the proposal before transferring and route
@@ -82,13 +82,14 @@ submission; they are not an independent audit.
   `cargo audit`; CodeQL for JavaScript/TypeScript. Local npm audit was
   blocked by registry policy during preparation, so dependency audit
   results come from CI, not a local claim.
-- Tests: 140 passing (35 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops).
+- Tests: 142 passing (37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops).
 
 ## Known limits for the auditor
 
-Admin-registered attestors (one operator could hold multiple attestor
-IDs), admin remains a trusted operator (production admin should be a
-multisig account), privately supplied balances do not prove assets exist
+Initial attestors fixed in the registry constructor (one operator could
+hold multiple attestor IDs), admin is a 2-of-2 multisig with timelocked
+loosening changes and guardian veto though one operator holds the keys on
+testnet, privately supplied balances do not prove assets exist
 so trust rests on attestors, hackathon-grade trusted setup, G2 validation
 only as far as the pairing host function enforces, no independent audit.
 Full list in [LIMITS.md](LIMITS.md).

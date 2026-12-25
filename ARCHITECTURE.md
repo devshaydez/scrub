@@ -23,7 +23,7 @@ Base Sepolia / Arbitrum Sepolia (EVM):
 
 Transaction 1, attest: 2-of-3 distinct active attestors sign the report (epoch, valuation price, Poseidon commitment, minimum coverage ratio) with ML-DSA-65; the router verifies each signature natively (CAP-87), rejects a replayed or older epoch (`EpochReplay` #24) and a minimum ratio below 10000 bps (`ReserveRatioTooLow` #25), checks the Groth16 reserves proof public signals match the signed commitment, verifies the proof on-chain, and stores the attestation with an expiry. The epoch is consumed only on success.
 
-Transaction 2, route: attestation fresh, nonce unused, request unexpired, treasurer ML-DSA-65 signature over the domain-separated route including the rail, rail must be 0 (CCTP), policy cap and allowlists, valuation quorum, peg gate, then the burn. Every gate decision emits an event. Splitting the flow keeps each transaction inside Soroban's 100M CPU budget (attest 38.4M with two attestor signatures, route 12.8M on the 25 Dec 2026 headline route). Contracts self-extend TTL on use; quorum limit changes are bounded on-chain (`LimitOutOfBounds` #23), emit events, and admin transfer is two-step.
+Transaction 2, route: attestation fresh, nonce unused, request unexpired, treasurer ML-DSA-65 signature over the domain-separated route including the rail, rail must be 0 (CCTP), policy cap and allowlists, valuation quorum, peg gate, then the burn. Every gate decision emits an event. Splitting the flow keeps each transaction inside Soroban's 100M CPU budget (attest 38.7M with two attestor signatures, route 13.0M on the 25 Dec 2026 headline route). Contracts self-extend TTL on use; quorum limit changes are bounded on-chain (`LimitOutOfBounds` #23), emit events, and admin/guardian rotation is timelocked with guardian veto.
 
 Bad ML-DSA signatures trap in the host verifier; there is deliberately no error code for them, distinct from the numbered contract errors.
 
@@ -43,7 +43,7 @@ Circle CCTP settles the USDC: burn on Stellar (domain 27), mint on Base Sepolia 
 
 ## Data contract
 
-`deployments.json` is the machine-readable record and the UI data contract: headlineRoute first, then contract IDs, wasm and EVM bytecode/runtime hashes, headline and evidence transaction hashes, oracle configuration and prices, gate labels, and the evidence matrix (44 rows: 19 PASS, 25 BLOCKED). `deployments.v1.json` records the previous deployment (tag `v1-final`). `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router, route, vault and every recorded artifact hash against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
+`deployments.json` is the machine-readable record and the UI data contract: headlineRoute first, then contract IDs, wasm and EVM bytecode/runtime hashes, headline and evidence transaction hashes, oracle configuration and prices, gate labels, and the evidence matrix (48 rows: 21 PASS, 27 BLOCKED). `deployments.v1.json` records the previous deployment (tag `v1-final`). `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router, route, vault and every recorded artifact hash against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
 
 ## Toolchain (pinned)
 

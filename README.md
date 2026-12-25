@@ -4,7 +4,7 @@
 
 USDC can't leave the treasury unless every gate passes, with one named exception: timelocked recovery (below). Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
 
-Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo
+Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo. Watch the blocked transfer first (bad request caught before signing at 0:30, attack lab at 1:05), then the successful route. On-screen hashes are from an earlier deployment; current proof is below.
 
 ```sh
 git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
@@ -29,19 +29,19 @@ Break it live, no keys: `node cli/bin/scrub.js break-it` creates a throwaway fri
 ## Proof in 30 seconds
 
 ```text
-Router (Stellar testnet):    CBJB4GHFWTAOXHVCQMIZIORBD62N4PZ4PALEUKRGVRSZHIK7P3J7SYMX
-Quorum (Stellar testnet):    CBSRUN4M5F6Y7DZIFA2CQUCPQ5BOKLJVYJZRGSB5FZOZEFTMBJILDVQD
-Attestor registry:           CDOQ6QTI23KXPJV3UUBPDQGADPW5IZD3NDURSBTPZUMOHS65DIYGKWJQ
-Vault (Base Sepolia):        0x5eea9cB26482dFB25DE7815BcD9359f89A1e2f8C
-Attest tx:  https://stellar.expert/explorer/testnet/tx/00376548c6dadec06a426196921b216c6845187abc69b3f33ed87afa840defc2
-Route tx:   https://stellar.expert/explorer/testnet/tx/e4b939fd344f2c923c03868775d73bf0027352a968df790bfb5113b0aed6ffb7
-Mint tx:    https://sepolia.basescan.org/tx/0x1221a4449579dd20178aa0eb69f3ea7aab9f1b33dd264e6fb255b5ecd0793af5
-Credit tx:  https://sepolia.basescan.org/tx/0x393fc405b7d03886fe4f771f5f19c2cd81dd451f496fec1dbef52b746e5d9264
-Supply tx:  https://sepolia.basescan.org/tx/0x16677c923dcd065335856a3a85232875015d4413b56ecba11250ce2043c97bd6
+Router (Stellar testnet):    CCM3NUDIS3QSJ37XUFCPTRFUW2YCUHIRI5I5F2KD3H7OJ7OOSB7ZV5ZI
+Quorum (Stellar testnet):    CBAADQVJJNX2TFODRWCFT3B2PSPWRIF5AQAUWFAJQRWQ3N6USJERW5XV
+Attestor registry:           CD5LRKC4A5K5WOC4B3L6NHXWRLZAOMILK2PSCOCU3SSB4LUR5Q6J4ARH
+Vault (Base Sepolia):        0x283f481F65BDa9743DB9d9C61c02B2660bf51b71
+Attest tx:  https://stellar.expert/explorer/testnet/tx/2d47f615d98e779d999e80bf09c522d1e1b64de0431268791a30b4cc4d0f790a
+Route tx:   https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d
+Mint tx:    https://sepolia.basescan.org/tx/0xee6c35cbd610b7c14ea569294584199c597a963d686397288d4adfcba46617b1
+Credit tx:  https://sepolia.basescan.org/tx/0xa60f2f58d3d4c61483032f0025458e92841ab85a336d6cf912aeed77362f906f
+Supply tx:  https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552
 Route ID:   0x82887420437e8660a1988e90b3e97f248d1c514078f0199892b76ed283d88a02 (same ID for burn, mint, credit, supply)
 ```
 
-The headline route ran **31 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
+The headline route ran **27 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply. Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
 
 ## Happy path
 
@@ -84,16 +84,16 @@ The peg gate is the primary price check because USDC is the asset leaving the tr
 
 | Scenario | Result | Evidence |
 |---|---|---|
-| Attest, 2-of-3 ML-DSA-65 plus Groth16 proof | PASS | [tx](https://stellar.expert/explorer/testnet/tx/00376548c6dadec06a426196921b216c6845187abc69b3f33ed87afa840defc2) |
-| Burn 1 USDC on Stellar after every gate | PASS | [tx](https://stellar.expert/explorer/testnet/tx/e4b939fd344f2c923c03868775d73bf0027352a968df790bfb5113b0aed6ffb7) |
-| Mint 0.94 USDC into the vault | PASS | [tx](https://sepolia.basescan.org/tx/0x1221a4449579dd20178aa0eb69f3ea7aab9f1b33dd264e6fb255b5ecd0793af5) |
-| Credit 0.94 USDC under the same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0x393fc405b7d03886fe4f771f5f19c2cd81dd451f496fec1dbef52b746e5d9264) |
-| Supply to Aave v3, same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0x16677c923dcd065335856a3a85232875015d4413b56ecba11250ce2043c97bd6) |
+| Attest, 2-of-3 ML-DSA-65 plus Groth16 proof | PASS | [tx](https://stellar.expert/explorer/testnet/tx/2d47f615d98e779d999e80bf09c522d1e1b64de0431268791a30b4cc4d0f790a) |
+| Burn 1 USDC on Stellar after every gate | PASS | [tx](https://stellar.expert/explorer/testnet/tx/96a5d04ad77f11cfff2ea853658b561c4fd059f1bc0b4ff4cc8f222f7e9fd39d) |
+| Mint 0.94 USDC into the vault | PASS | [tx](https://sepolia.basescan.org/tx/0xee6c35cbd610b7c14ea569294584199c597a963d686397288d4adfcba46617b1) |
+| Credit 0.94 USDC under the same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0xa60f2f58d3d4c61483032f0025458e92841ab85a336d6cf912aeed77362f906f) |
+| Supply to Aave v3, same route ID | PASS | [tx](https://sepolia.basescan.org/tx/0xfbcf8338c3a37c3e764c321fb7f646cf2cbf074a2e39bc60ef69ac3b488ff552) |
 | Reserves below liabilities | BLOCKED | No valid proof can be generated; circuit assertion fails at proving time, no tx exists |
-| Replayed nonce | BLOCKED | `NonceUsed` #6, [failed tx](https://stellar.expert/explorer/testnet/tx/2fdac8dd0705154dda1e7ff2dd081c237e49b5bb33b00defda1afadb1a7d9c9c) |
-| USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/eed63954a1996cf3cd9a0930db6be2494d1b07f59f2e348d59c22b4228e2ec38) |
+| Replayed nonce | BLOCKED | `NonceUsed` #6, [failed tx](https://stellar.expert/explorer/testnet/tx/92c3f416bfbd80c4c476f630b5ea823b5e1ed7e331a31baa0d149b3b250b36b8) |
+| USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/ca9da14a19efc8f8e6147452f8cbc812fcc8a8612a038997e81d4da9bb9dc747) |
 
-Full 44-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 140 passing (35 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps for recovery timing and circuit reserves; CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
+Full 48-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 142 passing (37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps for recovery timing and circuit reserves; CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
 
 ## Who it is for
 
@@ -108,12 +108,31 @@ Buyers are tokenized funds issuing on Stellar, such as the Spiko and Franklin Te
 - Testnet only (Stellar testnet, Base Sepolia, Arbitrum Sepolia), small amounts, no mainnet readiness claimed.
 - No audit.
 - Trusted setup is hackathon-grade: three phase-2 contributions by non-independent contributors, not a production ceremony.
-- Attestors are admin-registered; one operator could hold multiple attestor IDs, and the admin remains a trusted operator.
+- Attestors are fixed in the registry constructor at deploy; one operator could still hold multiple attestor IDs, so distinctness is an off-chain trust assumption. Adding or rotating attestors later is timelocked with guardian veto (trust table below).
 - Contracts self-extend TTL on use; an idle contract still needs a keepalive before its TTL lapses.
-- Recovery is the named exception to the gate claim: admin proposes, 48-hour public timelock (`RecoveryTooEarly` #27 before it), execution needs admin authorization plus the treasurer ML-DSA-65 signature over the exact proposal, and admin can cancel before execution. No instant or single-key drain; production admin should be a multisig account. Recipient needs a USDC trustline. See [docs/LIMITS.md](docs/LIMITS.md).
+- Recovery is the named exception to the gate claim: admin proposes, 48-hour public timelock (`RecoveryTooEarly` #27 before it), execution needs admin authorization plus the treasurer ML-DSA-65 signature over the exact proposal, and admin can cancel before execution. No instant or single-key drain; the testnet admin is a real 2-of-2 Stellar multisig account. Recipient needs a USDC trustline. See [docs/LIMITS.md](docs/LIMITS.md).
 - ML-DSA-65 signatures are post-quantum; the Groth16 BN254 proof is not, so no quantum-private claim.
 
 Details: [docs/LIMITS.md](docs/LIMITS.md).
+
+## Who can change what
+
+Admin is a 2-of-2 Stellar multisig account (two keys, threshold 2). The guardian is a separate account whose only power is vetoing pending loosening changes. Loosening means anything that widens what can move or who can approve it; tightening is always instant.
+
+| Change | Who | Delay | Veto |
+|---|---|---|---|
+| Pause, lower cap/fee, remove destination/vault, deactivate attestor, tighten oracle/peg limits (or restore up to deploy baseline) | Admin multisig | Instant | n/a |
+| Treasurer rotation | Admin proposes, admin executes | 48 hours | Guardian |
+| Add attestor, rotate attestor key | Admin proposes, admin executes | 48 hours | Guardian |
+| Cap/fee raise above deploy baseline, new destination, new vault | Admin proposes, admin executes | 48 hours | Guardian |
+| Widen oracle staleness/deviation or peg band beyond deploy baseline | Admin proposes, admin executes | 48 hours | Guardian |
+| Admin or guardian rotation | Admin proposes, admin executes | 48 hours | Guardian |
+| Recovery withdraw | Admin proposes, admin + treasurer signature executes | 48 hours | Admin cancel; treasurer can withhold signature |
+| Route USDC | Treasurer signature plus every gate | No admin path | Any gate failure blocks |
+
+Initial attestors, destination and vault are fixed in the contract constructors, so there is no instant setup window after deploy. Live proof: a proposed treasurer rotation was blocked early (`AdminChangeTooEarly` #29), vetoed by the guardian, and execution after the veto failed (`AdminChangeNotFound` #28); an instant cap raise above baseline is refused (`AdminChangeTimelocked` #30). Rows in [docs/EVIDENCE.md](docs/EVIDENCE.md).
+
+What the ZK proof does and does not prove, plainly: it proves the privately supplied reserve balances cover the liabilities at the signed ratio, for the exact report the attestors signed, without revealing balances. It does not prove those assets exist. Existence still rests on the attestors who sign the report; the proof stops them signing one report and proving another, and the epoch and ratio floor stop stale or weak reports.
 
 ## Claim to test
 
@@ -122,6 +141,7 @@ Details: [docs/LIMITS.md](docs/LIMITS.md).
 | Reserves proof bound to signed report, epoch cannot replay, ratio floor 100% | Router tests `replay_same_attestation_after_expiry_and_older_epoch_rejected`, `reserve_ratio_below_floor_rejected_before_proof`; circuit property sweep (12 seeded valid, 12 over-liability rejected) |
 | One signature is not enough; bad signatures trap | `threshold_not_met_with_single_signer`, `duplicate_signer_rejected`; live `scrub break-it` |
 | Over-cap route refused | Policy-first route checks; live `scrub break-it`; matrix row "amount over policy cap" |
+| Stolen admin cannot rotate treasurer and execute | Router test `admin_hole_attack_rotate_propose_wait_execute_fails_after_guardian_veto`; live matrix rows admin propose / too-early / guardian veto / execute-after-veto |
 | Recovery cannot drain instantly or with one key | `recovery_too_early_then_executes_after_delay_with_treasurer_sig`, `recovery_wrong_treasurer_signature_traps_after_delay`, `property_recovery_never_executes_before_delay` (64 seeded cases); live matrix rows propose / too-early / cancel |
 | Verify distinguishes network failure from failed checks | CLI tests `fetchJson retries transient failures`, `fetchJson network failure is distinct NETWORK UNREACHABLE` (exit 2) |
 | BTC ownership check shape (throwaway testnet, no customer) | `node scripts/btc-ownership.mjs` signs a message, verifies the key, checks balance on mempool.space testnet |

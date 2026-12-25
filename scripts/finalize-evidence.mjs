@@ -92,12 +92,13 @@ d.gates = {
   diaReader: "unavailable, archived testnet instance",
   bandReader: "unavailable, archived testnet instance",
   usdcPegGate: `real, Reflector + RedStone USDC/USD 0.99-1.01 fail closed PegBroken #19, route ${H.burnTx}`,
+  adminHardening: "real, loosening changes timelocked 48h with guardian veto, admin is a 2-of-2 Stellar multisig account, tightening instant",
 };
 d.cpu = { submit_attestation: H.attestCpu, route_rail_0: H.burnCpu };
 d.thresholdAttestors = { ...d.thresholdAttestors, attestTx: H.attestTx, routeTx: H.burnTx };
-d.tests = { total: 140, contract: 35, cli: 22, circuit: 46, evm: 29, ops: 8 };
+d.tests = { total: 142, contract: 37, cli: 22, circuit: 46, evm: 29, ops: 8 };
 if (H.oraclePricesAtAttest && H.attestMeta) H.oraclePricesAtAttest.readAtUtc = H.attestMeta.createdAtUtc;
-d.previousDeployment = "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-25 after timelocked recovery, epoch monotonicity and reserve ratio floor fixes";
+d.previousDeployment = "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-25 after admin hardening (timelocked loosening changes, guardian veto, 2-of-2 multisig admin), timelocked recovery, epoch monotonicity and reserve ratio floor fixes";
 if (d.yieldReadBack) {
   d.yield = { ...d.yield, readBack: d.yieldReadBack, stateAfterSupply: H.stateAfterSupply };
 }

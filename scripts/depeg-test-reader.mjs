@@ -35,7 +35,7 @@ console.log("TEST peg reader (not a live oracle)", reader.contractId, reader.txH
 
 const quorumUp = await uploadWasm(deployer, path.join(WASM_DIR, "scrub_quorum.wasm"), "test-quorum");
 const quorum = await createContract(deployer, quorumUp.wasmHash, [
-  scAddress(admin),
+  scAddress(admin), scAddress(admin), scU64(172800),
   scStruct({
     reflector: scAddress(reader.contractId),
     redstone: scAddress("CBIHT4HVRIT5OMVLSXZ44J2ZAXYBDDGOSCN3LTN2DOC6SWHDS5IP6BK3"),
@@ -69,14 +69,15 @@ const router = await createContract(deployer, routerUp.wasmHash, [
     attestation_ttl_secs: scU64(3600),
     cctp_max_fee: scI128(600_000),
     attestor_threshold: scU32(2), recovery_delay_secs: scU64(172800),
+    guardian: scAddress(admin), admin_delay_secs: scU64(172800),
+    initial_dest_domain: scU32(6),
+    initial_vault: scBytes(Buffer.concat([Buffer.alloc(12), Buffer.from(deployments.evmVaultV2.slice(2), "hex")])),
   }),
 ], "test-router");
 console.log("test router", router.contractId, router.txHash);
 
-const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(deployments.evmVaultV2.slice(2), "hex")]);
-await invoke(deployer, router.contractId, "allow_destination", [scU32(6), scBool(true)], "test allow_destination");
-await invoke(deployer, router.contractId, "allow_vault", [scBytes(vault32), scBool(true)], "test allow_vault");
 
+const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(deployments.evmVaultV2.slice(2), "hex")]);
 const REPORT = {
   balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
   liabilities: "1000000", salt: "12345678901234567890", epoch: "1", min_ratio_bps: "15000", // fresh test router: last_epoch is 0

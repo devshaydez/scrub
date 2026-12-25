@@ -1,4 +1,4 @@
-use scrub_attestor_registry::{AttestorRegistry, AttestorRegistryClient};
+use scrub_attestor_registry::{AttestorRegistry, AttestorRegistryClient, InitialAttestor};
 use scrub_common::{AttestorSig, Groth16Proof, Report, ScrubError, VerificationKey};
 use scrub_router::{Router, RouterClient, RouterConfig};
 use soroban_sdk::{
@@ -71,7 +71,16 @@ fn real_proof(env: &Env, epoch: u64) -> Groth16Proof {
 fn setup_real_vk(env: &Env) -> Harness<'_> {
     env.mock_all_auths();
     let admin = Address::generate(env);
-    let registry_id = env.register(AttestorRegistry, (&admin,));
+    let guardian = Address::generate(env);
+    let initial = vec![
+        env,
+        InitialAttestor {
+            attestor_id: 1,
+            public_key: pk(env, "attestor_pk"),
+            possession_sig: sig_key(env, "possession_sig"),
+        },
+    ];
+    let registry_id = env.register(AttestorRegistry, (&admin, &guardian, &172_800u64, &initial));
     let cfg = RouterConfig {
         admin: admin.clone(),
         registry: registry_id.clone(),
@@ -87,6 +96,10 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
         cctp_max_fee: 600_000,
         attestor_threshold: 1,
         recovery_delay_secs: 172_800,
+        guardian: Address::generate(env),
+        admin_delay_secs: 172_800,
+        initial_dest_domain: 6,
+        initial_vault: BytesN::from_array(env, &[0u8; 32]),
     };
     let usdc_id = cfg.usdc_sac.clone();
     let router_id = env.register(Router, (&cfg,));
@@ -96,8 +109,6 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
         router_id: router_id.clone(),
         usdc_id,
     };
-    h.registry
-        .add_attestor(&1, &pk(env, "attestor_pk"), &sig_key(env, "possession_sig"));
     h
 }
 fn report_for(env: &Env, epoch: u64, commitment_key: &str, min_ratio_bps: u32) -> Report {
@@ -145,7 +156,9 @@ fn setup(env: &Env) -> Harness<'_> {
 fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
     env.mock_all_auths();
     let admin = Address::generate(env);
-    let registry_id = env.register(AttestorRegistry, (&admin,));
+    let guardian = Address::generate(env);
+    let initial: Vec<InitialAttestor> = vec![env];
+    let registry_id = env.register(AttestorRegistry, (&admin, &guardian, &172_800u64, &initial));
     let cfg = RouterConfig {
         admin: admin.clone(),
         registry: registry_id.clone(),
@@ -161,6 +174,10 @@ fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
         cctp_max_fee: 600_000,
         attestor_threshold,
         recovery_delay_secs: 172_800,
+        guardian: Address::generate(env),
+        admin_delay_secs: 172_800,
+        initial_dest_domain: 6,
+        initial_vault: BytesN::from_array(env, &[0u8; 32]),
     };
     let usdc_id = cfg.usdc_sac.clone();
     let router_id = env.register(Router, (&cfg,));
@@ -170,6 +187,17 @@ fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
         router_id: router_id.clone(),
         usdc_id,
     }
+}
+
+fn add_attestor_now(env: &Env, h: &Harness) {
+    // Post-deploy attestor adds are timelocked proposals.
+    let id = h.registry.propose_add_attestor(
+        &1,
+        &pk(env, "attestor_pk"),
+        &sig_key(env, "possession_sig"),
+    );
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    h.registry.execute_admin_change(&id);
 }
 
 fn report(env: &Env) -> Report {
@@ -241,11 +269,7 @@ fn inactive_attestor_rejected() {
 fn commitment_mismatch_rejected_after_valid_signature() {
     let env = Env::default();
     let h = setup(&env);
-    h.registry.add_attestor(
-        &1,
-        &pk(&env, "attestor_pk"),
-        &sig_key(&env, "possession_sig"),
-    );
+    add_attestor_now(&env, &h);
     // Valid ML-DSA report signature, but proof public signal commitment differs.
     let res = h.router.try_submit_attestation(
         &signers(&env, 1),
@@ -260,11 +284,7 @@ fn commitment_mismatch_rejected_after_valid_signature() {
 fn bad_proof_rejected_after_valid_signature_and_commitment() {
     let env = Env::default();
     let h = setup(&env);
-    h.registry.add_attestor(
-        &1,
-        &pk(&env, "attestor_pk"),
-        &sig_key(&env, "possession_sig"),
-    );
+    add_attestor_now(&env, &h);
     let res = h.router.try_submit_attestation(
         &signers(&env, 1),
         &report(&env),
@@ -278,11 +298,7 @@ fn bad_proof_rejected_after_valid_signature_and_commitment() {
 fn paused_router_rejects_attestation() {
     let env = Env::default();
     let h = setup(&env);
-    h.registry.add_attestor(
-        &1,
-        &pk(&env, "attestor_pk"),
-        &sig_key(&env, "possession_sig"),
-    );
+    add_attestor_now(&env, &h);
     h.router.pause();
     assert!(h.router.paused());
     let res = h.router.try_submit_attestation(
@@ -300,11 +316,7 @@ fn paused_router_rejects_attestation() {
 fn threshold_not_met_with_single_signer() {
     let env = Env::default();
     let h = setup_threshold(&env, 2);
-    h.registry.add_attestor(
-        &1,
-        &pk(&env, "attestor_pk"),
-        &sig_key(&env, "possession_sig"),
-    );
+    add_attestor_now(&env, &h);
     let res = h.router.try_submit_attestation(
         &signers(&env, 1),
         &report(&env),
@@ -318,11 +330,7 @@ fn threshold_not_met_with_single_signer() {
 fn duplicate_signer_rejected() {
     let env = Env::default();
     let h = setup_threshold(&env, 2);
-    h.registry.add_attestor(
-        &1,
-        &pk(&env, "attestor_pk"),
-        &sig_key(&env, "possession_sig"),
-    );
+    add_attestor_now(&env, &h);
     let res = h.router.try_submit_attestation(
         &signers(&env, 2),
         &report(&env),
@@ -567,4 +575,58 @@ fn recovery_propose_without_admin_auth_traps() {
     env.set_auths(&[]);
     h.router
         .propose_recovery(&recovery_recipient(&env), &1_000_000);
+}
+
+#[test]
+fn admin_hole_attack_rotate_propose_wait_execute_fails_after_guardian_veto() {
+    // The review attack: stolen admin rotates treasurer to its own key,
+    // proposes, waits out the delay, executes, then signs routes.
+    // Guardian veto during the delay kills it permanently.
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    let attacker_pk = BytesN::from_array(&env, &[9u8; 1952]);
+    let id = h.router.propose_treasurer_rotation(&attacker_pk);
+    // Too early even without a veto.
+    assert_eq!(
+        h.router.try_execute_admin_change(&id),
+        Err(Ok(ScrubError::AdminChangeTooEarly))
+    );
+    // Guardian vetoes; admin cannot override.
+    h.router.veto_admin_change(&id);
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    assert_eq!(
+        h.router.try_execute_admin_change(&id),
+        Err(Ok(ScrubError::AdminChangeNotFound))
+    );
+    // Cap raise above baseline and new vault are not instant either.
+    assert_eq!(
+        h.router.try_set_max_route_amount(&2_000_000_000),
+        Err(Ok(ScrubError::AdminChangeTimelocked))
+    );
+    assert_eq!(
+        h.router
+            .try_allow_vault(&BytesN::from_array(&env, &[7u8; 32]), &true),
+        Err(Ok(ScrubError::AdminChangeTimelocked))
+    );
+    assert_eq!(
+        h.router.try_allow_destination(&9, &true),
+        Err(Ok(ScrubError::AdminChangeTimelocked))
+    );
+    // Tightening stays instant.
+    h.router.set_max_route_amount(&500_000_000);
+    h.router.pause();
+    assert!(h.router.paused());
+}
+
+#[test]
+fn timelocked_cap_raise_executes_after_delay_without_veto() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    let id = h.router.propose_max_route_amount(&2_000_000_000);
+    env.ledger().with_mut(|li| li.timestamp += 172_801);
+    h.router.execute_admin_change(&id);
+    // New cap is live: tightening back to baseline still instant.
+    h.router.set_max_route_amount(&1_000_000_000);
 }

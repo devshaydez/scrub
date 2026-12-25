@@ -24,7 +24,7 @@ export function OverviewScreen() {
 
   const attestIso = h.attestMeta?.createdAtUtc;
   const supplyIso = h.supplyMeta?.timestampUtc;
-  let endToEndText = '31s';
+  let endToEndText = '27s';
   if (attestIso && supplyIso) {
     const secs = Math.round((new Date(supplyIso).getTime() - new Date(attestIso).getTime()) / 1000);
     if (Number.isFinite(secs) && secs > 0) endToEndText = `${secs}s`;
@@ -155,7 +155,7 @@ export function OverviewScreen() {
               <span className="hero-stat__sub">Each halted by a named gate</span>
             </div>
             <div className="hero-stat">
-              <span className="hero-stat__val">{hasValue(tests.total) ? fmtInt(tests.total) : '140'}</span>
+              <span className="hero-stat__val">{hasValue(tests.total) ? fmtInt(tests.total) : '142'}</span>
               <span className="hero-stat__label">Automated tests passing</span>
               <span className="hero-stat__sub">Contract, CLI, circuit, EVM, ops</span>
             </div>

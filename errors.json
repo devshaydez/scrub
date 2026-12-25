@@ -163,6 +163,24 @@
       "name": "RecoveryTooEarly",
       "message": "The recovery timelock has not passed yet.",
       "nextAction": "Wait until the proposal execute_after time, then execute with admin authorization and the treasurer signature."
+    },
+    {
+      "code": 28,
+      "name": "AdminChangeNotFound",
+      "message": "No pending admin change with that ID; it may have been vetoed, cancelled or already executed.",
+      "nextAction": "Check the proposal ID. A guardian veto cannot be overridden; a new proposal must wait out a fresh timelock."
+    },
+    {
+      "code": 29,
+      "name": "AdminChangeTooEarly",
+      "message": "The admin-change timelock has not passed yet.",
+      "nextAction": "Wait until the proposal execute_after time, then execute as admin."
+    },
+    {
+      "code": 30,
+      "name": "AdminChangeTimelocked",
+      "message": "That loosening change cannot be made instantly.",
+      "nextAction": "Use the matching propose_* function, wait out the timelock, and execute unless the guardian vetoes."
     }
   ]
 }

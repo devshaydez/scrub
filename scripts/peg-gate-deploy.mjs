@@ -1,3 +1,5 @@
+// Historical one-off from the peg-gate round; superseded by deploy.mjs.
+// Constructor shapes have since changed; do not run against current wasm.
 // Redeploy quorum + router with the USDC/USD peg gate (Reflector +
 // RedStone, 0.99-1.01 band, 12h peg staleness, fail closed PegBroken #19).
 // Previous contract IDs are preserved in deployments.previousContracts;

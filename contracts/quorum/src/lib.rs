@@ -41,11 +41,30 @@ pub struct QuorumConfig {
     pub peg_max_staleness_secs: u64,
 }
 
+/// Pending loosening change. kind: 1 valuation limits, 2 peg limits,
+/// 3 admin rotation, 4 guardian rotation.
+#[derive(Clone)]
+#[contracttype]
+pub struct AdminChange {
+    pub kind: u32,
+    pub max_staleness_secs: u64,
+    pub max_deviation_bps: u32,
+    pub peg_band_bps: u32,
+    pub peg_max_staleness_secs: u64,
+    pub new_address: Option<Address>,
+    pub proposed_at: u64,
+    pub execute_after: u64,
+}
+
 #[contracttype]
 enum DataKey {
     Admin,
-    PendingAdmin,
+    Guardian,
+    AdminDelay,
     Config,
+    Baseline,
+    NextAdminChangeId,
+    AdminChange(u64),
 }
 
 #[contract]
@@ -53,81 +72,248 @@ pub struct Quorum;
 
 #[contractimpl]
 impl Quorum {
-    pub fn __constructor(env: Env, admin: Address, config: QuorumConfig) {
+    pub fn __constructor(
+        env: Env,
+        admin: Address,
+        guardian: Address,
+        admin_delay_secs: u64,
+        config: QuorumConfig,
+    ) {
         env.storage().instance().set(&DataKey::Admin, &admin);
+        env.storage().instance().set(&DataKey::Guardian, &guardian);
+        env.storage()
+            .instance()
+            .set(&DataKey::AdminDelay, &admin_delay_secs);
         env.storage().instance().set(&DataKey::Config, &config);
+        // Deploy baseline: tightening, or restoring up to baseline, is
+        // instant. Loosening beyond baseline is timelocked, so a stolen
+        // admin key cannot widen staleness/deviation/peg bands at once.
+        env.storage().instance().set(&DataKey::Baseline, &config);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextAdminChangeId, &1u64);
     }
 
     fn config(env: &Env) -> QuorumConfig {
         env.storage().instance().get(&DataKey::Config).unwrap()
     }
 
+    fn require_admin(env: &Env) {
+        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
+        admin.require_auth();
+        env.storage().instance().extend_ttl(100_000, 535_679);
+    }
+
+    fn propose(env: &Env, mut change: AdminChange) -> u64 {
+        let delay: u64 = env.storage().instance().get(&DataKey::AdminDelay).unwrap();
+        let now = env.ledger().timestamp();
+        change.proposed_at = now;
+        change.execute_after = now + delay;
+        let id: u64 = env
+            .storage()
+            .instance()
+            .get(&DataKey::NextAdminChangeId)
+            .unwrap_or(1);
+        env.storage()
+            .persistent()
+            .set(&DataKey::AdminChange(id), &change);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::AdminChange(id), 100_000, 535_679);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextAdminChangeId, &(id + 1));
+        env.events().publish(
+            (symbol_short!("adminchg"), symbol_short!("proposed")),
+            (id, change.kind, change.execute_after),
+        );
+        id
+    }
+
+    fn blank(kind: u32) -> AdminChange {
+        AdminChange {
+            kind,
+            max_staleness_secs: 0,
+            max_deviation_bps: 0,
+            peg_band_bps: 0,
+            peg_max_staleness_secs: 0,
+            new_address: None,
+            proposed_at: 0,
+            execute_after: 0,
+        }
+    }
+
+    pub fn get_admin_change(env: Env, id: u64) -> Option<AdminChange> {
+        env.storage().persistent().get(&DataKey::AdminChange(id))
+    }
+
+    /// Guardian veto: separate guardian key deletes a pending change.
+    pub fn veto_admin_change(env: Env, id: u64) -> Result<(), ScrubError> {
+        let guardian: Address = env.storage().instance().get(&DataKey::Guardian).unwrap();
+        guardian.require_auth();
+        if !env.storage().persistent().has(&DataKey::AdminChange(id)) {
+            return Err(ScrubError::AdminChangeNotFound);
+        }
+        env.storage().persistent().remove(&DataKey::AdminChange(id));
+        env.events()
+            .publish((symbol_short!("adminchg"), symbol_short!("vetoed")), id);
+        Ok(())
+    }
+
+    pub fn cancel_admin_change(env: Env, id: u64) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        if !env.storage().persistent().has(&DataKey::AdminChange(id)) {
+            return Err(ScrubError::AdminChangeNotFound);
+        }
+        env.storage().persistent().remove(&DataKey::AdminChange(id));
+        env.events()
+            .publish((symbol_short!("adminchg"), symbol_short!("cancelled")), id);
+        Ok(())
+    }
+
+    pub fn execute_admin_change(env: Env, id: u64) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        let change: AdminChange = env
+            .storage()
+            .persistent()
+            .get(&DataKey::AdminChange(id))
+            .ok_or(ScrubError::AdminChangeNotFound)?;
+        if env.ledger().timestamp() < change.execute_after {
+            return Err(ScrubError::AdminChangeTooEarly);
+        }
+        env.storage().persistent().remove(&DataKey::AdminChange(id));
+        let mut cfg = Self::config(&env);
+        match change.kind {
+            1 => {
+                cfg.max_staleness_secs = change.max_staleness_secs;
+                cfg.max_deviation_bps = change.max_deviation_bps;
+            }
+            2 => {
+                cfg.peg_band_bps = change.peg_band_bps;
+                cfg.peg_max_staleness_secs = change.peg_max_staleness_secs;
+            }
+            3 => env
+                .storage()
+                .instance()
+                .set(&DataKey::Admin, &change.new_address.unwrap()),
+            4 => env
+                .storage()
+                .instance()
+                .set(&DataKey::Guardian, &change.new_address.unwrap()),
+            _ => return Err(ScrubError::AdminChangeNotFound),
+        }
+        env.storage().instance().set(&DataKey::Config, &cfg);
+        env.events().publish(
+            (symbol_short!("adminchg"), symbol_short!("executed")),
+            (id, change.kind),
+        );
+        Ok(())
+    }
+
+    fn check_limits(max_staleness_secs: u64, max_deviation_bps: u32) -> Result<(), ScrubError> {
+        if !(60..=86_400).contains(&max_staleness_secs) || !(1..=500).contains(&max_deviation_bps) {
+            return Err(ScrubError::LimitOutOfBounds);
+        }
+        Ok(())
+    }
+
+    /// Instant only at or tighter than the deploy baseline.
     pub fn set_limits(
         env: Env,
         max_staleness_secs: u64,
         max_deviation_bps: u32,
     ) -> Result<(), ScrubError> {
-        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
-        admin.require_auth();
-        if !(60..=86_400).contains(&max_staleness_secs) || !(1..=500).contains(&max_deviation_bps) {
-            return Err(ScrubError::LimitOutOfBounds);
+        Self::require_admin(&env);
+        Self::check_limits(max_staleness_secs, max_deviation_bps)?;
+        let baseline: QuorumConfig = env.storage().instance().get(&DataKey::Baseline).unwrap();
+        if max_staleness_secs > baseline.max_staleness_secs
+            || max_deviation_bps > baseline.max_deviation_bps
+        {
+            return Err(ScrubError::AdminChangeTimelocked);
         }
         let mut cfg = Self::config(&env);
         cfg.max_staleness_secs = max_staleness_secs;
         cfg.max_deviation_bps = max_deviation_bps;
         env.storage().instance().set(&DataKey::Config, &cfg);
-        env.storage().instance().extend_ttl(100_000, 535_679);
         env.events().publish(
             (symbol_short!("quorum"), symbol_short!("limits")),
             (max_staleness_secs, max_deviation_bps),
         );
         Ok(())
     }
-    pub fn propose_admin(env: Env, new_admin: Address) {
-        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
-        admin.require_auth();
-        env.storage()
-            .instance()
-            .set(&DataKey::PendingAdmin, &new_admin);
-        env.events().publish(
-            (symbol_short!("admin"), symbol_short!("proposed")),
-            new_admin,
-        );
-    }
-    pub fn accept_admin(env: Env) {
-        let pending: Address = env
-            .storage()
-            .instance()
-            .get(&DataKey::PendingAdmin)
-            .expect("no pending admin");
-        pending.require_auth();
-        env.storage().instance().set(&DataKey::Admin, &pending);
-        env.storage().instance().remove(&DataKey::PendingAdmin);
-        env.storage().instance().extend_ttl(100_000, 535_679);
-        env.events()
-            .publish((symbol_short!("admin"), symbol_short!("accepted")), pending);
+
+    pub fn propose_limits(
+        env: Env,
+        max_staleness_secs: u64,
+        max_deviation_bps: u32,
+    ) -> Result<u64, ScrubError> {
+        Self::require_admin(&env);
+        Self::check_limits(max_staleness_secs, max_deviation_bps)?;
+        let mut change = Self::blank(1);
+        change.max_staleness_secs = max_staleness_secs;
+        change.max_deviation_bps = max_deviation_bps;
+        Ok(Self::propose(&env, change))
     }
 
+    fn check_peg_limits(peg_band_bps: u32, peg_max_staleness_secs: u64) -> Result<(), ScrubError> {
+        if !(1..=500).contains(&peg_band_bps) || !(60..=172_800).contains(&peg_max_staleness_secs) {
+            return Err(ScrubError::LimitOutOfBounds);
+        }
+        Ok(())
+    }
+
+    /// Instant only at or tighter than the deploy baseline.
     pub fn set_peg_limits(
         env: Env,
         peg_band_bps: u32,
         peg_max_staleness_secs: u64,
     ) -> Result<(), ScrubError> {
-        let admin: Address = env.storage().instance().get(&DataKey::Admin).unwrap();
-        admin.require_auth();
-        if !(1..=500).contains(&peg_band_bps) || !(60..=172_800).contains(&peg_max_staleness_secs) {
-            return Err(ScrubError::LimitOutOfBounds);
+        Self::require_admin(&env);
+        Self::check_peg_limits(peg_band_bps, peg_max_staleness_secs)?;
+        let baseline: QuorumConfig = env.storage().instance().get(&DataKey::Baseline).unwrap();
+        if peg_band_bps > baseline.peg_band_bps
+            || peg_max_staleness_secs > baseline.peg_max_staleness_secs
+        {
+            return Err(ScrubError::AdminChangeTimelocked);
         }
         let mut cfg = Self::config(&env);
         cfg.peg_band_bps = peg_band_bps;
         cfg.peg_max_staleness_secs = peg_max_staleness_secs;
         env.storage().instance().set(&DataKey::Config, &cfg);
-        env.storage().instance().extend_ttl(100_000, 535_679);
         env.events().publish(
             (symbol_short!("quorum"), symbol_short!("peglimits")),
             (peg_band_bps, peg_max_staleness_secs),
         );
         Ok(())
+    }
+
+    pub fn propose_peg_limits(
+        env: Env,
+        peg_band_bps: u32,
+        peg_max_staleness_secs: u64,
+    ) -> Result<u64, ScrubError> {
+        Self::require_admin(&env);
+        Self::check_peg_limits(peg_band_bps, peg_max_staleness_secs)?;
+        let mut change = Self::blank(2);
+        change.peg_band_bps = peg_band_bps;
+        change.peg_max_staleness_secs = peg_max_staleness_secs;
+        Ok(Self::propose(&env, change))
+    }
+
+    /// Admin rotation is timelocked and guardian-vetoable, replacing
+    /// the old instant two-step transfer.
+    pub fn propose_admin(env: Env, new_admin: Address) -> u64 {
+        Self::require_admin(&env);
+        let mut change = Self::blank(3);
+        change.new_address = Some(new_admin);
+        Self::propose(&env, change)
+    }
+
+    pub fn propose_guardian_rotation(env: Env, new_guardian: Address) -> u64 {
+        Self::require_admin(&env);
+        let mut change = Self::blank(4);
+        change.new_address = Some(new_guardian);
+        Self::propose(&env, change)
     }
 
     pub fn get_config(env: Env) -> QuorumConfig {
