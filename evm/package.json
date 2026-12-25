@@ -1,7 +1,6 @@
 {
   "dependencies": {
     "ethers": "^6.13.0",
-    "ganache": "^7.9.2",
     "solc": "^0.8.24"
   },
   "description": "Scrub destination EVM vault (Base Sepolia). ScrubVaultV2 supplies USDC to Aave v3; simulated yield is disabled in V2.",
@@ -15,5 +14,8 @@
     "deploy-and-credit:base-sepolia": "node scripts/deploy-and-credit-base-sepolia.mjs"
   },
   "type": "module",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "devDependencies": {
+    "ganache": "^7.9.2"
+  }
 }

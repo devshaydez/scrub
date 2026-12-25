@@ -70,7 +70,9 @@ submission; they are not an independent audit.
 - Rust: `cargo fmt --check` and `cargo clippy --workspace --all-targets --
   -D warnings` run in CI.
 - Security workflow (`.github/workflows/security.yml`): npm audit at high
-  severity or above for cli, circuits, evm, frontend and scripts; RustSec
+  severity or above, production dependencies only (`--omit=dev`), for cli,
+  circuits, evm, frontend and scripts; test-only tooling (for example
+  ganache) is excluded and never ships; RustSec
   `cargo audit`; CodeQL for JavaScript/TypeScript. Local npm audit was
   blocked by registry policy during preparation, so dependency audit
   results come from CI, not a local claim.
