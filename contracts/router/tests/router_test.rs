@@ -3,7 +3,7 @@ use scrub_common::{AttestorSig, Groth16Proof, Report, ScrubError, VerificationKe
 use scrub_router::{Router, RouterClient, RouterConfig};
 use soroban_sdk::{
     testutils::{Address as _, Ledger as _},
-    vec, Address, BytesN, Env, Vec,
+    token, vec, Address, BytesN, Env, Vec,
 };
 
 fn hex_decode(s: &str) -> std::vec::Vec<u8> {
@@ -77,18 +77,24 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
         registry: registry_id.clone(),
         quorum: Address::generate(env),
         treasurer_pk: pk(env, "treasurer_pk"),
-        usdc_sac: Address::generate(env),
+        usdc_sac: env
+            .register_stellar_asset_contract_v2(admin.clone())
+            .address(),
         cctp_messenger: Address::generate(env),
         vk: real_vk(env),
         max_route_amount: 1_000_000_000,
         attestation_ttl_secs: 3600,
         cctp_max_fee: 600_000,
         attestor_threshold: 1,
+        recovery_delay_secs: 172_800,
     };
+    let usdc_id = cfg.usdc_sac.clone();
     let router_id = env.register(Router, (&cfg,));
     let h = Harness {
         router: RouterClient::new(env, &router_id),
         registry: AttestorRegistryClient::new(env, &registry_id),
+        router_id: router_id.clone(),
+        usdc_id,
     };
     h.registry
         .add_attestor(&1, &pk(env, "attestor_pk"), &sig_key(env, "possession_sig"));
@@ -128,6 +134,8 @@ fn signals_for(env: &Env, commitment_key: &str, epoch: u64, min_ratio_bps: u32) 
 struct Harness<'a> {
     router: RouterClient<'a>,
     registry: AttestorRegistryClient<'a>,
+    router_id: Address,
+    usdc_id: Address,
 }
 
 fn setup(env: &Env) -> Harness<'_> {
@@ -143,18 +151,24 @@ fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
         registry: registry_id.clone(),
         quorum: Address::generate(env),
         treasurer_pk: pk(env, "treasurer_pk"),
-        usdc_sac: Address::generate(env),
+        usdc_sac: env
+            .register_stellar_asset_contract_v2(admin.clone())
+            .address(),
         cctp_messenger: Address::generate(env),
         vk: dummy_vk(env),
         max_route_amount: 1_000_000_000,
         attestation_ttl_secs: 3600,
         cctp_max_fee: 600_000,
         attestor_threshold,
+        recovery_delay_secs: 172_800,
     };
+    let usdc_id = cfg.usdc_sac.clone();
     let router_id = env.register(Router, (&cfg,));
     Harness {
         router: RouterClient::new(env, &router_id),
         registry: AttestorRegistryClient::new(env, &registry_id),
+        router_id: router_id.clone(),
+        usdc_id,
     }
 }
 
@@ -419,4 +433,138 @@ fn failed_attestation_does_not_consume_epoch() {
         &signals_for(&env, "commitment_epoch6", 6, 10_000),
     );
     assert_eq!(h.router.last_epoch(), 6);
+}
+
+fn recovery_recipient(env: &Env) -> Address {
+    Address::from_str(
+        env,
+        "CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ",
+    )
+}
+
+#[test]
+fn recovery_too_early_then_executes_after_delay_with_treasurer_sig() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    let recipient = recovery_recipient(&env);
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&h.router_id, &10_000_000);
+    // Recipient needs a USDC trustline (SAC requirement), as on testnet.
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&recipient, &1);
+    let id = h.router.propose_recovery(&recipient, &5_000_000);
+    assert_eq!(id, 1);
+    let proposal = h.router.get_recovery(&id).unwrap();
+    assert_eq!(proposal.execute_after, 1_700_172_800);
+    // Instant drain is impossible even with the treasurer signature.
+    let early = h
+        .router
+        .try_execute_recovery(&id, &sig_key(&env, "recovery_sig"));
+    assert_eq!(early, Err(Ok(ScrubError::RecoveryTooEarly)));
+    assert_eq!(token::Client::new(&env, &h.usdc_id).balance(&recipient), 1);
+    // After the public delay, admin auth + treasurer sig executes once.
+    env.ledger().with_mut(|li| li.timestamp = 1_700_172_800);
+    h.router
+        .execute_recovery(&id, &sig_key(&env, "recovery_sig"));
+    assert_eq!(
+        token::Client::new(&env, &h.usdc_id).balance(&recipient),
+        5_000_001
+    );
+    assert_eq!(
+        token::Client::new(&env, &h.usdc_id).balance(&h.router_id),
+        5_000_000
+    );
+    assert!(h.router.get_recovery(&id).is_none());
+    let again = h
+        .router
+        .try_execute_recovery(&id, &sig_key(&env, "recovery_sig"));
+    assert_eq!(again, Err(Ok(ScrubError::RecoveryNotFound)));
+}
+
+#[test]
+fn recovery_cancel_and_invalid_amount_and_unknown_id() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    let recipient = recovery_recipient(&env);
+    assert_eq!(
+        h.router.try_propose_recovery(&recipient, &0),
+        Err(Ok(ScrubError::InvalidAmount))
+    );
+    assert_eq!(
+        h.router.try_propose_recovery(&recipient, &-1),
+        Err(Ok(ScrubError::InvalidAmount))
+    );
+    let id = h.router.propose_recovery(&recipient, &1_000_000);
+    h.router.cancel_recovery(&id);
+    assert!(h.router.get_recovery(&id).is_none());
+    assert_eq!(
+        h.router.try_cancel_recovery(&id),
+        Err(Ok(ScrubError::RecoveryNotFound))
+    );
+    assert_eq!(
+        h.router
+            .try_execute_recovery(&999, &sig_key(&env, "recovery_sig")),
+        Err(Ok(ScrubError::RecoveryNotFound))
+    );
+}
+
+// Deterministic property/fuzz-style sweep: for many pseudo-random
+// amounts and elapsed times, a recovery must never execute before its
+// delay, and proposal IDs must strictly increase. Seeded xorshift so CI
+// is reproducible; failures print the seed state via the assert values.
+#[test]
+fn property_recovery_never_executes_before_delay() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    let recipient = recovery_recipient(&env);
+    let mut state: u64 = 0x9e3779b97f4a7c15;
+    let mut next = move || {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        state
+    };
+    let mut last_id = 0u64;
+    for _ in 0..64 {
+        let amount = (next() % 1_000_000_000) as i128 + 1;
+        let elapsed = next() % 172_800; // always strictly before delay
+        let id = h.router.propose_recovery(&recipient, &amount);
+        assert!(id > last_id);
+        last_id = id;
+        env.ledger()
+            .with_mut(|li| li.timestamp = 1_700_000_000 + elapsed);
+        let res = h
+            .router
+            .try_execute_recovery(&id, &sig_key(&env, "recovery_sig"));
+        assert_eq!(res, Err(Ok(ScrubError::RecoveryTooEarly)));
+        h.router.cancel_recovery(&id);
+        env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    }
+}
+
+#[test]
+#[should_panic]
+fn recovery_wrong_treasurer_signature_traps_after_delay() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    let recipient = recovery_recipient(&env);
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&h.router_id, &10_000_000);
+    let id = h.router.propose_recovery(&recipient, &5_000_000);
+    env.ledger().with_mut(|li| li.timestamp = 1_700_172_800);
+    // report_sig is a valid ML-DSA signature over a different message:
+    // admin authorization alone must not execute recovery.
+    h.router.execute_recovery(&id, &sig_key(&env, "report_sig"));
+}
+
+#[test]
+#[should_panic]
+fn recovery_propose_without_admin_auth_traps() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup(&env);
+    env.set_auths(&[]);
+    h.router
+        .propose_recovery(&recovery_recipient(&env), &1_000_000);
 }

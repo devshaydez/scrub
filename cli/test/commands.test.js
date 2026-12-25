@@ -154,3 +154,33 @@ test('error registry covers codes 1-25 with plain English', () => {
   assert.equal(cmdErrors({ code: 19 }, one.io), 0);
   assert.match(one.text(), /PegBroken/);
 });
+
+test('fetchJson retries transient failures then succeeds', async () => {
+  const { fetchJson } = await import('../src/stellar.js');
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    if (calls < 3) throw new Error('socket reset');
+    return { status: 200, ok: true, text: async () => '{"ok":true}' };
+  };
+  try {
+    const res = await fetchJson('https://example.invalid/rpc');
+    assert.equal(res.body.ok, true);
+    assert.equal(calls, 3);
+  } finally { globalThis.fetch = original; }
+});
+
+test('fetchJson network failure is distinct NETWORK UNREACHABLE', async () => {
+  const { fetchJson, NetworkUnreachableError } = await import('../src/stellar.js');
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error('getaddrinfo ENOTFOUND'); };
+  try {
+    await assert.rejects(fetchJson('https://example.invalid/rpc'), (err) => {
+      assert.ok(err instanceof NetworkUnreachableError);
+      assert.equal(err.code, 'NETWORK_UNREACHABLE');
+      assert.match(err.message, /not a failed check/);
+      return true;
+    });
+  } finally { globalThis.fetch = original; }
+});

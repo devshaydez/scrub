@@ -15,15 +15,17 @@
 //! Bad ML-DSA signatures trap in the host verifier (CAP-87); there is no
 //! error code for them. Distinct errors cover contract-controlled checks.
 //!
-//! There is deliberately no admin withdraw. USDC held by the router can
-//! only leave through `route` after every gate passes; an admin recovery
-//! path, even paused and evented, would let one key drain the treasury
-//! and break that claim. The cost is that USDC sent here is stuck if the
-//! gates can never pass again, so fund only what is meant to be routed
-//! (see docs/LIMITS.md).
+//! Recovery is the one named exception to the gate claim. There is no
+//! instant or single-key withdraw: the admin (a multisig account in
+//! production) proposes a recovery, a public timelock delay must pass,
+//! and execution still needs admin authorization plus the treasurer's
+//! ML-DSA-65 signature over the exact stored proposal. Either side can
+//! stop it before execution by cancelling (admin) or withholding the
+//! treasurer signature. Every step emits an event.
 use scrub_common::{
-    report_message, route_message, verify_groth16, verify_ml_dsa_65, AttestorSig, CctpClient,
-    Groth16Proof, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError, VerificationKey,
+    recovery_message, report_message, route_message, verify_groth16, verify_ml_dsa_65, AttestorSig,
+    CctpClient, Groth16Proof, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError,
+    VerificationKey,
 };
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short, token, Address, Bytes, BytesN, Env, Vec,
@@ -48,6 +50,20 @@ pub struct RouterConfig {
     /// M-of-N attestor threshold: distinct active attestors that must sign
     /// the same report before an attestation is stored (2-of-3 deployed).
     pub attestor_threshold: u32,
+    /// Public delay between proposing and executing a recovery withdraw.
+    /// Set at deploy and immutable: production should use days, so a
+    /// compromised admin or treasurer key cannot drain instantly and
+    /// operators have time to cancel.
+    pub recovery_delay_secs: u64,
+}
+
+#[derive(Clone)]
+#[contracttype]
+pub struct RecoveryProposal {
+    pub recipient: Address,
+    pub amount: i128,
+    pub proposed_at: u64,
+    pub execute_after: u64,
 }
 
 #[derive(Clone)]
@@ -82,6 +98,8 @@ enum DataKey {
     Route(BytesN<32>),
     AllowedDest(u32),
     AllowedVault(BytesN<32>),
+    NextRecoveryId,
+    Recovery(u64),
 }
 
 #[contract]
@@ -97,6 +115,9 @@ impl Router {
         // consume its epoch and an old report can never be replayed after
         // the attestation it produced has expired.
         env.storage().instance().set(&DataKey::LastEpoch, &0u64);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextRecoveryId, &1u64);
     }
 
     fn extend_ttl(env: &Env) {
@@ -173,6 +194,122 @@ impl Router {
         env.storage().instance().set(&DataKey::Config, &cfg);
         env.events()
             .publish((symbol_short!("treasurer"), symbol_short!("rotated")), ());
+    }
+
+    // ---- timelocked recovery (named exception to the gate claim) ----
+
+    /// Admin proposes moving `amount` USDC to `recipient`. Nothing moves
+    /// here. The proposal is public and cannot execute until
+    /// `recovery_delay_secs` has passed, and execution additionally
+    /// requires the treasurer signature, so no single key can drain.
+    pub fn propose_recovery(env: Env, recipient: Address, amount: i128) -> Result<u64, ScrubError> {
+        Self::require_admin(&env);
+        if amount <= 0 {
+            return Err(ScrubError::InvalidAmount);
+        }
+        let cfg = Self::config(&env);
+        let now = env.ledger().timestamp();
+        let proposal_id: u64 = env
+            .storage()
+            .instance()
+            .get(&DataKey::NextRecoveryId)
+            .unwrap_or(1);
+        let proposal = RecoveryProposal {
+            recipient: recipient.clone(),
+            amount,
+            proposed_at: now,
+            execute_after: now + cfg.recovery_delay_secs,
+        };
+        env.storage()
+            .persistent()
+            .set(&DataKey::Recovery(proposal_id), &proposal);
+        env.storage()
+            .persistent()
+            .extend_ttl(&DataKey::Recovery(proposal_id), 100_000, 535_679);
+        env.storage()
+            .instance()
+            .set(&DataKey::NextRecoveryId, &(proposal_id + 1));
+        env.events().publish(
+            (symbol_short!("recovery"), symbol_short!("proposed")),
+            (proposal_id, recipient, amount, proposal.execute_after),
+        );
+        Ok(proposal_id)
+    }
+
+    pub fn get_recovery(env: Env, proposal_id: u64) -> Option<RecoveryProposal> {
+        env.storage()
+            .persistent()
+            .get(&DataKey::Recovery(proposal_id))
+    }
+
+    /// Admin cancels a pending recovery. Cancelling is always allowed,
+    /// including after the delay, until execution removes the proposal.
+    pub fn cancel_recovery(env: Env, proposal_id: u64) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        if !env
+            .storage()
+            .persistent()
+            .has(&DataKey::Recovery(proposal_id))
+        {
+            return Err(ScrubError::RecoveryNotFound);
+        }
+        env.storage()
+            .persistent()
+            .remove(&DataKey::Recovery(proposal_id));
+        env.events().publish(
+            (symbol_short!("recovery"), symbol_short!("cancelled")),
+            proposal_id,
+        );
+        Ok(())
+    }
+
+    /// Execute after the timelock. Requires BOTH admin authorization
+    /// (multisig account in production) AND the treasurer ML-DSA-65
+    /// signature over the exact stored proposal, so neither side alone
+    /// can move funds, and never before the public delay has passed.
+    pub fn execute_recovery(
+        env: Env,
+        proposal_id: u64,
+        treasurer_sig: BytesN<3309>,
+    ) -> Result<(), ScrubError> {
+        Self::require_admin(&env);
+        let proposal: RecoveryProposal = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Recovery(proposal_id))
+            .ok_or(ScrubError::RecoveryNotFound)?;
+        if env.ledger().timestamp() < proposal.execute_after {
+            env.events().publish(
+                (symbol_short!("recovery"), symbol_short!("too_early")),
+                proposal_id,
+            );
+            return Err(ScrubError::RecoveryTooEarly);
+        }
+        let cfg = Self::config(&env);
+        let msg = recovery_message(
+            &env,
+            proposal_id,
+            &proposal.recipient,
+            proposal.amount,
+            proposal.execute_after,
+        );
+        // Traps on bad signature (CAP-87), like route authorization.
+        verify_ml_dsa_65(&env, &cfg.treasurer_pk, &msg, &treasurer_sig);
+        // Remove first so the proposal can never execute twice.
+        env.storage()
+            .persistent()
+            .remove(&DataKey::Recovery(proposal_id));
+        let usdc = token::Client::new(&env, &cfg.usdc_sac);
+        usdc.transfer(
+            &env.current_contract_address(),
+            &proposal.recipient,
+            &proposal.amount,
+        );
+        env.events().publish(
+            (symbol_short!("recovery"), symbol_short!("executed")),
+            (proposal_id, proposal.recipient, proposal.amount),
+        );
+        Ok(())
     }
 
     // ---- transaction 1: attest ----
@@ -318,26 +455,9 @@ impl Router {
         }
         let cfg = Self::config(&env);
         let now = env.ledger().timestamp();
-        let attestation: Attestation = env
-            .storage()
-            .persistent()
-            .get(&DataKey::Attestation(attestation_id.clone()))
-            .ok_or(ScrubError::AttestationNotFound)?;
-        if now > attestation.expires_at {
-            return Err(ScrubError::AttestationExpired);
-        }
-        if env.storage().persistent().has(&DataKey::Nonce(req.nonce)) {
-            return Err(ScrubError::NonceUsed);
-        }
-        if now > req.expiry {
-            return Err(ScrubError::Expired);
-        }
-        // Gate: treasurer ML-DSA-65 authorization. Traps on bad signature.
-        let msg = route_message(&env, &req, &attestation_id);
-        verify_ml_dsa_65(&env, &cfg.treasurer_pk, &msg, &treasurer_sig);
-        env.events()
-            .publish((symbol_short!("gate"), symbol_short!("route_sig")), true);
-
+        // Policy first: cheap, signature-independent checks reject
+        // over-cap / wrong-rail / unallowlisted requests before any
+        // attestation lookup or ML-DSA verification.
         if req.rail != 0 {
             return Err(ScrubError::RailNotAllowed);
         }
@@ -368,6 +488,25 @@ impl Router {
         }
         env.events()
             .publish((symbol_short!("gate"), symbol_short!("policy")), true);
+        let attestation: Attestation = env
+            .storage()
+            .persistent()
+            .get(&DataKey::Attestation(attestation_id.clone()))
+            .ok_or(ScrubError::AttestationNotFound)?;
+        if now > attestation.expires_at {
+            return Err(ScrubError::AttestationExpired);
+        }
+        if env.storage().persistent().has(&DataKey::Nonce(req.nonce)) {
+            return Err(ScrubError::NonceUsed);
+        }
+        if now > req.expiry {
+            return Err(ScrubError::Expired);
+        }
+        // Gate: treasurer ML-DSA-65 authorization. Traps on bad signature.
+        let msg = route_message(&env, &req, &attestation_id);
+        verify_ml_dsa_65(&env, &cfg.treasurer_pk, &msg, &treasurer_sig);
+        env.events()
+            .publish((symbol_short!("gate"), symbol_short!("route_sig")), true);
 
         // Gate: 2-of-3 oracle quorum on the valuation price, plus USDC/USD peg gate.
         let quorum = QuorumClient::new(&env, &cfg.quorum);

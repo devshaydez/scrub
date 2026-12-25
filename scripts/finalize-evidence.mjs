@@ -95,9 +95,9 @@ d.gates = {
 };
 d.cpu = { submit_attestation: H.attestCpu, route_rail_0: H.burnCpu };
 d.thresholdAttestors = { ...d.thresholdAttestors, attestTx: H.attestTx, routeTx: H.burnTx };
-d.tests = { total: 130, contract: 30, cli: 20, circuit: 43, evm: 29, ops: 8 };
+d.tests = { total: 140, contract: 35, cli: 22, circuit: 46, evm: 29, ops: 8 };
 if (H.oraclePricesAtAttest && H.attestMeta) H.oraclePricesAtAttest.readAtUtc = H.attestMeta.createdAtUtc;
-d.previousDeployment = "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-24 after epoch monotonicity (EpochReplay #24) and reserve ratio floor (ReserveRatioTooLow #25) fixes";
+d.previousDeployment = "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-25 after timelocked recovery, epoch monotonicity and reserve ratio floor fixes";
 if (d.yieldReadBack) {
   d.yield = { ...d.yield, readBack: d.yieldReadBack, stateAfterSupply: H.stateAfterSupply };
 }

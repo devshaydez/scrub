@@ -72,5 +72,17 @@ fixture.sig_epoch7_ratio0 = sign(7, commitments[6], 0);
 // Epoch 0 is never acceptable: last_epoch starts at 0.
 fixture.sig_epoch0_ratio10000 = sign(0, commitments[5], 10000);
 
+// Timelocked recovery: proposal 1, fixed recipient/amount/execute_after
+// matching router_test.rs (proposed at 1700000000, delay 172800).
+{
+  const recipient = "CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ";
+  const parts = [Buffer.from("ROUTER:RECOVERY:V1")];
+  const id = Buffer.alloc(8); id.writeBigUInt64BE(1n); parts.push(id);
+  parts.push(Buffer.from(recipient));
+  const amt = Buffer.alloc(16); amt.writeBigInt64BE(0n, 0); amt.writeBigUInt64BE(5000000n, 8); parts.push(amt);
+  const after = Buffer.alloc(8); after.writeBigUInt64BE(1700172800n); parts.push(after);
+  fixture.recovery_recipient = recipient;
+  fixture.recovery_sig = Buffer.from(ml_dsa65.sign(Buffer.concat(parts), treasurer.secretKey)).toString("hex");
+}
 fs.writeFileSync(new URL("../contracts/router/tests/router_fixture.json", import.meta.url), JSON.stringify(fixture, null, 2) + "\n");
 console.log("written");

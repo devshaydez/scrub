@@ -49,7 +49,7 @@ if (!process.argv.includes("--fresh") && fs.existsSync(deploymentsPath)) {
   d = {
     headlineRoute: {},
     network: "testnet",
-    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after epoch monotonicity (EpochReplay #24) and reserve ratio floor (ReserveRatioTooLow #25) fixes; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
+    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy after timelocked admin+treasurer recovery (RecoveryTooEarly #27, 48h delay), epoch monotonicity and reserve ratio floor fixes; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
     contracts: {}, txs: {}, attacks: [], deployer: admin, cpu: {},
     artifactHashes: { wasm: {}, evmBytecodeSha256: {}, evmRuntimeCodeSha256: {} },
     gates: {}, oracles: {}, axelar: {}, layerzero: { arbSepolia: {} },
@@ -183,6 +183,7 @@ const routerId = await deployStellar("router", "scrub_router.wasm", [
     attestation_ttl_secs: scU64(3600),
     cctp_max_fee: scI128(600_000),
     attestor_threshold: scU32(2),
+    recovery_delay_secs: scU64(172800),
   }),
 ]);
 const axelarAdapterId = await deployStellar("axelarAdapter", "scrub_axelar_adapter.wasm",

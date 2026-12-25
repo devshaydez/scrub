@@ -197,7 +197,7 @@ export function GateCards() {
         techSummary="Technical detail: the policy circuit breaker"
         techBody={
           <p>
-            Policy is checked on Stellar before the burn: spending cap (PolicyLimit #8), destination allowlist (DestinationNotAllowed #13), vault allowlist (VaultNotAllowed #14), single-use route nonce (NonceUsed #6), route expiry (Expired #7), rail allowlist (RailNotAllowed #22) and an emergency pause (Paused #9). There is no admin withdraw: USDC in the router can only leave through a route that passes every gate. Quorum limit changes are bounded on-chain (LimitOutOfBounds #23) and emit events, and admin transfer is two-step, though the admin remains a trusted operator. Contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses. Recorded status: <code>{orUnavailable(g.policyCircuitBreaker)}</code>.
+            Policy is checked on Stellar before the burn: spending cap (PolicyLimit #8), destination allowlist (DestinationNotAllowed #13), vault allowlist (VaultNotAllowed #14), single-use route nonce (NonceUsed #6), route expiry (Expired #7), rail allowlist (RailNotAllowed #22) and an emergency pause (Paused #9). No instant or single-key withdraw: USDC leaves through a gated route, or timelocked recovery (admin proposes, 48-hour delay, admin plus treasurer signature executes, admin can cancel). Quorum limit changes are bounded on-chain (LimitOutOfBounds #23) and emit events, and admin transfer is two-step, though the admin remains a trusted operator. Contracts self-extend TTL on use, but an idle contract still needs a keepalive before its TTL lapses. Recorded status: <code>{orUnavailable(g.policyCircuitBreaker)}</code>.
           </p>
         }
       />

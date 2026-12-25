@@ -258,6 +258,47 @@ await checkThrows("position: amount = 2^64 rejected by range check", () =>
   check("format: reserves vk IC has 4 G1 points (3 public signals + constant)", vkR.ic.length === 4);
 }
 
+
+// ------------------------------------------- property / fuzz-style sweep
+// Deterministic seeded PRNG (mulberry32) so CI reproduces exactly.
+// Invariant: a reserves proof exists iff sum(balances)*10000 >=
+// liabilities*min_ratio_bps (within circuit range bounds), and the
+// commitment binds epoch and salt.
+{
+  let seed = 0x5eed1234;
+  const rand = () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let validOk = 0, invalidRejected = 0, bindingOk = 0;
+  for (let i = 0; i < 12; i++) {
+    const balances = Array.from({ length: 8 }, () => Math.floor(rand() * 500000));
+    const sum = balances.reduce((a, b) => a + b, 0);
+    const ratio = 10000 + Math.floor(rand() * 5000);
+    const maxLiab = Math.floor((sum * 10000) / ratio);
+    const liabilities = Math.max(1, Math.floor(maxLiab * (0.5 + rand() * 0.5)));
+    const input = {
+      balances: balances.map(String), liabilities: String(liabilities),
+      salt: String(1000 + i), epoch: String(20 + i), min_ratio_bps: String(ratio),
+    };
+    const r = await generateReservesProof(input);
+    if (await verifyProof(reservesVk, r.publicSignals, r.proof)) validOk++;
+    const c1 = await computeReservesCommitment(input);
+    const cEpoch = await computeReservesCommitment({ ...input, epoch: String(21 + i) });
+    const cSalt = await computeReservesCommitment({ ...input, salt: String(2000 + i) });
+    if (c1 !== cEpoch && c1 !== cSalt) bindingOk++;
+    // One unit over the maximum liabilities must not prove.
+    try {
+      await generateReservesProof({ ...input, liabilities: String(maxLiab + 1) });
+    } catch { invalidRejected++; }
+  }
+  check("property: 12 seeded valid reserves cases prove and verify", validOk === 12, `(${validOk}/12)`);
+  check("property: 12 seeded over-liability cases rejected", invalidRejected === 12, `(${invalidRejected}/12)`);
+  check("property: commitment binds epoch and salt in all seeded cases", bindingOk === 12, `(${bindingOk}/12)`);
+}
+
 console.log(`\nprove times: reserves ${timings.reservesProveMs} ms, position ${timings.positionProveMs} ms`);
 console.log(`RESULT: ${passed} passed, ${failed} failed, ${passed + failed} total`);
 process.exit(failed === 0 ? 0 : 1);

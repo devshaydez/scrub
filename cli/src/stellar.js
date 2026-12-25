@@ -30,7 +30,14 @@ export function baseSepoliaAddressUrl(address) {
   return `https://sepolia.basescan.org/address/${address}`;
 }
 
-async function fetchJson(url, options = {}) {
+export class NetworkUnreachableError extends Error {
+  constructor(url, cause) {
+    super(`NETWORK UNREACHABLE: ${url} did not answer after retries (${cause?.message ?? cause}). This is a connectivity failure, not a failed check.`);
+    this.name = 'NetworkUnreachableError';
+    this.code = 'NETWORK_UNREACHABLE';
+  }
+}
+export async function fetchJson(url, options = {}) {
   // Public RPC rate limits are transient: retry 429/5xx and network errors
   // with backoff, then surface the final status clearly to the caller.
   let lastError = null;
@@ -50,7 +57,7 @@ async function fetchJson(url, options = {}) {
       if (attempt < 3) await new Promise((r) => setTimeout(r, 500 * 2 ** attempt));
     }
   }
-  throw new Error(`request to ${url} failed after 4 attempts: ${lastError?.message ?? lastError}`);
+  throw new NetworkUnreachableError(url, lastError);
 }
 
 export async function rpcCall(method, params = {}) {

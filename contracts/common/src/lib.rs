@@ -36,6 +36,8 @@ pub enum ScrubError {
     LimitOutOfBounds = 23,
     EpochReplay = 24,
     ReserveRatioTooLow = 25,
+    RecoveryNotFound = 26,
+    RecoveryTooEarly = 27,
 }
 // Note: there is deliberately no BadSignature error. CAP-87
 // env.crypto().ml_dsa_65_verify panics/traps on an invalid signature.
@@ -141,6 +143,24 @@ pub fn route_message(env: &Env, req: &RouteRequest, attestation_id: &BytesN<32>)
     msg.extend_from_slice(&req.expiry.to_be_bytes());
     msg.extend_from_slice(&attestation_id.to_array());
     msg.extend_from_slice(&req.rail.to_be_bytes());
+    msg
+}
+
+/// RECOVERY message: "ROUTER:RECOVERY:V1" || proposal_id u64BE ||
+/// recipient strkey ASCII || amount i128BE || execute_after u64BE.
+/// The treasurer signs this only for the exact proposal stored on-chain.
+pub fn recovery_message(
+    env: &Env,
+    proposal_id: u64,
+    recipient: &Address,
+    amount: i128,
+    execute_after: u64,
+) -> Bytes {
+    let mut msg = Bytes::from_slice(env, b"ROUTER:RECOVERY:V1");
+    msg.extend_from_slice(&proposal_id.to_be_bytes());
+    msg.append(&recipient.to_string().to_bytes());
+    msg.extend_from_slice(&amount.to_be_bytes());
+    msg.extend_from_slice(&execute_after.to_be_bytes());
     msg
 }
 

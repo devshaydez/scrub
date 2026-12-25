@@ -31,18 +31,18 @@ One route ID for burn, mint, credit and supply: `0x82887420437e8660a1988e90b3e97
 
 | Step | Result | Evidence |
 |---|---|---|
-| Attest | 2-of-3 distinct attestors sign the report with ML-DSA-65, Groth16 reserves proof verified on-chain, 38.4M of 100M CPU | https://stellar.expert/explorer/testnet/tx/0ea818d4d8edeec1055098bd1349bf38adcb309b551bbdd6d03765a8af986e10 |
+| Attest | 2-of-3 distinct attestors sign the report with ML-DSA-65, Groth16 reserves proof verified on-chain, 38.4M of 100M CPU | https://stellar.expert/explorer/testnet/tx/00376548c6dadec06a426196921b216c6845187abc69b3f33ed87afa840defc2 |
 | Peg gate + NAV quorum | USDC/USD peg 2 of 2 in band (Reflector 0.99967, RedStone 0.99978), BTC/USD NAV quorum 3 of 3 fresh and agreeing (Reflector 48467.49, RedStone 48559.87, Chainlink 48583.62) | read inside the route transaction |
-| Burn | 1 USDC burned on Stellar after every gate passed | https://stellar.expert/explorer/testnet/tx/9ef5780e98c811572bc25e91a2bf232674483e92a39c030b55a5d4803d64fca1 |
-| Mint | 0.94 USDC minted by Circle directly into the vault | https://sepolia.basescan.org/tx/0x27020d770aeed616098759d50c5f790d0b893d583e333c01d31faa3220165c91 |
-| Credit | 0.94 USDC credited under the same route ID, principal 940,000, shares 940,000, totalAssets 0 -> 940,000 | https://sepolia.basescan.org/tx/0x170230baa62a356f4bd2a201e4f3c4794a81f720f89f4a0101bdb11fb8cc04d6 |
-| Yield | Supplied to Aave v3, 1.2476% APR; accrual read back 2026-12-24 21:35 UTC, block 76131198 | https://sepolia.basescan.org/tx/0x15ff3e57f110f325e1efcf5bdd6ada2ef4161fe5ae1ab26a294957d88e0d7cac |
-| Attack lab | 17 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix); evidence matrix 41 rows, 17 PASS, 24 BLOCKED | README attack lab table |
-| Tests | 130 passing: 30 contract, 20 CLI, 43 circuit, 29 EVM, 8 ops | `make test` |
+| Burn | 1 USDC burned on Stellar after every gate passed | https://stellar.expert/explorer/testnet/tx/e4b939fd344f2c923c03868775d73bf0027352a968df790bfb5113b0aed6ffb7 |
+| Mint | 0.94 USDC minted by Circle directly into the vault | https://sepolia.basescan.org/tx/0x1221a4449579dd20178aa0eb69f3ea7aab9f1b33dd264e6fb255b5ecd0793af5 |
+| Credit | 0.94 USDC credited under the same route ID, principal 940,000, shares 940,000, totalAssets 0 -> 940,000 | https://sepolia.basescan.org/tx/0x393fc405b7d03886fe4f771f5f19c2cd81dd451f496fec1dbef52b746e5d9264 |
+| Yield | Supplied to Aave v3, 1.2476% APR; accrual read back 2026-12-25 02:06 UTC, totalAssets 940001 | https://sepolia.basescan.org/tx/0x16677c923dcd065335856a3a85232875015d4413b56ecba11250ce2043c97bd6 |
+| Attack lab | 17 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix); evidence matrix 44 rows, 19 PASS, 25 BLOCKED | README attack lab table |
+| Tests | 140 passing: 35 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops | `make test` |
 
-Measured, headline route, 24 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 7 seconds, mint to credit 14 seconds, credit to supply 5 seconds, attest to supply 31 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0x39396b24dc4B170E7A179D28A3c9638A3935fEEc` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (delivered to Arbitrum Sepolia receiver, receivedCount=1); no tokens move over either messaging rail.
+Measured, headline route, 25 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 6 seconds, mint to credit 15 seconds, credit to supply 5 seconds, attest to supply 31 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0x39396b24dc4B170E7A179D28A3c9638A3935fEEc` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (delivered to Arbitrum Sepolia receiver, receivedCount=1); no tokens move over either messaging rail.
 
-Contracts: router `CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ`, quorum `CAJDBQCAHHWX7JMNGDRM7EIOLRFPDTDCYZ7A5J42BEBXPLDEBDL7HTAP`, attestor registry `CAF2PVJUH6WS5TAK2I65XYCF63BUJ7P6E3BERUR4RVTQOGDTPYWZS4PQ`, vault `0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82`.
+Contracts: router `CBJB4GHFWTAOXHVCQMIZIORBD62N4PZ4PALEUKRGVRSZHIK7P3J7SYMX`, quorum `CBSRUN4M5F6Y7DZIFA2CQUCPQ5BOKLJVYJZRGSB5FZOZEFTMBJILDVQD`, attestor registry `CDOQ6QTI23KXPJV3UUBPDQGADPW5IZD3NDURSBTPZUMOHS65DIYGKWJQ`, vault `0x5eea9cB26482dFB25DE7815BcD9359f89A1e2f8C`.
 
 Check it yourself, no keys, no funds, Node 24:
 
@@ -59,38 +59,38 @@ Each row was run against the live testnet contracts and blocked by the named che
 | Bad route | Why it is blocked | Failed transaction |
 |---|---|---|
 | Reserves below liabilities | The proof cannot even be made, so the route never starts | no transaction exists (proof cannot be generated) |
-| Proof made for a different report | The proof does not match the signed report | [tx](https://stellar.expert/explorer/testnet/tx/4f2ef19ec1bb9c0f97990aa1c3948a86df54fa5e85d10b67d11cad21459f5df5) |
-| A valuation no price source agrees with | Independent price sources do not back the stated value | [tx](https://stellar.expert/explorer/testnet/tx/75304a9c2eaa44c9cf61db3c192ed12aae9a838c8f4657e172b1b588e59a07ec) |
-| Stale price readings | The prices are too old to trust | [tx](https://stellar.expert/explorer/testnet/tx/6bc25808ebd5c2279f99acc6c3c1fd34b119aea8322a82bb9a7ae0f765032f69) |
-| A tampered treasurer signature | The signature does not verify | [tx](https://stellar.expert/explorer/testnet/tx/627cef1dff3b0eeb4d95ddb709fa054cb65fc43136f68b6b0c80a82695dc7b97) |
-| Replaying an old route | That route number was already used | [tx](https://stellar.expert/explorer/testnet/tx/afe63952188ed0e171b335d166b6eaf1f673a59252ba4fce85d22429e6065be8) |
-| An expired authorization | The treasurer's approval ran out of time | [tx](https://stellar.expert/explorer/testnet/tx/a8704a42c632d39b09e431c8f34f20632dac77e8a15193082e90efda3ccf3c32) |
-| An amount over the cap | The transfer is bigger than policy allows | [tx](https://stellar.expert/explorer/testnet/tx/52618acb2168496fff4b06d34125b6265cc829267fd3171961a40021800137e3) |
-| Routing while paused | The emergency pause is on | [tx](https://stellar.expert/explorer/testnet/tx/bf494b5f48f38c18b025adbd26ba01b1cf733ac1c1ebf0d05d037ca14d40dfcb) |
-| USDC off its peg (test reader at 0.95) | The USDC price is outside the allowed band; clearly labeled test reader, because live USDC did not depeg | [tx](https://stellar.expert/explorer/testnet/tx/8127ff2d47486643c4651a26dfa2dd0f0da55fbfd82254b50124a98fc411dcf6) |
-| Only one attestor signature | Two of three attestors must sign | [tx](https://stellar.expert/explorer/testnet/tx/1a5668f663c153d170f4f67383bae21be6d495853ff77d53e3f491ea955d705e) |
-| The same attestor signing twice | Signers must be distinct | [tx](https://stellar.expert/explorer/testnet/tx/5f6d021f2aa41c26dbe841737833dcff3b88ee4fbbfdb0f689c321a707352fb2) |
-| A destination that is not allowlisted | Policy only allows approved destinations | [tx](https://stellar.expert/explorer/testnet/tx/4baaf9f8ae2520ccd80d6f4b06eac9226e22b5dfd847be49869533e58b63afc2) |
-| A vault that is not allowlisted | Policy only allows approved vaults | [tx](https://stellar.expert/explorer/testnet/tx/6aeab46db625836fcf9d2bf16cf006852c6e7361f1b5cbaf6a4913b0eab79067) |
-| A non-production rail | Only the CCTP rail may settle | [tx](https://stellar.expert/explorer/testnet/tx/8a4e8e5163314a26ca68237fec2088ab50e3ebe68401a7450166ff4692de7a13) |
-| Replaying an old reserves report | Report epochs must strictly increase, so an expired attestation cannot be refreshed by replaying it | [tx](https://stellar.expert/explorer/testnet/tx/bc6bef61315149cbe679b799462bc3076cf4a170bf4e7e39b1adc6a3c556e4d9) |
-| A reserve ratio below 100 percent | The contract enforces the floor even when signatures and proof are valid | [tx](https://stellar.expert/explorer/testnet/tx/e4597c0a0b899d9bada09310e2ee507bc623da7ab348cb35dd7c436a5c51a670) |
+| Proof made for a different report | The proof does not match the signed report | [tx](https://stellar.expert/explorer/testnet/tx/e9ee05db129b71a7c5abbc430114676b72f756a442b31564168a1f1195d99c5a) |
+| A valuation no price source agrees with | Independent price sources do not back the stated value | [tx](https://stellar.expert/explorer/testnet/tx/0adb5425a2025fcd384f06278899563c9a8aeb35641eb42cb9cdbbbb7d26f490) |
+| Stale price readings | The prices are too old to trust | [tx](https://stellar.expert/explorer/testnet/tx/563f9cc5a3eac042aaa8e4c15ca5ac5c7fc5c166802e1dbd9f1c12c0156bc4ae) |
+| A tampered treasurer signature | The signature does not verify | [tx](https://stellar.expert/explorer/testnet/tx/62e0a50753602cdb64cd9dddad76ab86ed8311ffa1c76ddd684328659fec7785) |
+| Replaying an old route | That route number was already used | [tx](https://stellar.expert/explorer/testnet/tx/2fdac8dd0705154dda1e7ff2dd081c237e49b5bb33b00defda1afadb1a7d9c9c) |
+| An expired authorization | The treasurer's approval ran out of time | [tx](https://stellar.expert/explorer/testnet/tx/0fadd6be67cb26ef4ac2c0bb4563b5e574933aef923f6ec0416d7ae3efeee330) |
+| An amount over the cap | The transfer is bigger than policy allows | [tx](https://stellar.expert/explorer/testnet/tx/380cfbbb905d9842c67cee578d0ff5ae8f5f117758294697dc9c7607e56a6386) |
+| Routing while paused | The emergency pause is on | [tx](https://stellar.expert/explorer/testnet/tx/567910b40954491eb8b4e5e95574a0a0349c767ffe287e2c55b87b89de811e7e) |
+| USDC off its peg (test reader at 0.95) | The USDC price is outside the allowed band; clearly labeled test reader, because live USDC did not depeg | [tx](https://stellar.expert/explorer/testnet/tx/eed63954a1996cf3cd9a0930db6be2494d1b07f59f2e348d59c22b4228e2ec38) |
+| Only one attestor signature | Two of three attestors must sign | [tx](https://stellar.expert/explorer/testnet/tx/15ab58884fefbafed38d26c1fbc3aafbc20dcb999d4e0ad23cad97ab90f4e53e) |
+| The same attestor signing twice | Signers must be distinct | [tx](https://stellar.expert/explorer/testnet/tx/5efb0c8c7899dd5edf53c45f62d7fce31a2ef99ed9074723c5dfb0b076816bd7) |
+| A destination that is not allowlisted | Policy only allows approved destinations | [tx](https://stellar.expert/explorer/testnet/tx/ace7964cc73fa504b0d772f0f05910f612b5edadaf7be7db2d36e3a9556119e3) |
+| A vault that is not allowlisted | Policy only allows approved vaults | [tx](https://stellar.expert/explorer/testnet/tx/945091040fc81a98692d48748b4a671f8797207b3f9880c3a05117e2df530734) |
+| A non-production rail | Only the CCTP rail may settle | [tx](https://stellar.expert/explorer/testnet/tx/f00111d89118dd0746ef1acb49b029983051744894e3ae82d8a9f43e38e6805f) |
+| Replaying an old reserves report | Report epochs must strictly increase, so an expired attestation cannot be refreshed by replaying it | [tx](https://stellar.expert/explorer/testnet/tx/197fabfbbe67433e830016fd52473b1d8fa3f7da61288e799c08415b22bd83d6) |
+| A reserve ratio below 100 percent | The contract enforces the floor even when signatures and proof are valid | [tx](https://stellar.expert/explorer/testnet/tx/0cf9badee538d3d2743a8b5285a8a90af537efd8445f87b5b24c678af8377108) |
 
 ## Deployed contracts
 
 | Contract | Address |
 |---|---|
-| Attestor registry (Stellar testnet) | `CAF2PVJUH6WS5TAK2I65XYCF63BUJ7P6E3BERUR4RVTQOGDTPYWZS4PQ` |
-| Oracle quorum (Stellar testnet) | `CAJDBQCAHHWX7JMNGDRM7EIOLRFPDTDCYZ7A5J42BEBXPLDEBDL7HTAP` |
-| Router (Stellar testnet) | `CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ` |
-| Axelar adapter (Stellar testnet) | `CBQITYQVCQGK6KYBEGOMSJDS5JZ6ZM6ICIXZGNN4E6AJMLOAZHECPVX7` |
-| LayerZero adapter (Stellar testnet) | `CCPRV3JL6EHRRW6NOZGZBNU4PDK4LTVWXLGYUCVC73K4ROQXXWSHVCTS` |
-| Test peg reader (Stellar testnet, TEST ONLY) | `CCLSKAKBJNXYKT3DYOTSFBNVYELNEVSWQB7Y4DAGAYPB2QFQGJPXAJIR` |
-| Vault, ScrubVaultV2 (Base Sepolia) | `0x24E10ae6667b4FF9087F1415ee4E548Ad6207b82` |
-| Position verifier (Base Sepolia) | `0x43ac466033843Bfb5678Fa855EF6575fa8f1Ace0` |
-| Axelar receiver (Base Sepolia) | `0x9f3Df5914Cbb19b5F004cdD77B479C6dB4433C02` |
-| LayerZero receiver (Arbitrum Sepolia) | `0xE3864Dbe7e77eeeEb02fabE1cfbc3670cE49F8b2` |
-| Matrix vault (Base Sepolia, test deployment) | `0xFE52d915F5B7361B67E8a4135b83c1b3D1227Fc6` |
+| Attestor registry (Stellar testnet) | `CDOQ6QTI23KXPJV3UUBPDQGADPW5IZD3NDURSBTPZUMOHS65DIYGKWJQ` |
+| Oracle quorum (Stellar testnet) | `CBSRUN4M5F6Y7DZIFA2CQUCPQ5BOKLJVYJZRGSB5FZOZEFTMBJILDVQD` |
+| Router (Stellar testnet) | `CBJB4GHFWTAOXHVCQMIZIORBD62N4PZ4PALEUKRGVRSZHIK7P3J7SYMX` |
+| Axelar adapter (Stellar testnet) | `CAZTYYVB566YRMXPJP2GJRVPTWLL2XDD7RJMW2UCK2QOI23PJ3CYDVPN` |
+| LayerZero adapter (Stellar testnet) | `CDLS7TKJ62LAI5HY64FPEOQAEKSEWJPKA4VB5I7HHENBUUROGKWEQWPG` |
+| Test peg reader (Stellar testnet, TEST ONLY) | `CAR6IFOEL62KRHCZIR7THE4VME4M2UYOLX4O7BBBUFXPY2DKTU3HX2S4` |
+| Vault, ScrubVaultV2 (Base Sepolia) | `0x5eea9cB26482dFB25DE7815BcD9359f89A1e2f8C` |
+| Position verifier (Base Sepolia) | `0xD7cC9AEa935a1158fd675189E7460DA906c2eCb6` |
+| Axelar receiver (Base Sepolia) | `0x4D6DEB929dDBeE29cfcb5D96dce5c335ac44A82f` |
+| LayerZero receiver (Arbitrum Sepolia) | `0x527772Fe50ac922ade02D8595801A70267060c9e` |
+| Matrix vault (Base Sepolia, test deployment) | `0x8f893349890e155BF06D18b9F3EC6F0f128e4E3B` |
 
 ## Fees on the headline route: 1 USDC becomes 0.94 USDC
 
@@ -114,7 +114,7 @@ The gap is documented. [RedStone Research (Oct 2026, data as of 16 Oct 2026)](ht
 - Signatures are post-quantum, the reserves proof (Groth16 on BN254) is not
 - The trusted setup is hackathon-grade (three phase-2 contributions by one operator, not a production ceremony)
 - No customers or traction are claimed
-- No admin or treasurer recovery withdraw, deliberately, because any recovery path would let USDC leave without every gate passing; USDC sent to the router is stuck if the gates can never pass again, so fund only what is meant to be routed
+- Recovery is the named exception: admin proposes, 48-hour public timelock, execution needs admin authorization plus treasurer ML-DSA-65 signature, admin can cancel; no instant or single-key drain
 
 The full list, including admin-trust assumptions and test-only contracts, is in the README's Scope section. The production path is in its Roadmap.
 

@@ -137,8 +137,9 @@ function CliTab({ data }) {
         </div>
         <CmdLine text="node cli/bin/scrub.js verify" label="CLI verify command" />
         <CmdLine text="node cli/bin/scrub.js attack" label="CLI attack command" />
+        <CmdLine text="node cli/bin/scrub.js break-it" label="CLI break-it command" />
         <CmdLine text="node cli/bin/scrub.js keygen --role treasurer" label="treasurer keygen command" />
-        <p>Keygen writes mode-0600 gitignored test keys to <code>cli/keys/</code>. Testnet only.</p>
+        <p>Break-it needs no keys: it creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move. Keygen writes mode-0600 gitignored test keys to <code>cli/keys/</code>. Testnet only.</p>
       </article>
 
       <div className="contracts-grid">
@@ -147,7 +148,7 @@ function CliTab({ data }) {
             <h3>Router entry points</h3>
           </div>
           <AddrLine addr={c.router} chain="stellar" short label="router address" />
-          <Tech summary="6 key functions">
+          <Tech summary="9 key functions">
             <ul className="entry-list">
               <li><code>submit_attestation(signers, report, proof, signals)</code><span>Verifies 2-of-3 ML-DSA-65 + Groth16 proof.</span></li>
               <li><code>route(attestation_id, req, treasurer_sig)</code><span>Runs peg, quorum, sig, and policy gates before CCTP burn.</span></li>
@@ -155,6 +156,9 @@ function CliTab({ data }) {
               <li><code>allow_destination(domain, allowed)</code><span>CCTP destination allowlist.</span></li>
               <li><code>allow_vault(vault, allowed)</code><span>32-byte EVM vault allowlist.</span></li>
               <li><code>set_max_route_amount(amount)</code><span>Per-route spending cap.</span></li>
+              <li><code>propose_recovery(recipient, amount)</code><span>Admin proposes; 48-hour public timelock starts.</span></li>
+              <li><code>execute_recovery(id, treasurer_sig)</code><span>After the delay, admin plus treasurer ML-DSA-65 signature executes. No instant or single-key drain.</span></li>
+              <li><code>cancel_recovery(id)</code><span>Admin cancels before execution.</span></li>
             </ul>
           </Tech>
         </article>

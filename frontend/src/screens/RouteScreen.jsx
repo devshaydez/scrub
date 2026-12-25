@@ -226,15 +226,15 @@ function RouteContent() {
         </div>
         <div className="waterfall__bar">
           <span className="waterfall__seg waterfall__seg--1" style={{ width: '16.1%' }}>5s</span>
-          <span className="waterfall__seg waterfall__seg--2" style={{ width: '22.6%' }}>7s</span>
-          <span className="waterfall__seg waterfall__seg--3" style={{ width: '45.2%' }}>14s</span>
+          <span className="waterfall__seg waterfall__seg--2" style={{ width: '19.4%' }}>6s</span>
+          <span className="waterfall__seg waterfall__seg--3" style={{ width: '48.4%' }}>15s</span>
           <span className="waterfall__seg waterfall__seg--4" style={{ width: '16.1%' }}>5s</span>
         </div>
         <div className="waterfall__legend">
-          <div><strong>Attest → Burn (5s)</strong>21:23:14Z → 21:23:19Z</div>
-          <div><strong>Burn → Mint (7s)</strong>CCTP to Base block 76127689</div>
-          <div><strong>Mint → Credit (14s)</strong>Vault block 76127757</div>
-          <div><strong>Credit → Supply (5s)</strong>Aave block 76127783</div>
+          <div><strong>Attest → Burn (5s)</strong>01:43:54Z → 01:43:59Z</div>
+          <div><strong>Burn → Mint (6s)</strong>CCTP to Base block 76205881</div>
+          <div><strong>Mint → Credit (15s)</strong>Vault block 76205958</div>
+          <div><strong>Credit → Supply (5s)</strong>Aave block 76205984</div>
         </div>
       </div>
 
@@ -387,7 +387,7 @@ export function RouteScreen({ screen }) {
       <header className="screen-head">
         <h1 id="route-title">One recorded transfer, from Stellar burn to Aave v3 yield.</h1>
         <p className="screen-head__lead">
-          Every transaction hash, oracle reading, fee, and CPU measurement below is loaded directly from <code>deployments.json</code> for the 24 Dec 2026 headline testnet route.
+          Every transaction hash, oracle reading, fee, and CPU measurement below is loaded directly from <code>deployments.json</code> for the 25 Dec 2026 headline testnet route.
         </p>
       </header>
       <RouteContent />

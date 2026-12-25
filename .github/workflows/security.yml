@@ -1,0 +1,33 @@
+name: Security
+on: [push, pull_request]
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: npm audit (high and above)
+        run: |
+          for d in cli circuits evm frontend scripts; do
+            echo "== $d"
+            (cd "$d" && npm audit --audit-level=high)
+          done
+      - name: Cargo audit
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+  codeql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+      - uses: github/codeql-action/analyze@v3

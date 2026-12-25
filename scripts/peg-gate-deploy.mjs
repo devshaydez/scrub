@@ -65,7 +65,7 @@ const router = await deploy("scrub_router.wasm", [
     vk: vkToScVal(vk),
     max_route_amount: scI128(1_000_000_000),
     attestation_ttl_secs: scU64(3600),
-    cctp_max_fee: scI128(600_000), attestor_threshold: scU32(2),
+    cctp_max_fee: scI128(600_000), attestor_threshold: scU32(2), recovery_delay_secs: scU64(172800),
   }),
 ], "router-peg-gate");
 deployments.contracts.router = router.contractId;

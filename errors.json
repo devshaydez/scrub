@@ -151,6 +151,18 @@
       "name": "ReserveRatioTooLow",
       "message": "The signed minimum reserve ratio is below 10000 bps (100% coverage).",
       "nextAction": "Re-sign the report with min_ratio_bps of at least 10000 and regenerate the proof."
+    },
+    {
+      "code": 26,
+      "name": "RecoveryNotFound",
+      "message": "No pending recovery proposal with that ID.",
+      "nextAction": "Check the proposal ID; it may have been cancelled or already executed."
+    },
+    {
+      "code": 27,
+      "name": "RecoveryTooEarly",
+      "message": "The recovery timelock has not passed yet.",
+      "nextAction": "Wait until the proposal execute_after time, then execute with admin authorization and the treasurer signature."
     }
   ]
 }

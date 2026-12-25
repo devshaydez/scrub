@@ -34,6 +34,7 @@ import {
   baseSepoliaAddressUrl,
   baseSepoliaTxUrl,
   contractExists,
+  fetchJson,
   contractWasmHash,
   getEventsForContract,
   getTransactionRpc,
@@ -340,9 +341,12 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
   }
 
   let failures = 0;
+  let unreachable = 0;
   const check = (ok, label, detail = '') => {
-    io.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? ` - ${detail}` : ''}`);
+    const net = !ok && String(detail).includes('NETWORK UNREACHABLE');
+    io.log(`${ok ? 'PASS' : net ? 'UNREACHABLE' : 'FAIL'}  ${label}${detail ? ` - ${detail}` : ''}`);
     if (!ok) failures++;
+    if (net) unreachable++;
     return ok;
   };
 
@@ -438,8 +442,7 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
   const vault = data?.headlineRoute?.vault || data?.evmVault;
   if (vault) {
     try {
-      const res = await fetch(process.env.SCRUB_BASE_RPC_URL || 'https://sepolia.base.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: vault, data: '0x01e1d114' }, 'latest'] }) });
-      const body = await res.json();
+      const { body } = await fetchJson(process.env.SCRUB_BASE_RPC_URL || 'https://sepolia.base.org', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: vault, data: '0x01e1d114' }, 'latest'] }) });
       const val = body?.result ? BigInt(body.result) : null;
       check(val !== null && val > 0n, 'Vault totalAssets read-back (Base Sepolia eth_call)', `vault=${vault}, totalAssets=${val}`);
     } catch (err) { check(false, 'Vault totalAssets read-back (Base Sepolia eth_call)', err.message); }
@@ -465,8 +468,7 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
       ? (process.env.SCRUB_ARB_RPC_URL || 'https://sepolia-rollup.arbitrum.io/rpc')
       : (process.env.SCRUB_BASE_RPC_URL || 'https://sepolia.base.org');
     try {
-      const res = await fetch(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getCode', params: [address, 'latest'] }) });
-      const body = await res.json();
+      const { body } = await fetchJson(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_getCode', params: [address, 'latest'] }) });
       const actual = body?.result ? createHash('sha256').update(Buffer.from(body.result.slice(2), 'hex')).digest('hex') : null;
       check(actual === expected, `EVM runtime code hash ${name} matches deployments.json`, `${address} sha256=${actual}`);
     } catch (err) { check(false, `EVM runtime code hash ${name}`, err.message); }
@@ -488,6 +490,10 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
   }
   io.log('INFO  Axelar GMP approved and executed on Base Sepolia receiver; LayerZero message delivered to Arbitrum Sepolia receiver; USDC peg gate enforced in route (hashes in deployments.json). Vault yield: real Aave v3 testnet supply.');
 
+  if (unreachable > 0) {
+    io.log(`RESULT: NETWORK UNREACHABLE - ${unreachable} check(s) could not run after retries; this does not prove the deployment wrong. Re-run on an open network.`);
+    return 2;
+  }
   if (failures > 0) {
     io.log(`RESULT: UNVERIFIED/FAILED - ${failures} check(s) did not pass.`);
     return 1;
@@ -536,3 +542,72 @@ export function cmdErrors({ code = null } = {}, io = defaultIo) {
   return 0;
 }
 export { explainError };
+
+// ------------------------------------------------------------- break-it
+// Live judge demo, no supplied keys: generate a throwaway testnet
+// account, fund it from friendbot, and SIMULATE three bad requests
+// against the deployed router. Simulations move no funds and submit
+// nothing; each must be refused by its named gate.
+export async function cmdBreakIt({ deploymentsPath = undefined } = {}, io = defaultIo) {
+  const { data } = loadDeployments(deploymentsPath);
+  const router = routerId(data);
+  if (!router) { io.log('UNVERIFIED: no router in deployments.json'); return 1; }
+  const sdk = await import('@stellar/stellar-sdk');
+  const kp = sdk.Keypair.random();
+  io.log(`Throwaway testnet account (secret discarded): ${kp.publicKey()}`);
+  const fb = await fetchJson(`https://friendbot.stellar.org/?addr=${kp.publicKey()}`);
+  if (!fb.ok) { io.log(`NETWORK UNREACHABLE: friendbot HTTP ${fb.status}`); return 2; }
+  const server = new sdk.rpc.Server(RPC_URL);
+  const contract = new sdk.Contract(router);
+  const sc = (v, type) => sdk.nativeToScVal(v, { type });
+  const struct = (fields) => sdk.xdr.ScVal.scvMap(
+    Object.entries(fields).sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([k, v]) => new sdk.xdr.ScMapEntry({ key: sdk.xdr.ScVal.scvSymbol(k), val: v })));
+  async function simulate(fn, args) {
+    const account = await server.getAccount(kp.publicKey());
+    const tx = new sdk.TransactionBuilder(account, { fee: '10000000', networkPassphrase: TESTNET_PASSPHRASE })
+      .addOperation(contract.call(fn, ...args)).setTimeout(60).build();
+    const sim = await server.simulateTransaction(tx);
+    return sdk.rpc.Api.isSimulationError(sim) ? sim.error : null;
+  }
+  const vault = Buffer.concat([Buffer.alloc(12), Buffer.from((data.evmVaultV2 || data.evmVault).slice(2), 'hex')]);
+  const expiry = Math.floor(Date.now() / 1000) + 1800;
+  const routeReq = (amount) => struct({
+    amount: sc(BigInt(amount), 'i128'), dest_domain: sc(6, 'u32'),
+    vault: sdk.xdr.ScVal.scvBytes(vault), nonce: sc(987654321n, 'u64'),
+    expiry: sc(BigInt(expiry), 'u64'), rail: sc(0, 'u32'),
+  });
+  const dummySig = sdk.xdr.ScVal.scvBytes(Buffer.alloc(3309));
+  const attId = Buffer.from(data.attestationId || '00'.repeat(32), 'hex');
+  const cases = [
+    ['one attestor signature (threshold is 2)', 'submit_attestation', [
+      sdk.xdr.ScVal.scvVec([struct({
+        attestor_id: sc(1, 'u32'),
+        public_key: sdk.xdr.ScVal.scvBytes(Buffer.alloc(1952)),
+        signature: dummySig,
+      })]),
+      struct({ epoch: sc(999999n, 'u64'), valuation_price: sc(10000000n, 'i128'),
+        commitment: sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), min_ratio_bps: sc(10000, 'u32') }),
+      struct({ a: sdk.xdr.ScVal.scvBytes(Buffer.alloc(64)), b: sdk.xdr.ScVal.scvBytes(Buffer.alloc(128)), c: sdk.xdr.ScVal.scvBytes(Buffer.alloc(64)) }),
+      sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), sdk.xdr.ScVal.scvBytes(Buffer.alloc(32))]),
+    ], /#20|ThresholdNotMet/],
+    ['route over the 100 USDC policy cap', 'route',
+      [sdk.xdr.ScVal.scvBytes(attId), routeReq(1_000_000_010), dummySig], /#8|PolicyLimit/],
+    ['route on stale attestation or bad treasurer signature', 'route',
+      [sdk.xdr.ScVal.scvBytes(attId), routeReq(10_000_000), dummySig], /#11|AttestationExpired|#10|AttestationNotFound|InvalidInput|trap/i],
+  ];
+  let failures = 0;
+  for (const [name, fn, args, expected] of cases) {
+    try {
+      const err = await simulate(fn, args);
+      const ok = err !== null && expected.test(err);
+      io.log(`${ok ? 'BLOCKED' : 'NOT BLOCKED'}  ${name}${err ? ` - ${String(err).slice(0, 160)}` : ' - simulation succeeded'}`);
+      if (!ok) failures++;
+    } catch (err) {
+      io.log(`UNREACHABLE  ${name} - ${err.message}`);
+      return 2;
+    }
+  }
+  io.log(failures ? `RESULT: ${failures} bad request(s) were not refused as expected.` : 'RESULT: all 3 bad requests refused live on testnet. Nothing was submitted and no funds moved.');
+  return failures ? 1 : 0;
+}

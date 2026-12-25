@@ -68,7 +68,7 @@ const router = await createContract(deployer, routerUp.wasmHash, [
     max_route_amount: scI128(1_000_000_000),
     attestation_ttl_secs: scU64(3600),
     cctp_max_fee: scI128(600_000),
-    attestor_threshold: scU32(2),
+    attestor_threshold: scU32(2), recovery_delay_secs: scU64(172800),
   }),
 ], "test-router");
 console.log("test router", router.contractId, router.txHash);
