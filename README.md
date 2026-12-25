@@ -4,27 +4,17 @@
 
 USDC can't leave the treasury unless every gate passes, with one named exception: timelocked recovery (below). Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
 
-Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo. Watch the blocked transfer first (bad request caught before signing at 0:30, attack lab at 1:05), then the successful route. On-screen hashes are from an earlier deployment; current proof is below.
+## Reproduce it
+
+One path, no keys or funds:
 
 ```sh
 git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && cd .. && node cli/bin/scrub.js verify
 ```
 
-A pass prints one `PASS` line per check and ends with `RESULT: all public-data checks passed.` Any failure prints `FAIL` and exits non-zero. Node 24 only, no keys, no funds, no environment variables.
+A pass prints one `PASS` line per check and ends with `RESULT: all public-data checks passed.` Any failure prints `FAIL` and exits non-zero. Node 24 only, no environment variables.
 
-To see every blocked attack without keys or funds:
-
-    node cli/bin/scrub.js attack
-
-This reads the recorded results from `deployments.json`; nothing is re-run on chain. The transaction behind each blocked row is linked in [docs/EVIDENCE.md](docs/EVIDENCE.md).
-
-Run your own fresh route end to end, no keys or funds (throwaway account and keys, sandbox router, ZK proof, an over-cap route refused, then a real 1 USDC CCTP burn; headline evidence untouched):
-
-    cd scripts && npm ci && cd ../circuits && npm ci && cd .. && node scripts/live-route.mjs
-
-Or click it on the [evidence site mirror](https://scrub-live.vercel.app/) Developers screen: a prefunded, rate-limited demo sandbox refuses an over-cap transfer and routes 0.2 testnet USDC, with mint, credit and supply updating after the burn. Hosts without the demo backend show the recorded headline route, labeled as recorded.
-
-Break it live, no keys: `node cli/bin/scrub.js break-it` creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move.
+Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo. Watch the blocked transfer first (bad request caught before signing at 0:30, attack lab at 1:05), then the successful route. On-screen hashes are from an earlier deployment; current proof is below.
 
 ## Proof in 30 seconds
 
@@ -53,10 +43,7 @@ flowchart LR
   D --> E[Policy cap + allowlists]
   E --> F[CCTP burn on Stellar]
   F --> G[Mint + credit on Base]
-  G --> H[Aave supply]
 ```
-
-Axelar and LayerZero audit-trail messages and yield detail sit lower, in [docs/MESSAGING_RAILS.md](docs/MESSAGING_RAILS.md) and [docs/DETAILS.md](docs/DETAILS.md); no tokens move over the messaging rails.
 
 ## Built on this year's Stellar upgrades
 
@@ -94,6 +81,22 @@ The peg gate is the primary price check because USDC is the asset leaving the tr
 | USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/ca9da14a19efc8f8e6147452f8cbc812fcc8a8612a038997e81d4da9bb9dc747) |
 
 Full 48-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 142 passing (37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps for recovery timing and circuit reserves; CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
+
+## More ways to try it
+
+To see every blocked attack without keys or funds:
+
+    node cli/bin/scrub.js attack
+
+This reads the recorded results from `deployments.json`; nothing is re-run on chain. The transaction behind each blocked row is linked in [docs/EVIDENCE.md](docs/EVIDENCE.md).
+
+Run your own fresh route end to end, no keys or funds (throwaway account and keys, sandbox router, ZK proof, an over-cap route refused, then a real 1 USDC CCTP burn; headline evidence untouched):
+
+    cd scripts && npm ci && cd ../circuits && npm ci && cd .. && node scripts/live-route.mjs
+
+Or click it on the [evidence site mirror](https://scrub-live.vercel.app/) Developers screen: a prefunded, rate-limited demo sandbox refuses an over-cap transfer and routes 0.2 testnet USDC, with mint, credit and supply updating after the burn. Hosts without the demo backend show the recorded headline route, labeled as recorded.
+
+Break it live, no keys: `node cli/bin/scrub.js break-it` creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move.
 
 ## Who it is for
 
@@ -162,7 +165,7 @@ cd frontend && npm ci && npm run dev  # evidence site, http://localhost:5173/scr
 
 ## Docs
 
-[EVIDENCE.md](docs/EVIDENCE.md) full matrix, attack table, timing, contract links. [LIMITS.md](docs/LIMITS.md) scope and known limits. [MESSAGING_RAILS.md](docs/MESSAGING_RAILS.md) Axelar and LayerZero audit trail. [DETAILS.md](docs/DETAILS.md) environment variables, fees, yield. [PRODUCT.md](docs/PRODUCT.md), [AUDIT_PACKET.md](docs/AUDIT_PACKET.md), [CEREMONY_TRANSCRIPT.md](docs/CEREMONY_TRANSCRIPT.md), [PAUSE_RUNBOOK.md](docs/PAUSE_RUNBOOK.md), [PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). [ARCHITECTURE.md](ARCHITECTURE.md) contracts, gate flow, trust boundaries. [STATUS.md](STATUS.md) full status record.
+[EVIDENCE.md](docs/EVIDENCE.md) full matrix, attack table, timing, contract links. [LIMITS.md](docs/LIMITS.md) scope and known limits. Background extras: [MESSAGING_RAILS.md](docs/MESSAGING_RAILS.md) Axelar and LayerZero audit-trail messages, with no tokens moving over the messaging rails; [DETAILS.md](docs/DETAILS.md) environment variables, fees and yield detail. [PRODUCT.md](docs/PRODUCT.md), [AUDIT_PACKET.md](docs/AUDIT_PACKET.md), [CEREMONY_TRANSCRIPT.md](docs/CEREMONY_TRANSCRIPT.md), [PAUSE_RUNBOOK.md](docs/PAUSE_RUNBOOK.md), [PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). [ARCHITECTURE.md](ARCHITECTURE.md) contracts, gate flow, trust boundaries. [STATUS.md](STATUS.md) full status record.
 
 ## Layout
 
