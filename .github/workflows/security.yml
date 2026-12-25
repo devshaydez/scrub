@@ -32,10 +32,15 @@ jobs:
           json.dump(lock,open(tmp/'package-lock.json','w'),indent=2)
           PYEOF
           (cd "$tmp" && npm audit --audit-level=high --omit=dev)
+      # RUSTSEC-2026-0387 (crypto-bigint) and RUSTSEC-2026-0620
+      # (curve25519-dalek AVX-512 backend) arrive only through
+      # soroban-env-host, the host/test side of soroban-sdk; neither crate
+      # is in the deployed wasm. See docs/AUDIT_PACKET.md.
       - name: Cargo audit
-        uses: rustsec/audit-check@v2
+        uses: taiki-e/install-action@v2
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          tool: cargo-audit
+      - run: cargo audit --ignore RUSTSEC-2026-0387 --ignore RUSTSEC-2026-0620
   codeql:
     runs-on: ubuntu-latest
     timeout-minutes: 20

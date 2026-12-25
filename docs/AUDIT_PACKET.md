@@ -69,6 +69,12 @@ submission; they are not an independent audit.
 
 - Rust: `cargo fmt --check` and `cargo clippy --workspace --all-targets --
   -D warnings` run in CI.
+- Cargo audit: two advisories are ignored with reason, both arriving only
+  through `soroban-env-host` (host/test side of soroban-sdk, not in the
+  deployed wasm): RUSTSEC-2026-0387 (crypto-bigint timing, via k256) and
+  RUSTSEC-2026-0620 (curve25519-dalek AVX-512 backend only; builds use
+  stable Rust without that backend). No patched versions are reachable
+  within soroban-sdk 30's dependency constraints.
 - Security workflow (`.github/workflows/security.yml`): npm audit at high
   severity or above, production dependencies only (`--omit=dev`), for cli,
   circuits, evm, frontend and scripts; test-only tooling (for example
