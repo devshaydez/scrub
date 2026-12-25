@@ -104,7 +104,7 @@ A tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose
 Scrub makes the transfer itself pass the gates, so a treasurer gating their own outflow cannot run on a stale attestation, broken peg or unchecked valuation. Any failure, no burn.
 [RedStone Research (Oct 2026, data as of 16 Oct 2026)](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) put Stellar at $3.56B distributed tokenized RWAs, with only about 0.1% (about $4.2M) used as DeFi collateral. [Blockworks Advisory's Stellar Token Holder Report Q3 2026](https://app.blockworks.com/report/stellar-token-holder-report-q3-2026) put tokenized RWAs on Stellar at $4.10B at 30 Sep 2026. Different dates and counting methods, not directly comparable; both show a multi-billion-dollar issued base that barely moves into DeFi.
 RedStone's Proof of Reserve docs put the gap plainly: "Without onchain PoR, DeFi protocols accepting a tokenized asset as collateral are relying on periodic audit reports or issuer trust" ([RedStone PoR docs](https://docs.redstone.finance/docs/stage1-market-data/proof-of-reserve/)). Scrub is the enforcement side of that gap: the transfer itself refuses unless the proof, prices and approvals pass.
-Buyers are tokenized funds issuing on Stellar, such as the Spiko and Franklin Templeton funds RedStone names; naming them describes the market, not interest. The fund pays per route or a basis-point fee. No trustless solvency claim, no customers or traction claimed.
+Buyers are tokenized funds issuing on Stellar, such as the Spiko and Franklin Templeton funds RedStone names; naming them describes the market. The fund pays per route or a basis-point fee.
 
 ## Security checks done
 
