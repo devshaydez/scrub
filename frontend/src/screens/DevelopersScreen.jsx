@@ -105,6 +105,55 @@ function ContractsTab({ data }) {
   );
 }
 
+function DemoPanel({ data }) {
+  const h = headline(data);
+  const [out, setOut] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function call(action, extra = {}) {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/demo', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, ...extra }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      return body;
+    } finally { setBusy(false); }
+  }
+  async function refused() {
+    try { const r = await call('refused');
+      setOut(r.refused ? `REFUSED live: over-cap route blocked by demo router ${r.router}` : 'Not refused');
+    } catch (e) { setOut(`Demo backend unavailable here (${e.message}). Recorded fallback: 17 blocked attacks in the attack lab.`); }
+  }
+  async function route() {
+    try {
+      const r = await call('route');
+      setOut(`Burned 0.2 USDC live. Burn tx ${r.burnTx} route ${r.routeId}. Waiting for mint, credit, supply...`);
+      for (let i = 0; i < 30; i++) {
+        await new Promise((x) => setTimeout(x, 10000));
+        const st = await call('status', { burnTx: r.burnTx, routeId: r.routeId });
+        setOut(`Burn ${r.burnTx} · iris ${st.iris}` +
+          (st.creditTx ? ` · credit ${st.creditTx}` : '') + (st.supplyTx ? ` · supply ${st.supplyTx}` : ''));
+        if (st.supplyTx) break;
+      }
+    } catch (e) {
+      setOut(`Demo backend unavailable here (${e.message}). Recorded fallback, headline route: burn ${h.burnTx || ''} mint ${h.mintTx || ''} credit ${h.creditTx || ''} supply ${h.supplyTx || ''}`);
+    }
+  }
+  return (
+    <article className="recipe-card">
+      <div className="recipe-card__head"><h3>Try it live (testnet demo sandbox)</h3></div>
+      <p>Separate prefunded demo router and vault, rate-limited. Refused simulates an over-cap route; Route burns 0.2 testnet USDC through every gate, then mint, credit and Aave supply update here. On hosts without the demo backend, recorded headline evidence is shown and labeled.</p>
+      <div>
+        <button type="button" onClick={refused} disabled={busy}>Watch a bad transfer get refused</button>{' '}
+        <button type="button" onClick={route} disabled={busy}>Route 0.2 USDC live</button>
+      </div>
+      {out ? <pre className="ops-out" aria-live="polite">{out}</pre> : null}
+      <CmdLine text="cd scripts && npm ci && cd ../circuits && npm ci && cd .. && node scripts/live-route.mjs" label="one-command fresh route" />
+      <p>Or run your own fresh instance end to end: throwaway keys, sandbox router, proof, refused over-cap, real burn. No keys or funds needed.</p>
+    </article>
+  );
+}
+
 function CliTab({ data }) {
   const c = data.contracts || {};
   const y = data.yield || {};
@@ -113,6 +162,7 @@ function CliTab({ data }) {
 
   return (
     <div className="recipe-grid">
+      <DemoPanel data={data} />
       <article className="recipe-card">
         <div className="recipe-card__head">
           <h3>Judge verification (no keys)</h3>

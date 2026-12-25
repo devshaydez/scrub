@@ -18,6 +18,12 @@ To see every blocked attack without keys or funds:
 
 This reads the recorded results from `deployments.json`; nothing is re-run on chain. The transaction behind each blocked row is linked in [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
+Run your own fresh route end to end, no keys or funds (throwaway account and keys, sandbox router, ZK proof, an over-cap route refused, then a real 1 USDC CCTP burn; headline evidence untouched):
+
+    cd scripts && npm ci && cd ../circuits && npm ci && cd .. && node scripts/live-route.mjs
+
+Or click it on the [evidence site mirror](https://scrub-live.vercel.app/) Developers screen: a prefunded, rate-limited demo sandbox refuses an over-cap transfer and routes 0.2 testnet USDC, with mint, credit and supply updating after the burn. Hosts without the demo backend show the recorded headline route, labeled as recorded.
+
 Break it live, no keys: `node cli/bin/scrub.js break-it` creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move.
 
 ## Proof in 30 seconds
