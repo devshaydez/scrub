@@ -15,6 +15,18 @@ const RPC = "https://soroban-testnet.stellar.org";
 const PASSPHRASE = "Test SDF Network ; September 2015";
 const server = new StellarSdk.rpc.Server(RPC);
 const AMOUNT = 2_000_000; // 0.2 USDC at 7 decimals; CCTP fee capped 0.06
+const BN254_FIELD_PRIME =
+  21888242871839275222246405745257275088548364400416034343698204186575808495617n;
+
+// Vault commitments are BN254 field elements. A raw SHA-256 digest is
+// usually >= the field prime and creditRoute reverts with
+// CommitmentNotFieldElement (0x1e5fac28), so reduce deterministically
+// into [1, prime).
+export function demoCommitment(routeId) {
+  const digest = createHash("sha256").update("demo:" + routeId).digest("hex");
+  const value = (BigInt("0x" + digest) % (BN254_FIELD_PRIME - 1n)) + 1n;
+  return "0x" + value.toString(16).padStart(64, "0");
+}
 const hits = new Map(); // ip -> [timestamps], best-effort per instance
 let lastRouteAt = 0;
 
@@ -98,7 +110,7 @@ async function status(burnTx, routeId) {
   if (out.iris !== "complete" || liquid === 0n) return out;
   // Mint landed in the demo vault (Circle forwarding). Credit then supply.
   if (!(await vault.creditedRoutes(route32))) {
-    const commitment = "0x" + createHash("sha256").update("demo:" + routeId).digest("hex");
+    const commitment = demoCommitment(routeId);
     const tx = await vault.creditRoute(route32, liquid, commitment);
     out.creditTx = tx.hash;
     await tx.wait();
