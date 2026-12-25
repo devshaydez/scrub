@@ -14,10 +14,24 @@ jobs:
           node-version: 24
       - name: npm audit (high and above)
         run: |
-          for d in cli circuits evm frontend scripts; do
+          for d in cli circuits frontend scripts; do
             echo "== $d"
             (cd "$d" && npm audit --audit-level=high --omit=dev)
           done
+          echo "== evm (production tree only; ganache is test-only and bundles its deps, which npm audit counts despite --omit=dev)"
+          tmp=$(mktemp -d)
+          cp evm/package.json evm/package-lock.json "$tmp/"
+          python3 - "$tmp" <<'PYEOF'
+          import json,sys,pathlib
+          tmp=pathlib.Path(sys.argv[1])
+          pkg=json.load(open(tmp/'package.json')); pkg.pop('devDependencies',None)
+          json.dump(pkg,open(tmp/'package.json','w'),indent=2)
+          lock=json.load(open(tmp/'package-lock.json'))
+          lock['packages']={k:v for k,v in lock['packages'].items() if 'ganache' not in k}
+          lock['packages'][''].pop('devDependencies',None)
+          json.dump(lock,open(tmp/'package-lock.json','w'),indent=2)
+          PYEOF
+          (cd "$tmp" && npm audit --audit-level=high --omit=dev)
       - name: Cargo audit
         uses: rustsec/audit-check@v2
         with:
