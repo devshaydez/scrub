@@ -95,6 +95,7 @@ async function status(burnTx, routeId) {
     const iris = await (await fetch(
       `https://iris-api-sandbox.circle.com/v2/messages/27?transactionHash=${burnTx}`)).json();
     out.iris = iris.messages?.[0]?.status ?? "pending";
+    out.mintTx = iris.messages?.[0]?.forwardTxHash ?? null;
   } catch { /* pending */ }
   const provider = new ethers.JsonRpcProvider("https://sepolia.base.org");
   const wallet = new ethers.Wallet(process.env.DEMO_EVM_KEY, provider);
@@ -103,22 +104,33 @@ async function status(burnTx, routeId) {
     "function creditedRoutes(bytes32) view returns (bool)",
     "function creditRoute(bytes32,uint256,bytes32) returns (uint256)",
     "function supplyToAave(uint256)",
+    "function accountedAssets() view returns (uint256)",
+    "function aavePrincipal() view returns (uint256)",
   ], wallet);
   const route32 = "0x" + routeId;
   const liquid = await vault.liquidBalance();
   out.liquidUsdc6dec = liquid.toString();
-  if (out.iris !== "complete" || liquid === 0n) return out;
+  // 0.2 USDC burned, 0.06 CCTP forwarding fee, 0.14 minted. Credit and
+  // supply exactly that, never sweep unrelated liquid left in the vault.
+  const minted = 140_000n;
+  if (out.iris !== "complete" || liquid < minted) return out;
   // Mint landed in the demo vault (Circle forwarding). Credit then supply.
   if (!(await vault.creditedRoutes(route32))) {
     const commitment = demoCommitment(routeId);
-    const tx = await vault.creditRoute(route32, liquid, commitment);
+    const tx = await vault.creditRoute(route32, minted, commitment);
     out.creditTx = tx.hash;
     await tx.wait();
+  } else if ((await vault.aavePrincipal()) >= (await vault.accountedAssets())) {
+    // Already credited and supplied; any liquid is not this route's.
+    out.complete = true;
+    out.mintedUsdc6dec = minted.toString();
+    return out;
   }
-  const tx2 = await vault.supplyToAave(liquid);
+  const tx2 = await vault.supplyToAave(minted);
   out.supplyTx = tx2.hash;
   await tx2.wait();
-  out.mintedUsdc6dec = liquid.toString();
+  out.complete = true;
+  out.mintedUsdc6dec = minted.toString();
   return out;
 }
 

@@ -132,8 +132,9 @@ function DemoPanel({ data }) {
         await new Promise((x) => setTimeout(x, 10000));
         const st = await call('status', { burnTx: r.burnTx, routeId: r.routeId });
         setOut(`Burn ${r.burnTx} · iris ${st.iris}` +
+          (st.mintTx ? ` · mint ${st.mintTx}` : '') +
           (st.creditTx ? ` · credit ${st.creditTx}` : '') + (st.supplyTx ? ` · supply ${st.supplyTx}` : ''));
-        if (st.supplyTx) break;
+        if (st.supplyTx || st.complete) break;
       }
     } catch (e) {
       setOut(`Demo backend unavailable here (${e.message}). Recorded fallback, headline route: burn ${h.burnTx || ''} mint ${h.mintTx || ''} credit ${h.creditTx || ''} supply ${h.supplyTx || ''}`);
