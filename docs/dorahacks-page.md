@@ -109,7 +109,7 @@ The gap is documented. [RedStone Research (Oct 2026, data as of 16 Oct 2026)](ht
 
 ## Honest limits
 
-- Testnet only, small test amounts, no audit
+- Testnet only, small test amounts. Internal security auditing is done and documented in docs/AUDIT_PACKET.md (142 tests with property/fuzz-style sweeps, 17 bad routes blocked live, CI npm/cargo dependency audits and CodeQL); no independent external audit yet, and none is claimed
 - The attestors still attest, Scrub makes their report enforceable and auditable and does not claim trustless solvency
 - Signatures are post-quantum, the reserves proof (Groth16 on BN254) is not
 - The trusted setup is hackathon-grade (three phase-2 contributions by one operator, not a production ceremony)

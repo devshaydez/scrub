@@ -106,10 +106,21 @@ Scrub makes the transfer itself pass the gates, so a treasurer gating their own 
 RedStone's Proof of Reserve docs put the gap plainly: "Without onchain PoR, DeFi protocols accepting a tokenized asset as collateral are relying on periodic audit reports or issuer trust" ([RedStone PoR docs](https://docs.redstone.finance/docs/stage1-market-data/proof-of-reserve/)). Scrub is the enforcement side of that gap: the transfer itself refuses unless the proof, prices and approvals pass.
 Buyers are tokenized funds issuing on Stellar, such as the Spiko and Franklin Templeton funds RedStone names; naming them describes the market, not interest. The fund pays per route or a basis-point fee. No trustless solvency claim, no customers or traction claimed.
 
+## Security checks done
+
+The security work is documented in [docs/AUDIT_PACKET.md](docs/AUDIT_PACKET.md), written for an independent auditor: invariants checked, adversarial, boundary, access-control and reentrancy analysis, and static and dependency analysis. What has actually been run:
+
+- **142 tests passing** (37 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps: 64 router cases proving recovery never executes before its delay, 12 valid circuit cases prove and verify and 12 over-liability cases are rejected. CI runs the same suites on every push.
+- **17 bad routes blocked live on testnet**, each by its named gate, in a 48-row evidence matrix (21 PASS, 27 BLOCKED) with a transaction hash per row: [docs/EVIDENCE.md](docs/EVIDENCE.md). `node cli/bin/scrub.js break-it` re-simulates one-signature, over-cap and stale/bad-signature requests against the deployed router, no keys needed.
+- **Dependency and static audits in CI** (Security workflow, badge above): `npm audit` at high severity or above on production dependencies for cli, circuits, evm, frontend and scripts; RustSec `cargo audit` (two advisories ignored with documented reason, both only via the host/test side of soroban-sdk, not in the deployed wasm); CodeQL for JavaScript/TypeScript; `cargo fmt --check` and `cargo clippy -D warnings`.
+- **Admin attack tested end to end:** propose a treasurer rotation, execute early and get blocked, guardian vetoes, execute after the veto and get blocked again, live on testnet and in contract tests (trust table below).
+
+That is internal security auditing and testing, done and evidenced. The counterweight, stated plainly: **no independent external audit has been done yet**, so none is claimed. The audit packet above is the handover for one, and mainnet use would need it first.
+
 ## Limits
 
 - Testnet only (Stellar testnet, Base Sepolia, Arbitrum Sepolia), small amounts, no mainnet readiness claimed.
-- No audit.
+- No independent external audit yet; the internal security checks above are documented in [docs/AUDIT_PACKET.md](docs/AUDIT_PACKET.md), which is prepared as the handover for an auditor.
 - Trusted setup is hackathon-grade: three phase-2 contributions by non-independent contributors, not a production ceremony.
 - Attestors are fixed in the registry constructor at deploy; one operator could still hold multiple attestor IDs, so distinctness is an off-chain trust assumption. Adding or rotating attestors later is timelocked with guardian veto (trust table below).
 - Contracts self-extend TTL on use; an idle contract still needs a keepalive before its TTL lapses.
