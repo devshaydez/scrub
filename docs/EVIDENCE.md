@@ -15,7 +15,7 @@ Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arb
 | Credit | 0.94 USDC credited in the fresh headline vault under the same route ID as the burn and mint (`0x82887420…`, nonce 1): position principal 940,000, shares 940,000, active; totalAssets 0 -> 940,000, totalShares 0 -> 940,000 | [credit tx](https://sepolia.basescan.org/tx/0xc48de122b818611d68af844b23d5ea8ddda3769f82e1cd91496a59f9556b85af) |
 | Yield | Credited 0.94 USDC supplied to Aave v3 under the same route ID, 1.2477% APR; accrual read back in the yield row below, totalAssets 940001 | [supply tx](https://sepolia.basescan.org/tx/0x77cc60076c77d457ac37b6c87c32c76f8da6ac0c39fb360cc8e52e08f35025ba) |
 | Attack lab | 17 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix) | [table below](#attack-lab) |
-| Tests | 163 passing: 58 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push, and CI fails if the committed `dashboard/` differs from the `frontend/` source | `make test` |
+| Tests | 173 passing: 68 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops, run locally by `make test`; CI runs the same suites on every push, and CI fails if the committed `dashboard/` differs from the `frontend/` source | `make test` |
 
 ### Measured
 

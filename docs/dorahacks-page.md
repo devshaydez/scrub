@@ -38,7 +38,7 @@ One route ID for burn, mint, credit and supply: `0x82887420437e8660a1988e90b3e97
 | Credit | 0.94 USDC credited under the same route ID, principal 940,000, shares 940,000, totalAssets 0 -> 940,000 | https://sepolia.basescan.org/tx/0xc48de122b818611d68af844b23d5ea8ddda3769f82e1cd91496a59f9556b85af |
 | Yield | Supplied to Aave v3, 1.2477% APR; accrual read back 2026-12-25 17:49 UTC, totalAssets 940001 | https://sepolia.basescan.org/tx/0x77cc60076c77d457ac37b6c87c32c76f8da6ac0c39fb360cc8e52e08f35025ba |
 | Attack lab | 17 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix); evidence matrix 48 rows, 21 PASS, 27 BLOCKED | docs/EVIDENCE.md |
-| Tests | 163 passing: 58 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops | `make test` |
+| Tests | 173 passing: 68 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops | `make test` |
 
 Measured, headline route, 25 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 8 seconds, mint to credit 12 seconds, credit to supply 2 seconds, attest to supply 33 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0x4D5205480996B93d2307Fa72BaC54048B1E9065e` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (1 USDC burned on Stellar after all gates, nonce 1, route ID 82887420…); no tokens move over either messaging rail.
 
@@ -109,7 +109,7 @@ The gap is documented. [RedStone Research (Oct 2026, data as of 16 Oct 2026)](ht
 
 ## Honest limits
 
-- Testnet only, small test amounts. Internal security auditing is done and documented in docs/AUDIT_PACKET.md (163 tests with property/fuzz-style sweeps, 17 bad routes blocked live, CI npm/cargo dependency audits and CodeQL); no independent external audit yet, and none is claimed
+- Testnet only, small test amounts. Internal security auditing is done and documented in docs/AUDIT_PACKET.md (173 tests with property/fuzz-style sweeps, 17 bad routes blocked live, CI npm/cargo dependency audits and CodeQL); no independent external audit yet, and none is claimed
 - The attestors still attest, Scrub makes their report enforceable and auditable and does not claim trustless solvency
 - Signatures are post-quantum, the reserves proof (Groth16 on BN254) is not
 - The trusted setup is hackathon-grade (three phase-2 contributions by one operator, not a production ceremony)
