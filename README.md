@@ -86,7 +86,7 @@ The peg gate is the primary price check because USDC is the asset leaving the tr
 | Replayed nonce | BLOCKED | `NonceUsed` #6, [failed tx](https://stellar.expert/explorer/testnet/tx/1621ca0b063db9a4df7d5e555a72978120a46e457fbacbbc00a4119cdf6856ba) |
 | USDC depeg, 0.95 test reader | BLOCKED | `PegBroken` #19, [failed tx](https://stellar.expert/explorer/testnet/tx/911c14aacd81c40b7b73f2e0498bc72fe1050555d76e00fb633148960d524a96) |
 
-Full 48-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 173 passing (68 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps for recovery timing and circuit reserves; CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
+Full 48-row matrix and 17-attack table: [docs/EVIDENCE.md](docs/EVIDENCE.md). Tests: 157 passing (52 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), plus seeded property/fuzz-style sweeps counted separately for recovery timing and circuit reserves; CI runs the same suites on every push and fails if the committed `dashboard/` differs from the `frontend/` source.
 
 ## More ways to try it
 
@@ -118,7 +118,7 @@ Buyers are tokenized funds issuing on Stellar, such as the Spiko and Franklin Te
 
 The security work is documented in [docs/AUDIT_PACKET.md](docs/AUDIT_PACKET.md), written for an independent auditor: invariants checked, adversarial, boundary, access-control and reentrancy analysis, and static and dependency analysis. What has actually been run:
 
-- **173 tests passing** (68 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), including seeded property/fuzz-style sweeps: 64 router cases proving recovery never executes before its delay, 12 valid circuit cases prove and verify and 12 over-liability cases are rejected. CI runs the same suites on every push.
+- **157 tests passing** (52 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops), plus seeded property/fuzz-style sweeps counted separately: 64 router cases proving recovery never executes before its delay, 12 valid circuit cases prove and verify and 12 over-liability cases are rejected. CI runs the same suites on every push.
 - **17 bad routes blocked live on testnet**, each by its named gate, in a 48-row evidence matrix (21 PASS, 27 BLOCKED) with a transaction hash per row: [docs/EVIDENCE.md](docs/EVIDENCE.md). `node cli/bin/scrub.js break-it` re-simulates one-signature, over-cap and stale/bad-signature requests against the deployed router, no keys needed.
 - **Dependency and static audits in CI** (Security workflow, badge above): `npm audit` at high severity or above on production dependencies for cli, circuits, evm, frontend and scripts; RustSec `cargo audit` (two advisories ignored with documented reason, both only via the host/test side of soroban-sdk, not in the deployed wasm); CodeQL for JavaScript/TypeScript; `cargo fmt --check` and `cargo clippy -D warnings`.
 - **Admin attack tested end to end:** propose a treasurer rotation, execute early and get blocked, guardian vetoes, execute after the veto and get blocked again, live on testnet and in contract tests (trust table below).

@@ -82,7 +82,7 @@ submission; they are not an independent audit.
   `cargo audit`; CodeQL for JavaScript/TypeScript. Local npm audit was
   blocked by registry policy during preparation, so dependency audit
   results come from CI, not a local claim.
-- Tests: 173 passing (68 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops).
+- Tests: 157 passing (52 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops); property sweeps counted separately.
 
 ## Known limits for the auditor
 

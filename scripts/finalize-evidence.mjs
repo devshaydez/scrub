@@ -96,7 +96,7 @@ d.gates = {
 };
 d.cpu = { submit_attestation: H.attestCpu, route_rail_0: H.burnCpu };
 d.thresholdAttestors = { ...d.thresholdAttestors, attestTx: H.attestTx, routeTx: H.burnTx };
-d.tests = { total: 163, contract: 58, cli: 22, circuit: 46, evm: 29, ops: 8 };
+d.tests = { total: 157, contract: 52, cli: 22, circuit: 46, evm: 29, ops: 8 };
 if (H.oraclePricesAtAttest && H.attestMeta) H.oraclePricesAtAttest.readAtUtc = H.attestMeta.createdAtUtc;
 d.previousDeployment = "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-25 after admin hardening (timelocked loosening changes, guardian veto, 2-of-2 multisig admin), timelocked recovery, epoch monotonicity and reserve ratio floor fixes";
 if (d.yieldReadBack) {

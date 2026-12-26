@@ -1063,8 +1063,8 @@
     "supplyRateRay": "12476984479057382595996895"
   },
   "tests": {
-    "total": 163,
-    "contract": 58,
+    "total": 157,
+    "contract": 52,
     "cli": 22,
     "circuit": 46,
     "evm": 29,
