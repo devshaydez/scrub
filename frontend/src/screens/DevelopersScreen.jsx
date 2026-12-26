@@ -129,10 +129,10 @@ const MAINNET_RPCS = [
   'https://soroban-rpc.mainnet.stellar.gateway.fm',
 ];
 const MAINNET_RECORDED = {
-  date: '2026-12-25',
-  btcUsd: '$49,490.25',
-  usdcUsd: '$0.99971',
-  ledger: '66,185,338',
+  date: '2026-12-26',
+  btcUsd: '$48,909.26',
+  usdcUsd: '$0.99982',
+  ledger: '66,194,955',
   reflector: 'CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN',
 };
 

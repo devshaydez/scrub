@@ -5,7 +5,7 @@
 // Scrub itself is NOT deployed on mainnet. This proves the same oracle
 // interface the quorum reads on testnet answers live on mainnet, and that
 // the peg/valuation inputs exist there. Mainnet deployment would need a
-// funded account (real XLM), an independent audit first, and Shay's call.
+// funded account (real XLM), an independent audit first, and the maintainers' decision.
 // Reflector mainnet external CEX/DEX oracle, per Stellar developer docs
 // oracle providers page: CAFJZQWSED6YAWZU3GWRTOCNPPCGBN32L7QV43XX5LZLFTK6JLN34DLN
 import * as StellarSdk from "@stellar/stellar-sdk";
