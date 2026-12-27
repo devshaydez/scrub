@@ -1,6 +1,6 @@
 # Scrub messaging rails
 
-No tokens move over these rails. Axelar and LayerZero carry the headline route ID as an audit trail only; Circle CCTP settles the USDC.
+Optional extras, not part of the core product. No tokens move over these rails. Axelar and LayerZero carry the headline route ID as an audit trail only; Circle CCTP settles the USDC.
 
 ## Audit-trail extras
 

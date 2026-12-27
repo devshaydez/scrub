@@ -2,7 +2,7 @@
 
 USDC can't leave the treasury until the reserves, the peg, and the signatures all prove valid on-chain. The one named exception is timelocked recovery (below). Scrub enforces a fund's sign-off on-chain: reserves proof, 2-of-3 attestors, peg and price checks, treasurer approval and spending limits, all before Circle CCTP burns any USDC.
 
-Scrub is a proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit. A fund treasurer moving USDC from Stellar to a yield venue today waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves. Scrub makes the transfer itself pass the gates, and any failure means no burn.
+Scrub is a proof-gated cross-chain treasury router on Stellar, built for Stellar Hacks: Full Orbit. Every commit in the repository (first commit 18 Dec 2026) and the `v1-final` deployment fall inside the 14 to 29 Dec 2026 hackathon window. Proposed pricing: 5 bps of the routed amount (0.05%, so $50 on a $100,000 route), charged per route. A fund treasurer moving USDC from Stellar to a yield venue today waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves. Scrub makes the transfer itself pass the gates, and any failure means no burn.
 
 Website: https://devshaydez.github.io/scrub/dashboard/
 Mirror: https://scrub-live.vercel.app/
@@ -40,7 +40,7 @@ One route ID for burn, mint, credit and supply: `0xdd782c362be313fb03b4f079be7de
 | Attack lab | 20 bad routes blocked, each by a named gate (19 in the attack lab, plus duplicate attestor signer in the evidence matrix); evidence matrix 51 rows, 21 PASS, 30 BLOCKED | docs/EVIDENCE.md |
 | Tests | 180 passing: 73 contract, 22 CLI, 48 circuit, 29 EVM, 8 ops; property sweeps counted separately | `make test` |
 
-Measured, headline route, 27 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 6 seconds, mint to credit 14 seconds, credit to supply 5 seconds, attest to supply 30 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0xdE49f728EbDA1D9ED3cb3720526ad726833e8CaF` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (delivered to Arbitrum Sepolia receiver, receivedCount=1); no tokens move over either messaging rail.
+Measured, headline route, 27 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 6 seconds, mint to credit 14 seconds, credit to supply 5 seconds, attest to supply 30 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0xdE49f728EbDA1D9ED3cb3720526ad726833e8CaF` (Circle forwarding relayer). Optional audit-trail extras (not core, not settlement): same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (delivered to Arbitrum Sepolia receiver, receivedCount=1); no tokens move over either messaging rail.
 
 Contracts: router `CBX6MLM5UM2TBMU4IOYLPVJJ5JIESPT32MCHB535VAZQZT7YSH6AWLCM`, quorum `CBUFLZJT5WOFXFVMEDN4WQVVNXIGNM224BJR6IBN7JYBTUSEGROAWBP3`, attestor registry `CCMQGF42KLWQ2LD6VM25YZUYXO2JZAIUMYPC2PW7PBGIPUJ4NZWVXQS4`, vault `0x6B39C858962D25B2F5d0310B8E17eE23855d9414`.
 
@@ -112,7 +112,7 @@ The gap is documented. [RedStone Research (Oct 2026, data as of 16 Oct 2026)](ht
 
 ## Scope and security
 
-- Proven live on Stellar, Base Sepolia and Arbitrum Sepolia testnets, with a recorded mainnet oracle read; mainnet deployment follows the external audit. Internal security work is evidenced in docs/AUDIT_PACKET.md (tests, property sweeps, bad routes blocked live, CI dependency audits and CodeQL), and the packet is prepared for an independent auditor
+- Core route proven live on Stellar and Base Sepolia testnets (Arbitrum Sepolia only in the optional LayerZero extra), with a recorded mainnet oracle read; mainnet deployment follows the external audit. Internal security work is evidenced in docs/AUDIT_PACKET.md (tests, property sweeps, bad routes blocked live, CI dependency audits and CodeQL), and the packet is prepared for an independent auditor
 - Attestors attest; Scrub makes their signed report enforceable and auditable on-chain
 - Signatures are post-quantum ML-DSA-65; the reserves proof is Groth16 on BN254
 - Three phase-2 trusted-setup contributions with published transcript and pinned verification-key hashes; an independent multi-party ceremony is the production step

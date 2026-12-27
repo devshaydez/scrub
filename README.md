@@ -112,7 +112,7 @@ A tokenized fund holding BTC-denominated reserves and issuing USDC shares, whose
 Scrub makes the transfer itself pass the gates, so a treasurer gating their own outflow cannot run on a stale attestation, broken peg or unchecked valuation. Any failure, no burn.
 [RedStone Research (Oct 2026, data as of 16 Oct 2026)](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) put Stellar at $3.56B distributed tokenized RWAs, with only about 0.1% (about $4.2M) used as DeFi collateral. [Blockworks Advisory's Stellar Token Holder Report Q3 2026](https://app.blockworks.com/report/stellar-token-holder-report-q3-2026) put tokenized RWAs on Stellar at $4.10B at 30 Sep 2026. Different dates and counting methods, not directly comparable; both show a multi-billion-dollar issued base that barely moves into DeFi.
 RedStone's Proof of Reserve docs put the gap plainly: "Without onchain PoR, DeFi protocols accepting a tokenized asset as collateral are relying on periodic audit reports or issuer trust" ([RedStone PoR docs](https://docs.redstone.finance/docs/stage1-market-data/proof-of-reserve/)). Scrub is the enforcement side of that gap: the transfer itself refuses unless the proof, prices and approvals pass.
-Target market, short: tokenized funds issuing on Stellar (the Spiko and Franklin Templeton funds RedStone names are market examples) whose treasurers move USDC to a yield venue. The fund pays per route or a basis-point fee.
+Target market, short: tokenized funds issuing on Stellar (the Spiko and Franklin Templeton funds RedStone names are market examples) whose treasurers move USDC to a yield venue. Proposed pricing: 5 bps of the routed amount (0.05%, so $50 on a $100,000 route), charged per route.
 
 ## Security checks done
 
@@ -127,7 +127,7 @@ Internal security work is evidenced above, and the audit packet is prepared for 
 
 ## Scope and trust boundaries
 
-- Proven live on Stellar, Base Sepolia and Arbitrum Sepolia testnets, with a recorded mainnet oracle read (2026-12-26, BTC 48909.26, USDC 0.99982, ledger 66194955); mainnet deployment follows the external audit.
+- Core route proven live on Stellar and Base Sepolia testnets (Arbitrum Sepolia appears only in the optional LayerZero audit-trail extra), with a recorded mainnet oracle read (2026-12-26, BTC 48909.26, USDC 0.99982, ledger 66194955); mainnet deployment follows the external audit.
 - Three phase-2 trusted-setup contributions with published transcript and pinned verification-key hashes; an independent multi-party ceremony is the production step. Registry rotation is timelocked with guardian veto.
 - Recovery is named exception: 48-hour timelock, admin plus treasurer signature, no instant/single-key drain. Idle contracts need TTL keepalive. Groth16 is not post-quantum; ML-DSA-65 signatures are.
 
@@ -185,13 +185,13 @@ cd frontend && npm ci && npm run dev  # evidence site, http://localhost:5173/scr
 
 ## Docs
 
-[EVIDENCE.md](docs/EVIDENCE.md) full matrix, attack table, timing, contract links. [LIMITS.md](docs/LIMITS.md) scope and trust boundaries. Background extras: [MESSAGING_RAILS.md](docs/MESSAGING_RAILS.md) Axelar and LayerZero audit-trail messages, with no tokens moving over the messaging rails; [DETAILS.md](docs/DETAILS.md) environment variables, fees and yield detail. [PRODUCT.md](docs/PRODUCT.md), [AUDIT_PACKET.md](docs/AUDIT_PACKET.md), [CEREMONY_TRANSCRIPT.md](docs/CEREMONY_TRANSCRIPT.md), [PAUSE_RUNBOOK.md](docs/PAUSE_RUNBOOK.md), [PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). [ARCHITECTURE.md](ARCHITECTURE.md) contracts, gate flow, trust boundaries. [STATUS.md](STATUS.md) full status record.
+[EVIDENCE.md](docs/EVIDENCE.md) full matrix, attack table, timing, contract links. [LIMITS.md](docs/LIMITS.md) scope and trust boundaries. Optional background extras, not part of the core product or settlement claim: [MESSAGING_RAILS.md](docs/MESSAGING_RAILS.md) Axelar and LayerZero audit-trail messages (LayerZero delivery on Arbitrum Sepolia), with no tokens moving over the messaging rails; [DETAILS.md](docs/DETAILS.md) environment variables, fees and yield detail. [PRODUCT.md](docs/PRODUCT.md), [AUDIT_PACKET.md](docs/AUDIT_PACKET.md), [CEREMONY_TRANSCRIPT.md](docs/CEREMONY_TRANSCRIPT.md), [PAUSE_RUNBOOK.md](docs/PAUSE_RUNBOOK.md), [PRODUCTION_ROADMAP.md](docs/PRODUCTION_ROADMAP.md). [ARCHITECTURE.md](ARCHITECTURE.md) contracts, gate flow, trust boundaries. [STATUS.md](STATUS.md) full status record.
 
 ## Layout
 
 - `contracts/` Soroban workspace: router, quorum, attestor-registry, axelar-adapter, layerzero-adapter, test-peg-reader (test only), common; mock-rails and spike remain for tests and are not deployed.
 - `circuits/` Circom reserves and position circuits, setup, proof helpers. `cli/` keygen, verify, attack. `ops/` signer service, audit packet, indexer snapshot reader, alert checks, ceremony tooling.
 - `frontend/` evidence site source (Vite + React); `dashboard/` committed production build served by GitHub Pages. `evm/` ScrubVaultV2, position verifier, receivers. `scripts/` deploy, demo, attack, link audit.
-- `deployments.json` machine-readable headline route, contracts, hashes and evidence matrix. `deployments.v1.json` previous deployment record (tag `v1-final`).
+- `deployments.json` machine-readable headline route, contracts, hashes and evidence matrix. `deployments.v1.json` earlier deployment record from the same hackathon window (tag `v1-final`).
 
-MIT licensed, see [LICENSE](LICENSE), except the snarkjs-generated Solidity verifiers (for example `evm/contracts/ScrubPositionVerifier.sol`), which retain their GPL-3.0 headers. Created during the Stellar Hacks: Full Orbit window (submissions close 29 Dec 2026). Test keys only; no private keys are committed.
+MIT licensed, see [LICENSE](LICENSE), except the snarkjs-generated Solidity verifiers (for example `evm/contracts/ScrubPositionVerifier.sol`), which retain their GPL-3.0 headers. Hackathon window: every commit in this repository (first commit 18 Dec 2026) and the `v1-final` deployment fall inside the Stellar Hacks: Full Orbit window, 14 to 29 Dec 2026 (submissions close 29 Dec 2026). Test keys only; no private keys are committed.
