@@ -11,6 +11,7 @@ import {
   ROOT, getDeployer, invoke, simulate,
   scAddress, scBytes, scU32, scU64, scI128, scStruct, scVec, proofToScVal, signersScVal,
 } from "./lib.mjs";
+import { reportMessage, routeMessage, REPORT_BASE, DEFAULT_MAX_TOTAL_AMOUNT } from "./messages.mjs";
 import {
   generateReservesProof, computeReservesCommitment, computePositionCommitment,
 } from "../circuits/lib/scrub-zk.mjs";
@@ -119,32 +120,10 @@ async function preflight() {
   return { routerUsdc: BigInt(bal.value), nonces, valuation, state, quorum: quorumJson, quorumStatus: Array.isArray(quorumJson) ? quorumJson[1] : null };
 }
 
-function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
-  const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch));
-  const v = Buffer.alloc(16);
-  v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
-  v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
-  const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
-}
-function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf) {
-  const amt = Buffer.alloc(16);
-  amt.writeBigInt64BE(BigInt(amount) >> 64n, 0);
-  amt.writeBigUInt64BE(BigInt(amount) & ((1n << 64n) - 1n), 8);
-  const dd = Buffer.alloc(4); dd.writeUInt32BE(destDomain);
-  const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
-  const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  const rail = Buffer.alloc(4); rail.writeUInt32BE(0);
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, dd, vaultBuf, n, x, attestationIdBuf, rail]);
-}
 
 function reportFor(epoch) {
-  return {
-    balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-    liabilities: "1000000", salt: "12345678901234567890",
-    epoch: String(epoch), min_ratio_bps: "15000",
-  };
+  return { ...REPORT_BASE, epoch: String(epoch), min_ratio_bps: "15000",
+    max_total_amount: DEFAULT_MAX_TOTAL_AMOUNT };
 }
 
 async function attest(valuation) {
@@ -154,14 +133,14 @@ async function attest(valuation) {
   const { proof, publicSignals } = await generateReservesProof(REPORT);
   const signers = [1, 2].map((id) => {
     const key = cliKey(id === 1 ? "attestor" : `attestor${id}`);
-    const msg = reportMessage(EPOCH, valuation, commitmentBuf, id);
+    const msg = reportMessage(C.router, EPOCH, valuation, commitmentBuf, id, 15000, DEFAULT_MAX_TOTAL_AMOUNT);
     const signature = ml_dsa65.sign(msg, Buffer.from(key.secretKey, "hex"));
     if (!ml_dsa65.verify(signature, msg, Buffer.from(key.publicKey, "hex"))) throw new Error("local verify failed");
     return { id, publicKeyHex: key.publicKey, signature };
   });
   const report = scStruct({
     epoch: scU64(EPOCH), valuation_price: scI128(valuation),
-    commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000),
+    commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000), max_total_amount: scI128(DEFAULT_MAX_TOTAL_AMOUNT),
   });
   const signals = scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex"))));
   const sim = await simulate(C.router, "submit_attestation",
@@ -179,7 +158,7 @@ async function burn(attestationId, nonce) {
   const attestationIdBuf = Buffer.from(attestationId, "hex");
   const expiry = Math.floor(Date.now() / 1000) + 1800;
   const treasurer = cliKey("treasurer");
-  const msg = routeMessage(AMOUNT_STROOPS, 6, vault32, nonce, expiry, attestationIdBuf);
+  const msg = routeMessage(C.router, AMOUNT_STROOPS, 6, vault32, nonce, expiry, attestationIdBuf);
   const sig = ml_dsa65.sign(msg, Buffer.from(treasurer.secretKey, "hex"));
   const req = scStruct({
     amount: scI128(AMOUNT_STROOPS), dest_domain: scU32(6), vault: scBytes(vault32),
@@ -252,6 +231,18 @@ if (!H.burnTx) {
   Object.assign(H, { burnTx: b.tx, burnCpu: b.cpu, routeId: b.routeId, nonce: b.nonce, burnMeta: await stellarTxMeta(b.tx) });
   d.routeId = b.routeId; d.nextNonce = b.nonce + 1; d.txs.cctpBurn = b.tx; d.txs.route = b.tx;
   save(); console.log("burn recorded", b);
+}
+// Credit binds to the exact burn: its return value must be the routeId.
+{
+  const StellarSdk = await import("@stellar/stellar-sdk");
+  const { server } = await import("./lib.mjs");
+  const burn = await server.getTransaction(H.burnTx);
+  const value = burn.returnValue
+    ? Buffer.from(StellarSdk.scValToNative(burn.returnValue)).toString("hex") : null;
+  if (burn.status !== "SUCCESS" || value !== H.routeId) {
+    throw new Error(`burnTx ${H.burnTx} return ${value} != routeId ${H.routeId}; refusing credit`);
+  }
+  console.log("burnTx return value matches routeId", H.routeId);
 }
 if (!H.mintTx) {
   const m = await waitMint(H.burnTx, BigInt(H.liquidBeforeMint), H.evmBlockBeforeBurn);

@@ -9,6 +9,7 @@ import {
   ROOT, getDeployer, uploadWasm, createContract, invoke, invokeExpectFail, simulateRaw,
   scAddress, scBytes, scU32, scU64, scI128, scBool, scOption, scStruct, scVec, proofToScVal, signersScVal,
 } from "./lib.mjs";
+import { reportMessage, routeMessage, REPORT_BASE, DEFAULT_MAX_TOTAL_AMOUNT } from "./messages.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
@@ -78,29 +79,7 @@ console.log("test router", router.contractId, router.txHash);
 
 
 const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(deployments.evmVaultV2.slice(2), "hex")]);
-const REPORT = {
-  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: "12345678901234567890", epoch: "1", min_ratio_bps: "15000", // fresh test router: last_epoch is 0
-};
-function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
-  const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch));
-  const v = Buffer.alloc(16);
-  v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
-  v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
-  const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
-}
-function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf) {
-  const amt = Buffer.alloc(16);
-  amt.writeBigInt64BE(BigInt(amount) >> 64n, 0);
-  amt.writeBigUInt64BE(BigInt(amount) & ((1n << 64n) - 1n), 8);
-  const d = Buffer.alloc(4); d.writeUInt32BE(destDomain);
-  const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
-  const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  const rail = Buffer.alloc(4); rail.writeUInt32BE(0);
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf, rail]);
-}
+const REPORT = { ...REPORT_BASE, epoch: "1", min_ratio_bps: "15000", max_total_amount: DEFAULT_MAX_TOTAL_AMOUNT }; // fresh test router: last_epoch is 0
 
 const commitmentDec = await computeReservesCommitment(REPORT);
 const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
@@ -108,9 +87,9 @@ const { proof, publicSignals } = await generateReservesProof(REPORT);
 const valuation = btc14 / 10_000_000n;
 const signers = [1, 2].map((id) => {
   const key = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys", id === 1 ? "attestor.json" : `attestor${id}.json`), "utf8"));
-  return { id, publicKeyHex: key.publicKey, signature: ml_dsa65.sign(reportMessage(1, valuation, commitmentBuf, id), Buffer.from(key.secretKey, "hex")) };
+  return { id, publicKeyHex: key.publicKey, signature: ml_dsa65.sign(reportMessage(router.contractId, 1, valuation, commitmentBuf, id, 15000, DEFAULT_MAX_TOTAL_AMOUNT), Buffer.from(key.secretKey, "hex")) };
 });
-const report = scStruct({ epoch: scU64(1), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000) });
+const report = scStruct({ epoch: scU64(1), valuation_price: scI128(valuation), commitment: scBytes(commitmentBuf), min_ratio_bps: scU32(15000), max_total_amount: scI128(DEFAULT_MAX_TOTAL_AMOUNT) });
 const signals = scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex"))));
 const attest = await invoke(deployer, router.contractId, "submit_attestation",
   [signersScVal(signers), report, proofToScVal(proof), signals], "test attest 2-of-3");
@@ -124,7 +103,7 @@ const fund = await invoke(deployer, "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE
 await invoke(deployer, reader.contractId, "set_prices", [scI128(btc14), scI128(100_000_000_000_000n)], "test reader peg 1.00 for footprint");
 const expiry = Math.floor(Date.now() / 1000) + 1800;
 const idBuf = Buffer.from(attestationId, "hex");
-const msg = routeMessage(10_000_000, 6, vault32, 1, expiry, idBuf);
+const msg = routeMessage(router.contractId, 10_000_000, 6, vault32, 1, expiry, idBuf);
 const sig = ml_dsa65.sign(msg, Buffer.from(treasurer.secretKey, "hex"));
 const req = scStruct({ amount: scI128(10_000_000), dest_domain: scU32(6), vault: scBytes(vault32), nonce: scU64(1), expiry: scU64(expiry), rail: scU32(0) });
 const routeArgs = [scBytes(idBuf), req, scBytes(Buffer.from(sig))];

@@ -1,17 +1,18 @@
-# Audit packet (prepared, no audit claimed)
+# Audit packet for an independent auditor
 
-For an independent auditor. Scrub has not been audited and does not claim
-otherwise. This packet records the internal security checks run before
-submission; they are not an independent audit.
+Internal security work is evidenced below: tests, property sweeps, bad
+routes blocked live, CI dependency and static audits. An independent
+audit has not yet been performed; this packet is the handover for one,
+and external audit is the mainnet gate.
 
 - Evidence: `node ops/audit-packet.mjs` (JSON) or `--csv`; headline route,
   hashes, verifier command, recorded limits.
 - Verify: `node cli/bin/scrub.js verify`, `node cli/bin/scrub.js break-it`,
   `node scripts/check-links.mjs`, `make test`.
-- Trusted setup: both Groth16 circuits had three phase-2 contributions by
-  non-independent contributors with new verification keys
-  (`docs/CEREMONY_TRANSCRIPT.md`). Hackathon-grade, disclosed; not a
-  production ceremony. `node ops/ceremony.mjs` is local ceremony tooling
+- Trusted setup: three phase-2 contributions with published transcript
+  and pinned verification-key hashes (`docs/CEREMONY_TRANSCRIPT.md`);
+  contributors were not independent, and an independent multi-party
+  ceremony is the production step. `node ops/ceremony.mjs` is local ceremony tooling
   proof with a hash-chain transcript and pinned verification-key hashes.
 - Deployment record: `deployments.json` is the source of truth for current
   contract IDs and hashes; previous deployments are labeled there and in
@@ -39,9 +40,9 @@ submission; they are not an independent audit.
 
 ## Adversarial, boundary and property coverage
 
-- Live attack lab: 17 bad routes blocked on testnet, each by a named gate
+- Live attack lab: 20 bad routes blocked on testnet, each by a named gate
   (16 via `make attack`, duplicate signer in the evidence matrix), plus a
-  48-row evidence matrix (21 PASS, 27 BLOCKED) with a transaction hash per
+  51-row evidence matrix (21 PASS, 30 BLOCKED) with a transaction hash per
   row. See [EVIDENCE.md](EVIDENCE.md).
 - Live break-it: `node cli/bin/scrub.js break-it` creates a throwaway
   friendbot account and simulates one-signature, over-cap and
@@ -82,7 +83,7 @@ submission; they are not an independent audit.
   `cargo audit`; CodeQL for JavaScript/TypeScript. Local npm audit was
   blocked by registry policy during preparation, so dependency audit
   results come from CI, not a local claim.
-- Tests: 157 passing (52 contract, 22 CLI, 46 circuit, 29 EVM, 8 ops); property sweeps counted separately.
+- Tests: 180 passing (73 contract, 22 CLI, 48 circuit, 29 EVM, 8 ops); property sweeps counted separately.
 
 ## Known limits for the auditor
 
@@ -90,6 +91,7 @@ Initial attestors fixed in the registry constructor (one operator could
 hold multiple attestor IDs), admin is a 2-of-2 multisig with timelocked
 loosening changes and guardian veto though one operator holds the keys on
 testnet, privately supplied balances do not prove assets exist
-so trust rests on attestors, hackathon-grade trusted setup, G2 validation
-only as far as the pairing host function enforces, no independent audit.
+so trust rests on attestors, trusted setup per the transcript above, G2
+validation only as far as the pairing host function enforces; external
+audit is the mainnet gate.
 Full list in [LIMITS.md](LIMITS.md).

@@ -17,6 +17,7 @@ import {
   vkToScVal, proofToScVal, signersScVal,
 } from "./lib.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
+import { reportMessage, routeMessage, REPORT_BASE, DEFAULT_MAX_TOTAL_AMOUNT } from "./messages.mjs";
 
 const d = JSON.parse(fs.readFileSync(path.join(ROOT, "deployments.json"), "utf8"));
 const WASM = d.artifactHashes.wasm;
@@ -96,23 +97,16 @@ const asset = StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other
 const price = await simulate(REFLECTOR, "lastprice", [asset], admin.publicKey());
 if (price.error) throw new Error("Reflector read failed: " + price.error);
 const valuation = BigInt(price.value.price) / 10_000_000n;
-const REPORT = {
-  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: String(Date.now()), epoch: "1", min_ratio_bps: "15000",
-};
+const REPORT = { ...REPORT_BASE, salt: String(Date.now()), epoch: "1", min_ratio_bps: "15000", max_total_amount: DEFAULT_MAX_TOTAL_AMOUNT };
 const commitment = Buffer.from(BigInt(await computeReservesCommitment(REPORT)).toString(16).padStart(64, "0"), "hex");
 const { proof, publicSignals } = await generateReservesProof(REPORT);
-const i128 = (v) => { const b = Buffer.alloc(16); b.writeBigInt64BE(BigInt(v) >> 64n, 0); b.writeBigUInt64BE(BigInt(v) & ((1n << 64n) - 1n), 8); return b; };
-const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(v)); return b; };
-const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32BE(v); return b; };
 const signers = attestors.map((a) => ({
   id: a.id, publicKeyHex: Buffer.from(a.publicKey).toString("hex"),
-  signature: ml_dsa65.sign(Buffer.concat([
-    Buffer.from("ROUTER:REPORT:V1"), u64(1), i128(valuation), commitment, u32(a.id), u32(15000)]), a.secretKey),
+  signature: ml_dsa65.sign(reportMessage(router, 1, valuation, commitment, a.id, 15000, DEFAULT_MAX_TOTAL_AMOUNT), a.secretKey),
 }));
 const attest = await invoke(admin, router, "submit_attestation", [
   signersScVal(signers),
-  scStruct({ epoch: scU64(1), valuation_price: scI128(valuation), commitment: scBytes(commitment), min_ratio_bps: scU32(15000) }),
+  scStruct({ epoch: scU64(1), valuation_price: scI128(valuation), commitment: scBytes(commitment), min_ratio_bps: scU32(15000), max_total_amount: scI128(DEFAULT_MAX_TOTAL_AMOUNT) }),
   proofToScVal(proof),
   scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex")))),
 ], "submit_attestation (ZK proof + 2 ML-DSA-65)");
@@ -122,8 +116,7 @@ console.log("attestation_id", attestationId.toString("hex"));
 const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(VAULT.slice(2), "hex")]);
 function routeArgs(amount, nonce) {
   const expiry = Math.floor(Date.now() / 1000) + 1800;
-  const msg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), i128(amount), u32(6), vault32,
-    u64(nonce), u64(expiry), attestationId, u32(0)]);
+  const msg = routeMessage(router, amount, 6, vault32, nonce, expiry, attestationId, 0);
   return [scBytes(attestationId),
     scStruct({ amount: scI128(amount), dest_domain: scU32(6), vault: scBytes(vault32),
       nonce: scU64(nonce), expiry: scU64(expiry), rail: scU32(0) }),

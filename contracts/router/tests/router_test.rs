@@ -49,6 +49,19 @@ impl MockCctp {
     }
 }
 
+/// Fixed router address fixture signatures bind to (see
+/// scripts/gen-router-fixture.mjs), on the Stellar testnet network id
+/// (SHA-256 of the testnet passphrase).
+const TEST_ROUTER: &str = "CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK";
+const TESTNET_NETWORK_ID: [u8; 32] = [
+    206, 224, 48, 45, 89, 132, 77, 50, 189, 202, 145, 92, 130, 3, 221, 68, 179, 63, 187, 126, 220,
+    25, 5, 30, 163, 122, 190, 223, 40, 236, 212, 114,
+];
+fn register_router(env: &Env, cfg: &RouterConfig) -> Address {
+    env.ledger().set_network_id(TESTNET_NETWORK_ID);
+    env.register_at(&Address::from_str(env, TEST_ROUTER), Router, (cfg,))
+}
+
 fn hex_decode(s: &str) -> std::vec::Vec<u8> {
     (0..s.len())
         .step_by(2)
@@ -79,6 +92,7 @@ fn dummy_vk(env: &Env) -> VerificationKey {
             BytesN::from_array(env, &[0u8; 64]),
             BytesN::from_array(env, &[0u8; 64]),
             BytesN::from_array(env, &[0u8; 64]),
+            BytesN::from_array(env, &[0u8; 64]),
         ],
     }
 }
@@ -101,6 +115,7 @@ fn real_vk(env: &Env) -> VerificationKey {
             bytes_n(env, "vk_ic1"),
             bytes_n(env, "vk_ic2"),
             bytes_n(env, "vk_ic3"),
+            bytes_n(env, "vk_ic4"),
         ],
     }
 }
@@ -145,7 +160,7 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
         initial_vault: BytesN::from_array(env, &[0u8; 32]),
     };
     let usdc_id = cfg.usdc_sac.clone();
-    let router_id = env.register(Router, (&cfg,));
+    let router_id = register_router(env, &cfg);
     let h = Harness {
         router: RouterClient::new(env, &router_id),
         registry: AttestorRegistryClient::new(env, &registry_id),
@@ -154,12 +169,19 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
     };
     h
 }
+fn cap_for(epoch: u64) -> i128 {
+    match epoch {
+        6 => 20_000_000,
+        _ => 10_000_000,
+    }
+}
 fn report_for(env: &Env, epoch: u64, commitment_key: &str, min_ratio_bps: u32) -> Report {
     Report {
         epoch,
         valuation_price: 10_000_000,
         commitment: bytes_n(env, commitment_key),
         min_ratio_bps,
+        max_total_amount: cap_for(epoch),
     }
 }
 fn signers_with(env: &Env, sig_key_name: &str) -> Vec<AttestorSig> {
@@ -177,11 +199,14 @@ fn signals_for(env: &Env, commitment_key: &str, epoch: u64, min_ratio_bps: u32) 
     epoch_bytes[24..].copy_from_slice(&epoch.to_be_bytes());
     let mut ratio_bytes = [0u8; 32];
     ratio_bytes[28..].copy_from_slice(&min_ratio_bps.to_be_bytes());
+    let mut cap_bytes = [0u8; 32];
+    cap_bytes[16..].copy_from_slice(&cap_for(epoch).to_be_bytes());
     vec![
         env,
         bytes_n(env, commitment_key),
         BytesN::from_array(env, &epoch_bytes),
         BytesN::from_array(env, &ratio_bytes),
+        BytesN::from_array(env, &cap_bytes),
     ]
 }
 
@@ -223,7 +248,7 @@ fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
         initial_vault: BytesN::from_array(env, &[0u8; 32]),
     };
     let usdc_id = cfg.usdc_sac.clone();
-    let router_id = env.register(Router, (&cfg,));
+    let router_id = register_router(env, &cfg);
     Harness {
         router: RouterClient::new(env, &router_id),
         registry: AttestorRegistryClient::new(env, &registry_id),
@@ -249,6 +274,7 @@ fn report(env: &Env) -> Report {
         valuation_price: 10_000_000,
         commitment: BytesN::from_array(env, &[0xab; 32]),
         min_ratio_bps: 10_000,
+        max_total_amount: 10_000_000,
     }
 }
 fn sig_key(env: &Env, key: &str) -> BytesN<3309> {
@@ -287,11 +313,14 @@ fn signals(env: &Env, commitment: [u8; 32]) -> Vec<BytesN<32>> {
     let mut ratio = [0u8; 32];
     ratio[30] = 0x27;
     ratio[31] = 0x10; // 10000
+    let mut cap = [0u8; 32];
+    cap[16..].copy_from_slice(&10_000_000i128.to_be_bytes());
     vec![
         env,
         BytesN::from_array(env, &commitment),
         BytesN::from_array(env, &epoch),
         BytesN::from_array(env, &ratio),
+        BytesN::from_array(env, &cap),
     ]
 }
 
@@ -847,7 +876,7 @@ fn register_router_with(env: &Env, mutate: impl FnOnce(&mut RouterConfig)) {
         initial_vault: BytesN::from_array(env, &[0u8; 32]),
     };
     mutate(&mut cfg);
-    env.register(Router, (&cfg,));
+    register_router(env, &cfg);
 }
 
 macro_rules! invalid_router_config_test {
@@ -896,3 +925,126 @@ invalid_router_config_test!(
     constructor_rejects_long_recovery_delay,
     |c: &mut RouterConfig| { c.recovery_delay_secs = 30 * 86_400 + 1 }
 );
+
+fn route_req(env: &Env, nonce: u64) -> RouteRequest {
+    RouteRequest {
+        amount: 10_000_000,
+        dest_domain: 6,
+        vault: BytesN::from_array(env, &[0u8; 32]),
+        nonce,
+        expiry: 1_800_000_000,
+        rail: 0,
+    }
+}
+
+#[test]
+fn attestation_total_cap_blocks_split_routes() {
+    // Epoch-5 cap is 1 USDC total. First 1 USDC route consumes it; a
+    // second 1 USDC route against the same attestation is refused even
+    // though each route is inside the per-route policy cap.
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    let attestation_id = h.router.submit_attestation(
+        &signers_with(&env, "sig_epoch5_ratio10000"),
+        &report_for(&env, 5, "commitment_epoch5", 10_000),
+        &real_proof(&env, 5),
+        &signals_for(&env, "commitment_epoch5", 5, 10_000),
+    );
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&h.router_id, &30_000_000);
+    h.router.route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig"),
+    );
+    let stored = h.router.get_attestation(&attestation_id).unwrap();
+    assert_eq!(stored.max_total_amount, 10_000_000);
+    assert_eq!(stored.routed_total, 10_000_000);
+    let second = h.router.try_route(
+        &attestation_id,
+        &route_req(&env, 2),
+        &sig_key(&env, "route_sig_nonce2"),
+    );
+    assert_eq!(second, Err(Ok(ScrubError::AttestationCapExceeded)));
+}
+
+#[test]
+fn new_epoch_revokes_old_attestation() {
+    // Epoch 6 lands while epoch 5 is still inside its TTL and cap:
+    // routing against epoch 5 must fail as revoked, epoch 6 routes.
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    let old_id = h.router.submit_attestation(
+        &signers_with(&env, "sig_epoch5_ratio10000"),
+        &report_for(&env, 5, "commitment_epoch5", 10_000),
+        &real_proof(&env, 5),
+        &signals_for(&env, "commitment_epoch5", 5, 10_000),
+    );
+    let new_id = h.router.submit_attestation(
+        &signers_with(&env, "sig_epoch6_ratio10000"),
+        &report_for(&env, 6, "commitment_epoch6", 10_000),
+        &real_proof(&env, 6),
+        &signals_for(&env, "commitment_epoch6", 6, 10_000),
+    );
+    assert_eq!(new_id, bytes_n(&env, "attestation_epoch6_id"));
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&h.router_id, &30_000_000);
+    let stale = h
+        .router
+        .try_route(&old_id, &route_req(&env, 1), &sig_key(&env, "route_sig"));
+    assert_eq!(stale, Err(Ok(ScrubError::AttestationRevoked)));
+    h.router.route(
+        &new_id,
+        &route_req(&env, 3),
+        &sig_key(&env, "route_epoch6_sig"),
+    );
+}
+
+#[test]
+#[should_panic]
+fn report_signature_for_other_router_traps() {
+    let env = Env::default();
+    let h = setup_real_vk(&env);
+    h.router.submit_attestation(
+        &signers_with(&env, "sig_epoch5_wrong_router"),
+        &report_for(&env, 5, "commitment_epoch5", 10_000),
+        &real_proof(&env, 5),
+        &signals_for(&env, "commitment_epoch5", 5, 10_000),
+    );
+}
+
+#[test]
+#[should_panic]
+fn report_signature_for_other_network_traps() {
+    let env = Env::default();
+    let h = setup_real_vk(&env);
+    // Same router, different network id (e.g. mainnet): testnet
+    // signatures must not verify.
+    env.ledger().set_network_id([7u8; 32]);
+    h.router.submit_attestation(
+        &signers_with(&env, "sig_epoch5_ratio10000"),
+        &report_for(&env, 5, "commitment_epoch5", 10_000),
+        &real_proof(&env, 5),
+        &signals_for(&env, "commitment_epoch5", 5, 10_000),
+    );
+}
+
+#[test]
+#[should_panic]
+fn route_signature_for_other_router_traps() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    let attestation_id = h.router.submit_attestation(
+        &signers_with(&env, "sig_epoch5_ratio10000"),
+        &report_for(&env, 5, "commitment_epoch5", 10_000),
+        &real_proof(&env, 5),
+        &signals_for(&env, "commitment_epoch5", 5, 10_000),
+    );
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&h.router_id, &30_000_000);
+    h.router.route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig_wrong_router"),
+    );
+}

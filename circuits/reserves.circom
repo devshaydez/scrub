@@ -7,8 +7,14 @@ include "circomlib/circuits/comparators.circom";
 // Scrub reserves circuit (Groth16 / BN254).
 //
 // Private: balances[8], liabilities, salt
-// Public:  epoch, min_ratio_bps
-// Output:  commitment = Poseidon(balances[0..7], liabilities, epoch, salt)
+// Public:  epoch, min_ratio_bps, max_total_amount
+// Output:  commitment = Poseidon(balances[0..7], liabilities, epoch,
+//          max_total_amount, salt)
+//
+// max_total_amount is the total USDC (7-decimal stroops) one attestation
+// may ever route. The circuit proves max_total_amount <= liabilities, so
+// an attestation cannot authorize more outflow in aggregate than the
+// liabilities its reserves cover, however many routes split it up.
 //
 // Proves sum(balances) * 10000 >= liabilities * min_ratio_bps,
 // i.e. reserves cover liabilities at at least min_ratio_bps / 100 percent
@@ -32,6 +38,7 @@ template Reserves() {
     signal input salt;
     signal input epoch;
     signal input min_ratio_bps;
+    signal input max_total_amount;
     signal output commitment;
 
     // Range checks: 64 bits for every balance and for liabilities.
@@ -42,6 +49,14 @@ template Reserves() {
     }
     component liabilitiesBits = Num2Bits(64);
     liabilitiesBits.in <== liabilities;
+
+    // Attestation total cap: range-checked and proved no greater than
+    // liabilities via a 64-bit decomposition of the difference (same
+    // soundness argument as the coverage inequality below).
+    component capBits = Num2Bits(64);
+    capBits.in <== max_total_amount;
+    component capHeadroomBits = Num2Bits(64);
+    capHeadroomBits.in <== liabilities - max_total_amount;
 
     // epoch is a public counter; bound it to 64 bits.
     component epochBits = Num2Bits(64);
@@ -68,15 +83,16 @@ template Reserves() {
     component diffBits = Num2Bits(81);
     diffBits.in <== diff;
 
-    // Commitment binds balances, liabilities, epoch and salt.
-    component poseidon = Poseidon(11);
+    // Commitment binds balances, liabilities, epoch, cap and salt.
+    component poseidon = Poseidon(12);
     for (var i = 0; i < 8; i++) {
         poseidon.inputs[i] <== balances[i];
     }
     poseidon.inputs[8] <== liabilities;
     poseidon.inputs[9] <== epoch;
-    poseidon.inputs[10] <== salt;
+    poseidon.inputs[10] <== max_total_amount;
+    poseidon.inputs[11] <== salt;
     commitment <== poseidon.out;
 }
 
-component main {public [epoch, min_ratio_bps]} = Reserves();
+component main {public [epoch, min_ratio_bps, max_total_amount]} = Reserves();

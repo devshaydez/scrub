@@ -75,12 +75,15 @@ function scStruct(fields) {
 const i128 = (v) => { const b = Buffer.alloc(16); b.writeBigInt64BE(BigInt(v) >> 64n, 0); b.writeBigUInt64BE(BigInt(v) & ((1n << 64n) - 1n), 8); return b; };
 const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(v)); return b; };
 const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32BE(v); return b; };
+// V2 signatures bind network_id (SHA-256 of passphrase) and router.
+const bound = (domain, router) => Buffer.concat([
+  Buffer.from(domain), createHash("sha256").update(PASSPHRASE).digest(), Buffer.from(router)]);
 
-function routeArgs(amount, nonce, attestationIdHex = process.env.DEMO_ATTESTATION_ID) {
+function routeArgs(amount, nonce, attestationIdHex = process.env.DEMO_ATTESTATION_ID, router = process.env.DEMO_ROUTER) {
   const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(process.env.DEMO_VAULT.slice(2), "hex")]);
   const attestationId = Buffer.from(attestationIdHex, "hex");
   const expiry = Math.floor(Date.now() / 1000) + 1800;
-  const msg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), i128(amount), u32(6), vault32,
+  const msg = Buffer.concat([bound("SCRUB:ROUTE:V2", router), i128(amount), u32(6), vault32,
     u64(nonce), u64(expiry), attestationId, u32(0)]);
   const sig = ml_dsa65.sign(msg, Buffer.from(process.env.DEMO_TREASURER_SK, "hex"));
   return [scBytes(attestationId),
@@ -111,6 +114,7 @@ const ERROR_NAMES = {
   11: "AttestationExpired", 18: "InvalidPublicSignals", 19: "PegBroken",
   20: "ThresholdNotMet", 21: "DuplicateSigner",
   24: "EpochReplay", 25: "ReserveRatioTooLow",
+  32: "AttestationCapExceeded", 33: "AttestationRevoked",
 };
 function errorLabel(simError, expected) {
   const m = /Error\(Contract, #(\d+)\)/.exec(simError || "");
@@ -123,15 +127,15 @@ function errorLabel(simError, expected) {
 // checks signatures, then epoch, then the reserve-ratio floor, and only
 // then public signals / ZK proof, so a dummy commitment/proof/signals
 // still reaches the EpochReplay and ReserveRatioTooLow gates by name.
-function attestArgs(epoch, ratioBps) {
+function attestArgs(epoch, ratioBps, router = process.env.DEMO_ROUTER) {
   const valuation = 100_000_000_000n; // any value; blocked before quorum/proof
   const commitment = createHash("sha256").update("demo-break-it").digest();
   const signers = [process.env.DEMO_ATTESTOR1_SK, process.env.DEMO_ATTESTOR2_SK]
     .map((hex, i) => {
       const sk = Buffer.from(hex, "hex");
       const id = i + 1;
-      const msg = Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), u64(epoch),
-        i128(valuation), commitment, u32(id), u32(ratioBps)]);
+      const msg = Buffer.concat([bound("SCRUB:REPORT:V2", router), u64(epoch),
+        i128(valuation), commitment, u32(id), u32(ratioBps), i128(100_000_000)]);
       return scStruct({ attestor_id: scU32(id),
         public_key: scBytes(Buffer.from(ml_dsa65.getPublicKey(sk))),
         signature: scBytes(Buffer.from(ml_dsa65.sign(msg, sk))) });
@@ -139,10 +143,10 @@ function attestArgs(epoch, ratioBps) {
   const zero32 = Buffer.alloc(32);
   return [scVec(signers),
     scStruct({ epoch: scU64(epoch), valuation_price: scI128(valuation),
-      commitment: scBytes(commitment), min_ratio_bps: scU32(ratioBps) }),
+      commitment: scBytes(commitment), min_ratio_bps: scU32(ratioBps), max_total_amount: scI128(100_000_000) }),
     scStruct({ a: scBytes(Buffer.alloc(64)), b: scBytes(Buffer.alloc(128)),
       c: scBytes(Buffer.alloc(64)) }),
-    scVec([scBytes(zero32), scBytes(zero32), scBytes(zero32)])];
+    scVec([scBytes(zero32), scBytes(zero32), scBytes(zero32), scBytes(zero32)])];
 }
 
 // Submit a transaction expected to fail on-chain so the failure itself is
@@ -204,7 +208,7 @@ async function breakIt(kp, action) {
     router = process.env.DEMO_TEST_ROUTER; fn = "route";
     let nonce = Math.floor(Date.now() / 1000);
     while ((await simulate(kp, "nonce_used", [scU64(nonce)], router)).value) nonce++;
-    args = routeArgs(AMOUNT, nonce, process.env.DEMO_TEST_ATTESTATION_ID);
+    args = routeArgs(AMOUNT, nonce, process.env.DEMO_TEST_ATTESTATION_ID, router);
     expected = "PegBroken #19";
   }
   const r = await invokeExpectFail(kp, router, fn, args,
@@ -234,8 +238,25 @@ async function invoke(kp, fn, args) {
   return { hash: sent.hash, value: result.returnValue ? StellarSdk.scValToNative(result.returnValue) : null };
 }
 
+// The burn transaction return value IS the routeId the router computed.
+// Credit only when the supplied pair matches on-chain: a mismatched or
+// invented routeId must never be credited against someone else's burn.
+export function burnMatchesRoute(txResult, routeId) {
+  if (!txResult || txResult.status !== "SUCCESS" || !txResult.returnValue) return false;
+  const value = StellarSdk.scValToNative(txResult.returnValue);
+  return Buffer.from(value).toString("hex") === String(routeId).toLowerCase();
+}
 async function status(burnTx, routeId) {
   const out = { iris: "pending", mintTx: null, creditTx: null, supplyTx: null };
+  if (!/^[0-9a-fA-F]{64}$/.test(burnTx) || !/^[0-9a-fA-F]{64}$/.test(routeId)) {
+    return { ...out, error: "burnTx and routeId must be 64-char hex", complete: false };
+  }
+  const burn = await server.getTransaction(burnTx);
+  if (!burnMatchesRoute(burn, routeId)) {
+    return { ...out, error: "burnTx does not match routeId on-chain; nothing credited",
+      burnStatus: burn?.status ?? null, complete: false };
+  }
+  out.burnVerified = true;
   try {
     const iris = await (await fetch(
       `https://iris-api-sandbox.circle.com/v2/messages/27?transactionHash=${burnTx}`)).json();

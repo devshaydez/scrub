@@ -5,6 +5,7 @@
 import fs from "fs";
 import path from "path";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
+import { recoveryMessage } from "./messages.mjs";
 import { ROOT, getDeployer, adminKeys, invokeAdmin, invokeAdminExpectFail, simulate, simulateRaw, scAddress, scBytes, scU64, scI128 } from "./lib.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
@@ -23,12 +24,7 @@ console.log("proposal", proposalId, "execute_after", executeAfter);
 
 // Treasurer signs the exact stored proposal; early execution must still fail.
 const treasurer = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/treasurer.json"), "utf8"));
-const parts = [Buffer.from("ROUTER:RECOVERY:V1")];
-const idb = Buffer.alloc(8); idb.writeBigUInt64BE(BigInt(proposalId)); parts.push(idb);
-parts.push(Buffer.from(recipient));
-const amt = Buffer.alloc(16); amt.writeBigUInt64BE(BigInt(amount), 8); parts.push(amt);
-const after = Buffer.alloc(8); after.writeBigUInt64BE(BigInt(executeAfter)); parts.push(after);
-const sig = ml_dsa65.sign(Buffer.concat(parts), Buffer.from(treasurer.secretKey, "hex"));
+const sig = ml_dsa65.sign(recoveryMessage(router, proposalId, recipient, amount, executeAfter), Buffer.from(treasurer.secretKey, "hex"));
 const footprint = await simulateRaw(adminKeys().account, router, "propose_recovery", [scAddress(recipient), scI128(amount)]);
 const early = await invokeAdminExpectFail(router, "execute_recovery",
   [scU64(proposalId), scBytes(Buffer.from(sig))], "recovery execute too early", footprint);

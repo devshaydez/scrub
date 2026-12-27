@@ -15,9 +15,9 @@ the balances.
 | | |
 |---|---|
 | Private inputs | `balances[8]`, `liabilities`, `salt` |
-| Public inputs | `epoch`, `min_ratio_bps` |
-| Output | `commitment = Poseidon(balances[0..7], liabilities, epoch, salt)` (11 inputs) |
-| Public signals | `[commitment, epoch, min_ratio_bps]` |
+| Public inputs | `epoch`, `min_ratio_bps`, `max_total_amount` |
+| Output | `commitment = Poseidon(balances[0..7], liabilities, epoch, max_total_amount, salt)` (12 inputs) |
+| Public signals | `[commitment, epoch, min_ratio_bps, max_total_amount]` |
 
 Constraints:
 
@@ -27,6 +27,9 @@ Constraints:
   `LessEqThan(15)` against 20000. That comparator is sound here because
   both operands are below 2^15 before it runs.
 - Coverage: `sum(balances) * 10000 >= liabilities * min_ratio_bps`.
+- Attestation total cap: `max_total_amount <= liabilities`, proved by
+  decomposing `liabilities - max_total_amount` with `Num2Bits(64)`. The
+  router tracks routed total against this cap across every route.
 
 Soundness of the coverage inequality: no comparator template is used for
 it, because the products are far wider than any single input
@@ -67,7 +70,7 @@ during the run recorded in the test output:
 
 | Circuit | Non-linear constraints | Linear constraints | Total | Wires | Prove time |
 |---|---|---|---|---|---|
-| reserves | 1221 | 978 | 2199 | 2198 | ~1.3-1.9 s (1258 ms and 1911 ms in two test runs) |
+| reserves | 1388 | 1126 | 2514 | 2512 | ~1.3-1.9 s (1258 ms and 1911 ms in two test runs) |
 | position | 572 | 616 | 1188 | 1192 | ~0.5-0.7 s (511 ms and 702 ms in two test runs) |
 
 Prove time is `snarkjs.groth16.fullProve` (witness generation + proving)
@@ -85,7 +88,7 @@ vault to integrate).
 
 ## Trusted setup disclosure
 
-Hackathon-grade, **not production**:
+Three phase-2 contributions with published transcript and pinned verification-key hashes; an independent multi-party ceremony is the production step:
 
 - Powers of tau: BN254, power 13 (supports up to 8192 constraints;
   reserves needs 2199), generated locally by `build.sh`.

@@ -42,6 +42,8 @@ pub enum ScrubError {
     AdminChangeTooEarly = 29,
     AdminChangeTimelocked = 30,
     AttestorExists = 31,
+    AttestationCapExceeded = 32,
+    AttestationRevoked = 33,
 }
 // Note: there is deliberately no BadSignature error. CAP-87
 // env.crypto().ml_dsa_65_verify panics/traps on an invalid signature.
@@ -57,6 +59,11 @@ pub struct Report {
     pub valuation_price: i128,
     pub commitment: BytesN<32>,
     pub min_ratio_bps: u32,
+    /// Total USDC stroops this attestation may ever route, across every
+    /// route against it. The reserves circuit proves this is no greater
+    /// than the liabilities the reserves cover, and the router tracks
+    /// the routed total against it (`AttestationCapExceeded` #32).
+    pub max_total_amount: i128,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -124,22 +131,38 @@ pub struct QuorumResult {
     pub peg_readings: Vec<OracleReading>,
 }
 
-/// REPORT message: "ROUTER:REPORT:V1" || epoch u64BE || valuation i128BE ||
-/// commitment 32B || attestor_id u32BE || min_ratio_bps u32BE (80 bytes)
+/// Signature domain binding shared by every router authorization:
+/// domain || network_id (SHA-256 of the Stellar network passphrase, from
+/// the ledger) || router contract address strkey. A signature made for
+/// one network or one router instance can never verify on another, so
+/// testnet signatures cannot replay on mainnet and a signature for a
+/// sandbox router cannot move the production treasury.
+fn bound_domain(env: &Env, domain: &[u8]) -> Bytes {
+    let mut msg = Bytes::from_slice(env, domain);
+    msg.extend_from_slice(&env.ledger().network_id().to_array());
+    msg.append(&env.current_contract_address().to_string().to_bytes());
+    msg
+}
+
+/// REPORT message: "SCRUB:REPORT:V2" || network_id 32B || router strkey ||
+/// epoch u64BE || valuation i128BE || commitment 32B || attestor_id u32BE ||
+/// min_ratio_bps u32BE || max_total_amount i128BE
 pub fn report_message(env: &Env, report: &Report, attestor_id: u32) -> Bytes {
-    let mut msg = Bytes::from_slice(env, b"ROUTER:REPORT:V1");
+    let mut msg = bound_domain(env, b"SCRUB:REPORT:V2");
     msg.extend_from_slice(&report.epoch.to_be_bytes());
     msg.extend_from_slice(&report.valuation_price.to_be_bytes());
     msg.extend_from_slice(&report.commitment.to_array());
     msg.extend_from_slice(&attestor_id.to_be_bytes());
     msg.extend_from_slice(&report.min_ratio_bps.to_be_bytes());
+    msg.extend_from_slice(&report.max_total_amount.to_be_bytes());
     msg
 }
 
-/// ROUTE message: "ROUTER:ROUTE:V1" || amount i128BE || dest_domain u32BE ||
-/// vault 32B || nonce u64BE || expiry u64BE || attestation_id 32B || rail u32BE (119 bytes)
+/// ROUTE message: "SCRUB:ROUTE:V2" || network_id 32B || router strkey ||
+/// amount i128BE || dest_domain u32BE || vault 32B || nonce u64BE ||
+/// expiry u64BE || attestation_id 32B || rail u32BE
 pub fn route_message(env: &Env, req: &RouteRequest, attestation_id: &BytesN<32>) -> Bytes {
-    let mut msg = Bytes::from_slice(env, b"ROUTER:ROUTE:V1");
+    let mut msg = bound_domain(env, b"SCRUB:ROUTE:V2");
     msg.extend_from_slice(&req.amount.to_be_bytes());
     msg.extend_from_slice(&req.dest_domain.to_be_bytes());
     msg.extend_from_slice(&req.vault.to_array());
@@ -150,9 +173,10 @@ pub fn route_message(env: &Env, req: &RouteRequest, attestation_id: &BytesN<32>)
     msg
 }
 
-/// RECOVERY message: "ROUTER:RECOVERY:V1" || proposal_id u64BE ||
-/// recipient strkey ASCII || amount i128BE || execute_after u64BE.
-/// The treasurer signs this only for the exact proposal stored on-chain.
+/// RECOVERY message: "SCRUB:RECOVERY:V2" || network_id 32B || router
+/// strkey || proposal_id u64BE || recipient strkey ASCII || amount
+/// i128BE || execute_after u64BE. The treasurer signs this only for the
+/// exact proposal stored on-chain in this router on this network.
 pub fn recovery_message(
     env: &Env,
     proposal_id: u64,
@@ -160,11 +184,20 @@ pub fn recovery_message(
     amount: i128,
     execute_after: u64,
 ) -> Bytes {
-    let mut msg = Bytes::from_slice(env, b"ROUTER:RECOVERY:V1");
+    let mut msg = bound_domain(env, b"SCRUB:RECOVERY:V2");
     msg.extend_from_slice(&proposal_id.to_be_bytes());
     msg.append(&recipient.to_string().to_bytes());
     msg.extend_from_slice(&amount.to_be_bytes());
     msg.extend_from_slice(&execute_after.to_be_bytes());
+    msg
+}
+
+/// Treasurer-rotation proof of possession, bound to this network and
+/// router: "SCRUB:TREASURER:REGISTER:V2" || network_id || router strkey ||
+/// new_treasurer_pk.
+pub fn treasurer_possession_message(env: &Env, new_treasurer_pk: &BytesN<1952>) -> Bytes {
+    let mut msg = bound_domain(env, b"SCRUB:TREASURER:REGISTER:V2");
+    msg.extend_from_slice(&new_treasurer_pk.to_array());
     msg
 }
 

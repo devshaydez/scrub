@@ -112,50 +112,47 @@ are big-endian. No length prefixes, no padding except the vault field. Domain
 separators are raw UTF-8 with no NUL terminator. ML-DSA-65 signing uses the
 empty FIPS 204 context string (confirmed against the deployed contracts; see resolved ambiguities below).
 
-### REPORT (attestor signs) — 80 bytes
+### REPORT (attestor signs) — 183 bytes, bound to network and router
 
 | Offset | Length | Field |
 | --- | --- | --- |
-| 0 | 16 | `"ROUTER:REPORT:V1"` UTF-8 |
-| 16 | 8 | `epoch` u64 BE |
-| 24 | 16 | `valuation_price` i128 BE, scaled 1e7 (e.g. USDC/USD 1.0000000 = 10000000) |
-| 40 | 32 | `commitment` (Poseidon commitment from the reserves circuit) |
-| 72 | 4 | `attestor_id` u32 BE |
-| 76 | 4 | `min_ratio_bps` u32 BE (bound into the signature) |
+| 0 | 15 | `"SCRUB:REPORT:V2"` UTF-8 |
+| 15 | 32 | `network_id` (SHA-256 of the Stellar network passphrase) |
+| 47 | 56 | `router` contract strkey UTF-8 |
+| 103 | 8 | `epoch` u64 BE |
+| 111 | 16 | `valuation_price` i128 BE, scaled 1e7 |
+| 127 | 32 | `commitment` (Poseidon commitment from the reserves circuit) |
+| 159 | 4 | `attestor_id` u32 BE |
+| 163 | 4 | `min_ratio_bps` u32 BE (bound into the signature) |
+| 167 | 16 | `max_total_amount` i128 BE (proved attestation total cap, stroops) |
 
-Golden example (epoch 1, valuation 1.0000000, commitment `00…01`, attestor 7),
-asserted in `test/messages.test.js`:
+Golden example asserted in `test/messages.test.js` (router
+`CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK`, epoch 1,
+valuation 1.0000000, commitment `00…01`, attestor 7, cap 100000000):
 
 ```
-524f555445523a5245504f52543a5631 0000000000000001
-00000000000000000000000000989680
-0000000000000000000000000000000000000000000000000000000000000001
-00000007 00003a98
+53435255423a5245504f52543a5632cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd4724343564f5041345a5137473754495457525951513442344747553546345a41505633425a32564347413349565a434f554e3337415348524b00000000000000010000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000010000000700003a9800000000000000000000000005f5e100
 ```
 
-### ROUTE (treasurer signs) — 119 bytes
+### ROUTE (treasurer signs) — 206 bytes, bound to network and router
 
 | Offset | Length | Field |
 | --- | --- | --- |
-| 0 | 15 | `"ROUTER:ROUTE:V1"` UTF-8 |
-| 15 | 16 | `amount` i128 BE, scaled 1e7 |
-| 31 | 4 | `dest_domain` u32 BE (CCTP domain; Base Sepolia = 6, Stellar = 27) |
-| 35 | 32 | `vault` EVM address (20 bytes) left-padded with 12 zero bytes, as CCTP encodes `mintRecipient` |
-| 67 | 8 | `nonce` u64 BE |
-| 75 | 8 | `expiry` u64 BE, Unix seconds |
-| 83 | 32 | `attestation_id` (id of the stored attestation this route relies on) |
-| 115 | 4 | `rail` u32 BE (bound into the signature; only 0 = CCTP settles, others revert `RailNotAllowed` #22) |
+| 0 | 14 | `"SCRUB:ROUTE:V2"` UTF-8 |
+| 14 | 32 | `network_id` (SHA-256 of the Stellar network passphrase) |
+| 46 | 56 | `router` contract strkey UTF-8 |
+| 102 | 16 | `amount` i128 BE, scaled 1e7 |
+| 118 | 4 | `dest_domain` u32 BE (CCTP domain; Base Sepolia = 6, Stellar = 27) |
+| 122 | 32 | `vault` EVM address left-padded with 12 zero bytes |
+| 154 | 8 | `nonce` u64 BE |
+| 162 | 8 | `expiry` u64 BE, Unix seconds |
+| 170 | 32 | `attestation_id` |
+| 202 | 4 | `rail` u32 BE (only 0 = CCTP settles) |
 
-Golden example (amount 10.5000000, domain 6, vault `0x1111…1111`, nonce 42,
-expiry 1893456000, attestation `abab…ab`), asserted in `test/messages.test.js`:
+Golden example asserted in `test/messages.test.js`:
 
 ```
-524f555445523a524f5554453a5631 00000000000000000000000006422c40
-00000006
-0000000000000000000000001111111111111111111111111111111111111111
-000000000000002a 0000000070dbd880
-abababababababababababababababababababababababababababababababab
-00000000
+53435255423a524f5554453a5632cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd4724343564f5041345a5137473754495457525951513442344747553546345a41505633425a32564347413349565a434f554e3337415348524b00000000000000000000000006422c40000000060000000000000000000000001111111111111111111111111111111111111111000000000000002a0000000070dbd880abababababababababababababababababababababababababababababababab00000000
 ```
 
 ### Scaling note

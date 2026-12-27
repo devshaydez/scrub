@@ -15,9 +15,9 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const ALLOWLIST = new Set([
   // docs/CEREMONY_TRANSCRIPT.md phase-2 contribution hashes (not txs).
-  "8f6e62a4c75ccc07c99a272bcbad625bdd603715e6a4bf19e681efad8d43dcb0",
+  "4df9e3a22be31e64aa29a8c92e35ab1143d51df5ee619115d5ffeff4c9ab3fcb",
   "ada7a2100242b87c7a94350f6654a879c7c2d2a8c9fe142a7897e9f0a3ef2022",
-  "91b4a70f372d6699b5c18fa0e0a7945a6af0e0dcf7928e7cd7f689de5d6c753b",
+  "1d14e5e082c9109c4b6fa3883e2083540d4899c1954b49b7067e7ade8c42302b",
   "092e5059a8591059658a1174a2bb8953a480c977a3d062a833dfeb7fd144b0c1",
   // External mainnet addresses for the read-only Reflector check
   // (scripts/mainnet-readonly.mjs); NOT Scrub deployments. Scrub is

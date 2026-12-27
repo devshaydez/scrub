@@ -93,12 +93,16 @@ d.gates = {
   bandReader: "unavailable, archived testnet instance",
   usdcPegGate: `real, Reflector + RedStone USDC/USD 0.99-1.01 fail closed PegBroken #19, route ${H.burnTx}`,
   adminHardening: "real, loosening changes timelocked 48h with guardian veto, admin is a 2-of-2 Stellar multisig account, tightening instant",
+  attestationCap: "real, circuit proves max_total_amount <= liabilities, router tracks routed_total, AttestationCapExceeded #32",
+  epochRevocation: "real, route only against latest epoch, AttestationRevoked #33",
+  signatureBinding: "real, ML-DSA-65 messages bind network_id and router address (V2)",
+  burnRouteMatch: "real, burn tx return value checked against routeId before credit (demo backend, headline script, CLI verify)",
 };
 d.cpu = { submit_attestation: H.attestCpu, route_rail_0: H.burnCpu };
 d.thresholdAttestors = { ...d.thresholdAttestors, attestTx: H.attestTx, routeTx: H.burnTx };
-d.tests = { total: 157, contract: 52, cli: 22, circuit: 46, evm: 29, ops: 8 };
+d.tests = { total: 180, contract: 73, cli: 22, circuit: 48, evm: 29, ops: 8 };
 if (H.oraclePricesAtAttest && H.attestMeta) H.oraclePricesAtAttest.readAtUtc = H.attestMeta.createdAtUtc;
-d.previousDeployment = "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-25 after admin hardening (timelocked loosening changes, guardian veto, 2-of-2 multisig admin), timelocked recovery, epoch monotonicity and reserve ratio floor fixes";
+d.previousDeployment = "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-27 closing attestation holes (proved total cap, new epoch revokes old, network/router-bound signatures, burn-route match), on top of admin hardening, timelocked recovery, epoch monotonicity and reserve ratio floor";
 if (d.yieldReadBack) {
   d.yield = { ...d.yield, readBack: d.yieldReadBack, stateAfterSupply: H.stateAfterSupply };
 }

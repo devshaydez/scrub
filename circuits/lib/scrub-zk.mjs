@@ -20,7 +20,7 @@
 //
 // Public signal order (snarkjs puts outputs first, then public inputs
 // in declaration order):
-//   reserves: [commitment, epoch, min_ratio_bps]
+//   reserves: [commitment, epoch, min_ratio_bps, max_total_amount]
 //   position: [commitment, nullifier, amount, recipient]
 
 import { buildPoseidon } from "circomlibjs";
@@ -53,12 +53,13 @@ export async function poseidonHash(inputs) {
   return poseidon.F.toString(hash);
 }
 
-/** commitment = Poseidon(balances[0..7], liabilities, epoch, salt) */
-export async function computeReservesCommitment({ balances, liabilities, epoch, salt }) {
+/** commitment = Poseidon(balances[0..7], liabilities, epoch, max_total_amount, salt) */
+export async function computeReservesCommitment({ balances, liabilities, epoch, salt, max_total_amount }) {
   if (!Array.isArray(balances) || balances.length !== 8) {
     throw new Error("balances must be an array of exactly 8 elements");
   }
-  return poseidonHash([...balances, liabilities, epoch, salt]);
+  if (max_total_amount === undefined) throw new Error("max_total_amount is required");
+  return poseidonHash([...balances, liabilities, epoch, max_total_amount, salt]);
 }
 
 /** commitment = Poseidon(secret, amount, salt) */
@@ -149,6 +150,7 @@ function normaliseReservesInput(input) {
     salt: String(input.salt),
     epoch: String(input.epoch),
     min_ratio_bps: String(input.min_ratio_bps),
+    max_total_amount: String(input.max_total_amount),
   };
 }
 
@@ -163,7 +165,7 @@ function normalisePositionInput(input) {
 
 /**
  * Generate a reserves proof.
- * input: { balances[8], liabilities, salt, epoch, min_ratio_bps }
+ * input: { balances[8], liabilities, salt, epoch, min_ratio_bps, max_total_amount }
  * Returns { proof, publicSignals, commitment, formatted } where
  * formatted is formatProofForSoroban(proof, publicSignals).
  * Throws if the witness cannot be generated (e.g. reserves too low).

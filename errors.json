@@ -187,6 +187,18 @@
       "name": "AttestorExists",
       "message": "That attestor_id is already registered; adding it again would overwrite the existing key.",
       "nextAction": "Use a fresh attestor_id, or rotate the existing attestor key with propose_rotate_key."
+    },
+    {
+      "code": 32,
+      "name": "AttestationCapExceeded",
+      "message": "This attestation has already routed its proved total cap.",
+      "nextAction": "Submit a fresh attestation with a new proved cap, then sign the route against it."
+    },
+    {
+      "code": 33,
+      "name": "AttestationRevoked",
+      "message": "A newer attestation epoch replaced this one.",
+      "nextAction": "Sign the route against the latest attestation epoch."
     }
   ]
 }

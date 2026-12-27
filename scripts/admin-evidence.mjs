@@ -11,6 +11,7 @@ import {
   ROOT, getDeployer, adminKeys, invokeAdmin, invokeAdminExpectFail, invokeGuardian,
   simulate, simulateRaw, scBytes, scU64, scI128,
 } from "./lib.mjs";
+import { treasurerPossessionMessage } from "./messages.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
 const d = JSON.parse(fs.readFileSync(deploymentsPath, "utf8"));
@@ -19,11 +20,10 @@ const deployer = await getDeployer();
 
 // Attacker treasurer key the stolen admin would install. Rotation
 // proposals require proof of possession of the new key:
-// ML-DSA-65 sign of "SCRUB:TREASURER:REGISTER:V1" || new_pk.
+// ML-DSA-65 sign of the network- and router-bound possession message.
 const attacker = ml_dsa65.keygen();
 const possessionSig = ml_dsa65.sign(
-  Buffer.concat([Buffer.from("SCRUB:TREASURER:REGISTER:V1"), Buffer.from(attacker.publicKey)]),
-  attacker.secretKey);
+  treasurerPossessionMessage(router, Buffer.from(attacker.publicKey)), attacker.secretKey);
 const rotationArgs = [scBytes(Buffer.from(attacker.publicKey)), scBytes(Buffer.from(possessionSig))];
 const proposed = await invokeAdmin(router, "propose_treasurer_rotation",
   rotationArgs, "admin propose treasurer rotation (attack)");

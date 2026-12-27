@@ -10,28 +10,26 @@ import {
   parseScaled1e7,
 } from '../src/messages.js';
 
-test('REPORT message layout is deterministic (golden hex, 80 bytes)', () => {
+const ROUTER = 'CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK';
+test('REPORT message layout is deterministic (golden hex, 183 bytes)', () => {
   const msg = buildReportMessage({
+    router: ROUTER,
     epoch: 1,
     valuationPriceScaled: 10_000_000n, // 1.0000000 scaled 1e7
     commitment: '00'.repeat(31) + '01',
     attestorId: 7,
+    maxTotalAmount: 100_000_000n,
   });
-  assert.equal(msg.length, 80);
+  assert.equal(msg.length, 183);
   assert.equal(
     bytesToHex(msg),
-    // "ROUTER:REPORT:V1" || epoch u64 BE || valuation i128 BE || commitment 32B || attestor_id u32 BE || min_ratio_bps u32 BE (default 15000)
-    '524f555445523a5245504f52543a5631' +
-      '0000000000000001' +
-      '00000000000000000000000000989680' +
-      '0000000000000000000000000000000000000000000000000000000000000001' +
-      '00000007' +
-      '00003a98',
+    '53435255423a5245504f52543a5632cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd4724343564f5041345a5137473754495457525951513442344747553546345a41505633425a32564347413349565a434f554e3337415348524b00000000000000010000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000010000000700003a9800000000000000000000000005f5e100',
   );
 });
 
-test('ROUTE message layout is deterministic (golden hex, 119 bytes)', () => {
+test('ROUTE message layout is deterministic (golden hex, 206 bytes)', () => {
   const msg = buildRouteMessage({
+    router: ROUTER,
     amountScaled: 105_000_000n, // 10.5000000 scaled 1e7
     destDomain: 6, // Base Sepolia CCTP domain
     vault: '0x1111111111111111111111111111111111111111',
@@ -39,25 +37,17 @@ test('ROUTE message layout is deterministic (golden hex, 119 bytes)', () => {
     expiry: 1_893_456_000,
     attestationId: 'ab'.repeat(32),
   });
-  assert.equal(msg.length, 119);
+  assert.equal(msg.length, 206);
   assert.equal(
     bytesToHex(msg),
-    // "ROUTER:ROUTE:V1" || amount i128 BE || dest_domain u32 BE || vault padded 32B
-    // || nonce u64 BE || expiry u64 BE || attestation_id 32B || rail u32 BE (default 0)
-    '524f555445523a524f5554453a5631' +
-      '00000000000000000000000006422c40' +
-      '00000006' +
-      '0000000000000000000000001111111111111111111111111111111111111111' +
-      '000000000000002a' +
-      '0000000070dbd880' +
-      'ab'.repeat(32) +
-      '00000000',
+    '53435255423a524f5554453a5632cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd4724343564f5041345a5137473754495457525951513442344747553546345a41505633425a32564347413349565a434f554e3337415348524b00000000000000000000000006422c40000000060000000000000000000000001111111111111111111111111111111111111111000000000000002a0000000070dbd880abababababababababababababababababababababababababababababababab00000000',
   );
 });
 
 test('domain separators differ so report and route signatures cannot be replayed across contexts', () => {
-  const report = buildReportMessage({ epoch: 0, valuationPriceScaled: 0n, commitment: '00'.repeat(32), attestorId: 0 });
+  const report = buildReportMessage({ router: ROUTER, epoch: 0, valuationPriceScaled: 0n, commitment: '00'.repeat(32), attestorId: 0, maxTotalAmount: 0n });
   const route = buildRouteMessage({
+    router: ROUTER,
     amountScaled: 0n,
     destDomain: 6,
     vault: '0x0000000000000000000000000000000000000000',
@@ -65,8 +55,13 @@ test('domain separators differ so report and route signatures cannot be replayed
     expiry: 0,
     attestationId: '00'.repeat(32),
   });
-  assert.equal(new TextDecoder().decode(report.slice(0, 16)), 'ROUTER:REPORT:V1');
-  assert.equal(new TextDecoder().decode(route.slice(0, 15)), 'ROUTER:ROUTE:V1');
+  assert.equal(new TextDecoder().decode(report.slice(0, 15)), 'SCRUB:REPORT:V2');
+  assert.equal(new TextDecoder().decode(route.slice(0, 14)), 'SCRUB:ROUTE:V2');
+  // Bound to network and router: changing either changes the message.
+  const otherRouter = buildReportMessage({ router: 'CB76NPVZT4PIB57ACIRYASH2HPLYDOK3ABCXI2JAGYZEMGOBBI27W3XB', epoch: 0, valuationPriceScaled: 0n, commitment: '00'.repeat(32), attestorId: 0, maxTotalAmount: 0n });
+  const otherNetwork = buildReportMessage({ router: ROUTER, networkPassphrase: 'Public Global Stellar Network ; September 2015', epoch: 0, valuationPriceScaled: 0n, commitment: '00'.repeat(32), attestorId: 0, maxTotalAmount: 0n });
+  assert.notEqual(bytesToHex(otherRouter), bytesToHex(report));
+  assert.notEqual(bytesToHex(otherNetwork), bytesToHex(report));
 });
 
 test('i128 big-endian two complement encoding', () => {
@@ -96,11 +91,11 @@ test('padEvmAddress left-pads 20-byte address to 32 bytes', () => {
 
 test('field validation rejects wrong widths', () => {
   assert.throws(
-    () => buildReportMessage({ epoch: -1, valuationPriceScaled: 0n, commitment: '00'.repeat(32), attestorId: 1 }),
+    () => buildReportMessage({ router: ROUTER, epoch: -1, valuationPriceScaled: 0n, commitment: '00'.repeat(32), attestorId: 1, maxTotalAmount: 0n }),
     /outside u64 range/,
   );
   assert.throws(
-    () => buildReportMessage({ epoch: 1, valuationPriceScaled: 0n, commitment: '00'.repeat(31), attestorId: 1 }),
+    () => buildReportMessage({ router: ROUTER, epoch: 1, valuationPriceScaled: 0n, commitment: '00'.repeat(31), attestorId: 1, maxTotalAmount: 0n }),
     /expected 32 bytes/,
   );
 });

@@ -15,9 +15,9 @@ const NOT_CLAIMED = [
   'Quantum-private: ML-DSA-65 authenticates, but Groth16 on BN254 is not post-quantum for balance privacy.',
   'Private yield: commitment positions hide ownership mapping, while vault totals and hashes remain public.',
   'Trustless off-chain solvency: the proof shows attestors\' stated balances cover liabilities.',
-  'Mainnet readiness, independent security audit, or production multi-party trusted setup.',
+  'Production gates: external audit and an independent multi-party trusted-setup ceremony gate mainnet.',
   'Axelar and LayerZero as settlement: both carry the route ID as an audit trail only.',
-  'Customers, partnerships, or commercial traction: any fund profile named is illustrative market context.',
+  'Target market: tokenized funds issuing on Stellar whose treasurers move USDC to a yield venue; funds named are market examples.',
 ];
 
 const FAQS = [
@@ -35,7 +35,7 @@ const FAQS = [
   },
   {
     q: 'Can transfers be stopped in an emergency?',
-    a: 'Yes. While paused, attestations and routes revert with Paused #9. On testnet the admin is a single deployer key; production requires multisig and timelock governance.',
+    a: 'Yes. While paused, attestations and routes revert with Paused #9. Admin is a 2-of-2 multisig; loosening changes are timelocked 48h with guardian veto.',
   },
   {
     q: 'How do funds leave the vault?',
@@ -46,8 +46,8 @@ const FAQS = [
     a: 'Circle\'s CCTP forwarding fee took 0.06 USDC from the minted amount on testnet (paid to the Circle forwarding relayer covering Base Sepolia gas). Scrub itself charged zero fees.',
   },
   {
-    q: 'Is this audited or ready for mainnet funds?',
-    a: 'No. This is a hackathon build running on public testnets with small test amounts, no audit, and a hackathon-grade trusted setup (three non-independent phase-2 contributions).',
+    q: 'What security work is done, and what gates mainnet?',
+    a: 'Internal security work is evidenced: tests, property sweeps, bad routes blocked live, CI dependency and static audits, and an audit packet prepared for an independent auditor. External audit and an independent multi-party ceremony gate mainnet.',
   },
   {
     q: 'What would a testnet pilot involve?',
@@ -72,9 +72,9 @@ export function LimitsScreen({ screen }) {
   return (
     <ScreenFrame screen={screen}>
       <header className="screen-head">
-        <h1 id="limits-title">What is real, and what is not claimed.</h1>
+        <h1 id="limits-title">What is proven, and where the boundaries are.</h1>
         <p className="screen-head__lead">
-          Scrub runs on public testnets (Stellar testnet, Base Sepolia, Arbitrum Sepolia) with small test amounts. Every caveat below is disclosed plainly rather than buried.
+          Proven on Stellar, Base Sepolia and Arbitrum Sepolia testnets; every boundary below is stated plainly.
         </p>
       </header>
 
@@ -94,7 +94,7 @@ export function LimitsScreen({ screen }) {
         </article>
 
         <article className="limits-card limits-card--not">
-          <h2>Explicitly not claimed</h2>
+          <h2>Scope boundaries</h2>
           <ul>
             {NOT_CLAIMED.map((item) => (
               <li key={item}>
@@ -110,10 +110,10 @@ export function LimitsScreen({ screen }) {
 
       <Tech summary="Known technical limits in the deployed contracts" className="tech--block">
         <p>
-          Initial attestors are fixed in the registry constructor with possession proofs; adding or rotating attestors is timelocked with guardian veto. Distinctness remains an off-chain trust assumption. Quorum limit changes are bounded on-chain and emit events, and loosening changes are timelocked 48h with guardian veto; admin is a 2-of-2 multisig, though one operator holds the keys on testnet. Contracts self-extend TTL on use, while idle contracts need keepalive before TTL expiry. Groth16 G1 and IC points are validated on-chain; G2 validation relies on Soroban&rsquo;s pairing host function. DIA, Pyth, and Band are not in the live quorum.
+          Initial attestors are fixed in the registry constructor with possession proofs; adding or rotating attestors is timelocked with guardian veto. Distinctness remains an off-chain trust assumption. Quorum limit changes are bounded on-chain and emit events, and loosening changes are timelocked 48h with guardian veto; admin is a 2-of-2 multisig with 48h timelock and guardian veto; on testnet one operator holds the keys, and a pilot assigns them to separate operators. Contracts self-extend TTL on use, while idle contracts need keepalive before TTL expiry. Groth16 G1 and IC points are validated on-chain; G2 validation relies on Soroban&rsquo;s pairing host function. DIA, Pyth, and Band are not in the live quorum.
         </p>
         <p>
-          <ExtLink href="https://github.com/devshaydez/scrub#scope-what-is-real-and-what-is-not-claimed">Read the full scope in README.md</ExtLink>
+          <ExtLink href="https://github.com/devshaydez/scrub#scope-and-trust-boundaries">Read the full scope in README.md</ExtLink>
         </p>
       </Tech>
 

@@ -87,7 +87,13 @@ export function normalizeReport(report) {
     throw new Error('report.valuation_price (decimal) or report.valuation_price_scaled (integer) is required');
   }
   const commitment = fixedBytes(report.commitment, 32, 'commitment');
-  return { epoch, attestorId, valuationPriceScaled, commitment };
+  const router = report.router;
+  if (!router) throw new Error('report.router (contract address the signature binds to) is required');
+  const maxTotalAmount = report.max_total_amount ?? report.maxTotalAmount;
+  if (maxTotalAmount === undefined) throw new Error('report.max_total_amount (proved attestation total cap, stroops) is required');
+  return { router, epoch, attestorId, valuationPriceScaled, commitment,
+    minRatioBps: report.min_ratio_bps ?? report.minRatioBps ?? 15000,
+    maxTotalAmount: BigInt(maxTotalAmount) };
 }
 
 export function signReport(report, keypair) {
@@ -104,7 +110,7 @@ export async function cmdAttest({ reportPath, keyPath = null, deploymentsPath = 
   const signed = signReport(report, keypair);
   const locallyValid = verifyMessage(signed.signature, signed.message, keypair.publicKey);
 
-  io.log('Attestor report signed with ML-DSA-65 (domain ROUTER:REPORT:V1)');
+  io.log('Attestor report signed with ML-DSA-65 (domain SCRUB:REPORT:V2, bound to network and router)');
   io.log(`  epoch: ${signed.epoch}`);
   io.log(`  valuation_price: ${formatScaled1e7(signed.valuationPriceScaled)} (scaled 1e7: ${signed.valuationPriceScaled})`);
   io.log(`  commitment: ${bytesToHex(signed.commitment)}`);
@@ -124,13 +130,14 @@ export async function cmdAttest({ reportPath, keyPath = null, deploymentsPath = 
 }
 
 // ----------------------------------------------------------------- route
-export function signRoute({ amount, dest, vault, nonce, expiry, attestationId }, keypair) {
+export function signRoute({ router, amount, dest, vault, nonce, expiry, attestationId }, keypair) {
   const destDomain = CCTP_DOMAINS[dest];
   if (destDomain === undefined) {
     throw new Error(`--dest must be one of: ${Object.keys(CCTP_DOMAINS).join(', ')} (got ${JSON.stringify(dest)})`);
   }
   const amountScaled = parseScaled1e7(amount, 'amount');
   const message = buildRouteMessage({
+    router,
     amountScaled,
     destDomain,
     vault,
@@ -160,12 +167,12 @@ export async function cmdRoute(
   }
   const keypair = readKeypairFile(keyPath || defaultKeyPath('treasurer'));
   const signed = signRoute(
-    { amount, dest, vault: effectiveVault, nonce, expiry: effectiveExpiry, attestationId: effectiveAttestationId },
+    { router: routerId(data) || 'CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK', amount, dest, vault: effectiveVault, nonce, expiry: effectiveExpiry, attestationId: effectiveAttestationId },
     keypair,
   );
   const locallyValid = verifyMessage(signed.signature, signed.message, keypair.publicKey);
 
-  io.log('Treasurer route authorization signed with ML-DSA-65 (domain ROUTER:ROUTE:V1)');
+  io.log('Treasurer route authorization signed with ML-DSA-65 (domain SCRUB:ROUTE:V2, bound to network and router)');
   io.log(`  amount: ${formatScaled1e7(signed.amountScaled)} (scaled 1e7: ${signed.amountScaled})`);
   io.log(`  dest: ${dest} (CCTP domain ${signed.destDomain}; Stellar source domain ${CCTP_DOMAINS.stellar})`);
   io.log(`  vault: ${effectiveVault} (padded 32 bytes: ${bytesToHex(padEvmAddress(effectiveVault))})`);
@@ -206,7 +213,7 @@ export async function cmdDemo({ deploymentsPath = undefined } = {}, io = default
   const sampleVault = data?.evmVault || '0x0000000000000000000000000000000000000000';
 
   const report = signReport(
-    { epoch: 1, valuation_price: '1.0000000', commitment: sampleCommitment, attestor_id: 1 },
+    { router: routerId(data) || 'CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK', epoch: 1, valuation_price: '1.0000000', commitment: sampleCommitment, attestor_id: 1, max_total_amount: '100000000' },
     attestor,
   );
   const reportOk = verifyMessage(report.signature, report.message, attestor.publicKey);
@@ -230,6 +237,7 @@ export async function cmdDemo({ deploymentsPath = undefined } = {}, io = default
 
   const route = signRoute(
     {
+      router: routerId(data) || 'CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK',
       amount: '1.0000000',
       dest: 'base-sepolia',
       vault: sampleVault,
@@ -389,6 +397,26 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
     try { const tx = await getTransactionRpc(attestTx); check(tx?.status === 'SUCCESS', 'Attestation transaction succeeded (RPC)', `status=${tx?.status}`); }
     catch (err) { check(false, 'Attestation transaction succeeded (RPC)', err.message); }
   } else check(false, 'Attestation transaction', 'UNVERIFIED: none recorded');
+  // Burn tx return value must equal the recorded routeId: credit is
+  // bound to the exact burn that produced the route.
+  const burnTx = data?.headlineRoute?.burnTx || data?.txs?.cctpBurn;
+  const recordedRouteId = data?.headlineRoute?.routeId || data?.routeId;
+  if (burnTx && recordedRouteId) {
+    try {
+      const tx = await getTransactionRpc(burnTx);
+      const sdk = await import('@stellar/stellar-sdk');
+      let returnScVal = tx?.returnValue
+        ? sdk.xdr.ScVal.fromXDR(tx.returnValue, 'base64') : null;
+      if (!returnScVal && tx?.resultMetaXdr) {
+        const meta = sdk.xdr.TransactionMeta.fromXDR(tx.resultMetaXdr, 'base64');
+        returnScVal = meta.v4?.sorobanMeta?.returnValue ?? meta.v3?.sorobanMeta?.returnValue ?? null;
+      }
+      const value = returnScVal
+        ? Buffer.from(sdk.scValToNative(returnScVal)).toString('hex') : null;
+      check(tx?.status === 'SUCCESS' && value === recordedRouteId.toLowerCase(),
+        'Burn tx return value matches recorded routeId', `return=${value}`);
+    } catch (err) { check(false, 'Burn tx return value matches recorded routeId', err.message); }
+  } else check(false, 'Burn tx / routeId pair', 'UNVERIFIED: none recorded');
   const vault = data?.headlineRoute?.vault || data?.evmVault;
   if (vault) {
     try {
@@ -537,9 +565,9 @@ export async function cmdBreakIt({ deploymentsPath = undefined } = {}, io = defa
         signature: dummySig,
       })]),
       struct({ epoch: sc(999999n, 'u64'), valuation_price: sc(10000000n, 'i128'),
-        commitment: sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), min_ratio_bps: sc(10000, 'u32') }),
+        commitment: sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), min_ratio_bps: sc(10000, 'u32'), max_total_amount: sc(10000000, 'i128') }),
       struct({ a: sdk.xdr.ScVal.scvBytes(Buffer.alloc(64)), b: sdk.xdr.ScVal.scvBytes(Buffer.alloc(128)), c: sdk.xdr.ScVal.scvBytes(Buffer.alloc(64)) }),
-      sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), sdk.xdr.ScVal.scvBytes(Buffer.alloc(32))]),
+      sdk.xdr.ScVal.scvVec([sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), sdk.xdr.ScVal.scvBytes(Buffer.alloc(32)), sdk.xdr.ScVal.scvBytes(Buffer.alloc(32))]),
     ], /#20|ThresholdNotMet/],
     ['route over the 100 USDC policy cap', 'route',
       [sdk.xdr.ScVal.scvBytes(attId), routeReq(1_000_000_010), dummySig], /#8|PolicyLimit/],

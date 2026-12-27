@@ -49,6 +49,14 @@ if (process.argv.includes("--break")) {
 }
 await call({ action: "refused" });
 const r = (await call({ action: "route" })).out;
+// Mismatched burnTx/routeId pair must be refused with nothing credited.
+{
+  const bad = (await call({ action: "status", burnTx: r.burnTx, routeId: "00".repeat(32) })).out;
+  if (!bad.error || bad.creditTx || bad.complete) {
+    throw new Error(`mismatched burn/route pair not refused: ${JSON.stringify(bad)}`);
+  }
+  console.log("mismatched burnTx/routeId refused, nothing credited");
+}
 for (let i = 0; i < 20; i++) {
   await new Promise((x) => setTimeout(x, 10000));
   const s = (await call({ action: "status", burnTx: r.burnTx, routeId: r.routeId })).out;

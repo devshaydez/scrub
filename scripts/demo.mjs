@@ -10,6 +10,7 @@ import {
   ROOT, getDeployer, invoke, simulate,
   scAddress, scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal, signersScVal,
 } from "./lib.mjs";
+import { reportMessage, routeMessage, REPORT_BASE, DEFAULT_MAX_TOTAL_AMOUNT } from "./messages.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
@@ -34,25 +35,6 @@ const vaultEvm = process.env.VAULT_EVM_ADDRESS || deployments.evmVaultV2 || depl
 const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(vaultEvm.slice(2), "hex")]);
 
 // Message layouts match contracts/common and cli/README.md exactly.
-function reportMessage(epoch, valuation, commitmentBuf, attestorId) {
-  const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch));
-  const v = Buffer.alloc(16);
-  v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
-  v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
-  const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  const r = Buffer.alloc(4); r.writeUInt32BE(15000);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
-}
-function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf) {
-  const amt = Buffer.alloc(16);
-  amt.writeBigInt64BE(BigInt(amount) >> 64n, 0);
-  amt.writeBigUInt64BE(BigInt(amount) & ((1n << 64n) - 1n), 8);
-  const d = Buffer.alloc(4); d.writeUInt32BE(destDomain);
-  const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
-  const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  const rail = Buffer.alloc(4); rail.writeUInt32BE(0);
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf, rail]);
-}
 
 async function setup() {
   // Initial attestors, destination and vault are fixed in the contract
@@ -94,13 +76,7 @@ async function attest() {
   const last = await simulate(C.router, "last_epoch", [], deployer.publicKey());
   if (last.error) throw new Error("last_epoch read failed: " + last.error);
   const epoch = Number(last.value) + 1;
-  const REPORT = {
-    balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-    liabilities: "1000000",
-    salt: "12345678901234567890",
-    epoch: String(epoch),
-    min_ratio_bps: "15000",
-  };
+  const REPORT = { ...REPORT_BASE, epoch: String(epoch), min_ratio_bps: "15000", max_total_amount: DEFAULT_MAX_TOTAL_AMOUNT };
   console.log("attesting at epoch", epoch);
   const commitmentDec = await computeReservesCommitment(REPORT);
   const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
@@ -110,7 +86,7 @@ async function attest() {
   const valuation = await fetchValuation();
   const signers = [1, 2].map((id) => {
     const key = cliKey(id === 1 ? "attestor" : `attestor${id}`);
-    const msg = reportMessage(epoch, valuation, commitmentBuf, id);
+    const msg = reportMessage(C.router, epoch, valuation, commitmentBuf, id, 15000, DEFAULT_MAX_TOTAL_AMOUNT);
     const signature = ml_dsa65.sign(msg, Buffer.from(key.secretKey, "hex"));
     console.log(`attestor ${id} signed ML-DSA-65, local verify`, ml_dsa65.verify(signature, msg, Buffer.from(key.publicKey, "hex")));
     return { id, publicKeyHex: key.publicKey, signature };
@@ -119,7 +95,7 @@ async function attest() {
     epoch: scU64(epoch),
     valuation_price: scI128(valuation),
     commitment: scBytes(commitmentBuf),
-    min_ratio_bps: scU32(15000),
+    min_ratio_bps: scU32(15000), max_total_amount: scI128(DEFAULT_MAX_TOTAL_AMOUNT),
   });
   const signals = scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex"))));
   const sim = await simulate(C.router, "submit_attestation", [
@@ -145,7 +121,7 @@ async function route(rail, amountStroops = 10_000_000) {
   const nonce = deployments.nextNonce || 1;
   const expiry = Math.floor(Date.now() / 1000) + 1800;
   const treasurer = cliKey("treasurer");
-  const msg = routeMessage(amountStroops, 6, vault32, nonce, expiry, attestationIdBuf);
+  const msg = routeMessage(C.router, amountStroops, 6, vault32, nonce, expiry, attestationIdBuf);
   const sig = ml_dsa65.sign(msg, Buffer.from(treasurer.secretKey, "hex"));
   console.log("route signed ML-DSA-65, local verify", ml_dsa65.verify(sig, msg, Buffer.from(treasurer.publicKey, "hex")));
   const req = scStruct({

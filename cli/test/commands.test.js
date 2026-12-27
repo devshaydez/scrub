@@ -79,7 +79,7 @@ test('attest without deployments.json signs locally, prints payload, UNVERIFIED 
   const reportPath = join(dir, 'report.json');
   writeFileSync(
     reportPath,
-    JSON.stringify({ epoch: 1, valuation_price: '1.0000000', commitment: 'ab'.repeat(32), attestor_id: 1 }),
+    JSON.stringify({ router: 'CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK', epoch: 1, valuation_price: '1.0000000', commitment: 'ab'.repeat(32), attestor_id: 1, max_total_amount: '100000000' }),
   );
   const { io, text } = capture();
   const code = await cmdAttest(

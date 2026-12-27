@@ -7,6 +7,7 @@ import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
   ROOT, getDeployer, invoke, invokeExpectFail, simulate, simulateRaw,
   scBytes, scU32, scU64, scI128, scBool, scStruct, scVec, proofToScVal, signersScVal, invokeAdmin } from "./lib.mjs";
+import { reportMessage, routeMessage, REPORT_BASE, DEFAULT_MAX_TOTAL_AMOUNT } from "./messages.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
 
 const deploymentsPath = path.join(ROOT, "deployments.json");
@@ -31,37 +32,15 @@ function row(name, result, hash, detail) {
   save();
   return r;
 }
-const REPORT = {
-  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: "12345678901234567890",
-};
-function reportMessage(epoch, valuation, commitmentBuf, attestorId, ratio = 15000) {
-  const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch));
-  const v = Buffer.alloc(16);
-  v.writeBigInt64BE(BigInt(valuation) >> 64n, 0);
-  v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8);
-  const a = Buffer.alloc(4); a.writeUInt32BE(attestorId);
-  const r = Buffer.alloc(4); r.writeUInt32BE(ratio);
-  return Buffer.concat([Buffer.from("ROUTER:REPORT:V1"), e, v, commitmentBuf, a, r]);
-}
+const REPORT = { ...REPORT_BASE, max_total_amount: DEFAULT_MAX_TOTAL_AMOUNT };
 async function nextEpoch() {
   const r = await simulate(C.router, "last_epoch", [], src);
   if (r.error) throw new Error("last_epoch read failed: " + r.error);
   return Number(r.value) + 1;
 }
-function routeMessage(amount, destDomain, vaultBuf, nonce, expiry, attestationIdBuf, railValue = 0) {
-  const amt = Buffer.alloc(16);
-  amt.writeBigInt64BE(BigInt(amount) >> 64n, 0);
-  amt.writeBigUInt64BE(BigInt(amount) & ((1n << 64n) - 1n), 8);
-  const d = Buffer.alloc(4); d.writeUInt32BE(destDomain);
-  const n = Buffer.alloc(8); n.writeBigUInt64BE(BigInt(nonce));
-  const x = Buffer.alloc(8); x.writeBigUInt64BE(BigInt(expiry));
-  const rail = Buffer.alloc(4); rail.writeUInt32BE(railValue);
-  return Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, d, vaultBuf, n, x, attestationIdBuf, rail]);
-}
 function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.now() / 1000) + 1800, rail = 0, flipSig = false, attestationId = deployments.attestationId, destDomain = 6, vault = vault32 }) {
   const idBuf = Buffer.from(attestationId, "hex");
-  const msg = routeMessage(amount, destDomain, vault, nonce, expiry, idBuf, rail);
+  const msg = routeMessage(C.router, amount, destDomain, vault, nonce, expiry, idBuf, rail);
   const sig = Buffer.from(ml_dsa65.sign(msg, Buffer.from(treasurer.secretKey, "hex")));
   if (flipSig) sig[100] ^= 1;
   const req = scStruct({
@@ -71,7 +50,7 @@ function routeArgs({ amount = 10_000_000, nonce = 900, expiry = Math.floor(Date.
   return [scBytes(idBuf), req, scBytes(sig)];
 }
 const proofCache = new Map();
-async function attestArgs({ epoch, valuation = 457_000_000_000n, ratio = 15000, wrongCommitment = false, flipSig = false, signerIds = [1, 2] } = {}) {
+async function attestArgs({ epoch, valuation = 457_000_000_000n, ratio = 15000, wrongCommitment = false, flipSig = false, signerIds = [1, 2], signerRouter = C.router } = {}) {
   epoch ??= await nextEpoch();
   const commitmentDec = await computeReservesCommitment({ ...REPORT, epoch: String(epoch) });
   const commitmentBuf = Buffer.from(BigInt(commitmentDec).toString(16).padStart(64, "0"), "hex");
@@ -84,14 +63,14 @@ async function attestArgs({ epoch, valuation = 457_000_000_000n, ratio = 15000, 
   if (wrongCommitment) used[0] ^= 1;
   const signers = signerIds.map((id) => {
     const key = attestorKey(id);
-    const msg = reportMessage(epoch, valuation, used, id, ratio);
+    const msg = reportMessage(signerRouter, epoch, valuation, used, id, ratio, DEFAULT_MAX_TOTAL_AMOUNT);
     const signature = Buffer.from(ml_dsa65.sign(msg, Buffer.from(key.secretKey, "hex")));
     if (flipSig && id === signerIds[0]) signature[100] ^= 1;
     return { id, publicKeyHex: key.publicKey, signature };
   });
   const report = scStruct({
     epoch: scU64(epoch), valuation_price: scI128(valuation),
-    commitment: scBytes(used), min_ratio_bps: scU32(ratio),
+    commitment: scBytes(used), min_ratio_bps: scU32(ratio), max_total_amount: scI128(DEFAULT_MAX_TOTAL_AMOUNT),
   });
   const signals = scVec(publicSignals.map((x) => scBytes(Buffer.from(BigInt(x).toString(16).padStart(64, "0"), "hex"))));
   return [signersScVal(signers), report, proofToScVal(proof), signals];
@@ -144,7 +123,7 @@ if (!routeFootprint.transactionData) throw new Error("route footprint sim failed
 console.log("route footprint ok");
 // 1. Reserves below liabilities: no proof can exist, no tx possible.
 try {
-  await generateReservesProof({ ...REPORT, liabilities: "2000000", epoch: "1", min_ratio_bps: "15000" });
+  await generateReservesProof({ ...REPORT, liabilities: "3000000000", epoch: "1", min_ratio_bps: "15000" });
   row("reserves below liabilities", "NOT BLOCKED", null, "proof generated (BAD)");
 } catch (e) {
   row("reserves below liabilities", "BLOCKED", null, `ZK circuit assertion at proving time, no tx can exist: ${e.message.split("\n")[0]}`);
@@ -186,10 +165,20 @@ try {
 }
 // 4. Quorum disagreement: attest bad valuation (pass), route blocked.
 {
+  const oldId = deployments.attestationId;
   const r = await invoke(deployer, C.router, "submit_attestation", await attestArgs({ valuation: 300_000_000_000n }), "matrix setup attest bad valuation (next epoch)");
   const badId = Buffer.from(r.value).toString("hex");
   row("attest bad valuation (setup)", "PASS", r.hash, "attestation stored; route must fail quorum");
   await failRow("valuation no oracle agrees with", "QuorumFailed #4", C.router, "route", routeArgs({ attestationId: badId, nonce: 901 }));
+  await failRow("route on revoked old epoch", "AttestationRevoked #33 (new epoch revokes old)", C.router, "route", routeArgs({ attestationId: oldId, nonce: 915 }));
+  // Refresh a good attestation so later route rows reach their own gate.
+  const StellarSdk = await import("@stellar/stellar-sdk");
+  const asset = StellarSdk.xdr.ScVal.scvVec([StellarSdk.xdr.ScVal.scvSymbol("Other"), StellarSdk.xdr.ScVal.scvSymbol("BTC")]);
+  const read = await simulate("CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63", "lastprice", [asset], src);
+  const valuation = BigInt(read.value.price) / 10_000_000n;
+  const rr = await invoke(deployer, C.router, "submit_attestation", await attestArgs({ valuation }), "matrix setup: refresh good attestation");
+  deployments.attestationId = Buffer.from(rr.value).toString("hex");
+  save();
 }
 await failRow("non-production rail", "RailNotAllowed #22", C.router, "route", routeArgs({ nonce: 914, rail: 1 }));
 await failRow("only one attestor signature", "ThresholdNotMet #20 (2-of-3)", C.router, "submit_attestation", await attestArgs({ signerIds: [1] }));
@@ -200,6 +189,8 @@ await failRow("replayed attestation epoch", "EpochReplay #24", C.router, "submit
 // Reserve ratio below the on-chain floor: fresh epoch, valid signatures
 // and a valid proof for a 9999 bps floor, still blocked.
 await failRow("reserve ratio below floor", "ReserveRatioTooLow #25", C.router, "submit_attestation", await attestArgs({ ratio: 9999 }));
+await failRow("amount over attestation total cap", "AttestationCapExceeded #32 (proved 10 USDC total cap)", C.router, "route", routeArgs({ nonce: 916, amount: 100_000_010 }));
+await failRow("report signature for other router", "ML-DSA-65 host trap CAP-87 (network/router-bound)", C.router, "submit_attestation", await attestArgs({ signerRouter: C.quorum }));
 save();
 const bad = rows.filter((r) => r.result === "NOT BLOCKED");
 console.log(`matrix stellar rows: ${rows.length}, not blocked: ${bad.length}`);

@@ -12,8 +12,20 @@
 // All integers are big-endian. There is no length prefix and no padding
 // except where stated (vault). Domain separators are raw UTF-8, no NUL.
 
-export const REPORT_DOMAIN = 'ROUTER:REPORT:V1';
-export const ROUTE_DOMAIN = 'ROUTER:ROUTE:V1';
+import { createHash } from 'node:crypto';
+
+export const REPORT_DOMAIN = 'SCRUB:REPORT:V2';
+export const ROUTE_DOMAIN = 'SCRUB:ROUTE:V2';
+export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
+export const networkIdBytes = (passphrase = TESTNET_PASSPHRASE) =>
+  new Uint8Array(createHash('sha256').update(passphrase).digest());
+function boundPrefix(domain, router, networkPassphrase) {
+  if (typeof router !== 'string' || !/^[A-Z2-7]{56}$/.test(router)) {
+    throw new Error('router: expected a 56-character Stellar contract address');
+  }
+  return [new TextEncoder().encode(domain), networkIdBytes(networkPassphrase),
+    new TextEncoder().encode(router)];
+}
 
 // Circle CCTP domain ids. Stellar is domain 27; Base (and its Base Sepolia
 // testnet) is domain 6.
@@ -136,23 +148,23 @@ function concat(parts) {
 }
 
 /**
- * REPORT message (attestor signs this):
- *   "ROUTER:REPORT:V1" (16 bytes UTF-8, no NUL terminator)
- *   || epoch            u64 BE  (8 bytes)
- *   || valuation_price  i128 BE (16 bytes, scaled 1e7, e.g. USDC/USD)
- *   || commitment       32 bytes (Poseidon commitment from the reserves circuit)
- *   || attestor_id      u32 BE  (4 bytes)
- *   || min_ratio_bps    u32 BE  (4 bytes)
- * Total: 80 bytes.
+ * REPORT message (attestor signs this), bound to network and router:
+ *   "SCRUB:REPORT:V2" || network_id 32B (SHA-256 of passphrase)
+ *   || router strkey 56B || epoch u64 BE || valuation_price i128 BE
+ *   || commitment 32B || attestor_id u32 BE || min_ratio_bps u32 BE
+ *   || max_total_amount i128 BE (proved total cap for this attestation)
+ * Total: 183 bytes.
  */
-export function buildReportMessage({ epoch, valuationPriceScaled, commitment, attestorId, minRatioBps = 15000 }) {
+export function buildReportMessage({ router, networkPassphrase, epoch, valuationPriceScaled, commitment, attestorId, minRatioBps = 15000, maxTotalAmount }) {
+  if (maxTotalAmount === undefined) throw new Error('max_total_amount is required');
   return concat([
-    new TextEncoder().encode(REPORT_DOMAIN),
+    ...boundPrefix(REPORT_DOMAIN, router, networkPassphrase),
     u64be(epoch, 'epoch'),
     i128be(valuationPriceScaled, 'valuation_price'),
     fixedBytes(commitment, 32, 'commitment'),
     u32be(attestorId, 'attestor_id'),
     u32be(minRatioBps, 'min_ratio_bps'),
+    i128be(maxTotalAmount, 'max_total_amount'),
   ]);
 }
 
@@ -168,20 +180,15 @@ export function padEvmAddress(vault) {
 }
 
 /**
- * ROUTE message (treasurer signs this):
- *   "ROUTER:ROUTE:V1" (15 bytes UTF-8, no NUL terminator)
- *   || amount          i128 BE (16 bytes, scaled 1e7)
- *   || dest_domain     u32 BE  (4 bytes, CCTP domain; Base Sepolia = 6)
- *   || vault           32 bytes (EVM address left-padded with 12 zero bytes)
- *   || nonce           u64 BE  (8 bytes)
- *   || expiry          u64 BE  (8 bytes, Unix seconds)
- *   || attestation_id  32 bytes (id of the stored attestation this route relies on)
- *   || rail            u32 BE  (4 bytes; only 0 = CCTP settles)
- * Total: 119 bytes.
+ * ROUTE message (treasurer signs this), bound to network and router:
+ *   "SCRUB:ROUTE:V2" || network_id 32B || router strkey 56B
+ *   || amount i128 BE || dest_domain u32 BE || vault 32B padded
+ *   || nonce u64 BE || expiry u64 BE || attestation_id 32B || rail u32 BE
+ * Total: 206 bytes.
  */
-export function buildRouteMessage({ amountScaled, destDomain, vault, nonce, expiry, attestationId, rail = 0 }) {
+export function buildRouteMessage({ router, networkPassphrase, amountScaled, destDomain, vault, nonce, expiry, attestationId, rail = 0 }) {
   return concat([
-    new TextEncoder().encode(ROUTE_DOMAIN),
+    ...boundPrefix(ROUTE_DOMAIN, router, networkPassphrase),
     i128be(amountScaled, 'amount'),
     u32be(destDomain, 'dest_domain'),
     padEvmAddress(vault),

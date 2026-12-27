@@ -11,12 +11,12 @@ import { createServer } from 'node:http';
 import { readKeypairFile, signMessage, verifyMessage } from '../cli/src/keys.js';
 import { buildRouteMessage, parseScaled1e7 } from '../cli/src/messages.js';
 
-export function receiptFor({ amount, vault, nonce, expiry, attestationId }) {
-  return { amount, destination: 'base-sepolia', vault, nonce, expiry, attestationId,
+export function receiptFor({ router, amount, vault, nonce, expiry, attestationId }) {
+  return { router, amount, destination: 'base-sepolia', vault, nonce, expiry, attestationId,
     warning: 'Check amount, vault, nonce and expiry before signing. Testnet only.' };
 }
 export function signRouteReceipt(receipt, keypair) {
-  const msg = buildRouteMessage({ amountScaled: parseScaled1e7(receipt.amount),
+  const msg = buildRouteMessage({ router: receipt.router, amountScaled: parseScaled1e7(receipt.amount),
     destDomain: 6, vault: receipt.vault, nonce: receipt.nonce,
     expiry: receipt.expiry, attestationId: receipt.attestationId });
   const sig = signMessage(msg, keypair.secretKey);

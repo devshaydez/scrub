@@ -1,6 +1,6 @@
 {
   "generators": {
-    "address": 8,
+    "address": 7,
     "nonce": 0,
     "mux_id": 0
   },
@@ -38,7 +38,7 @@
     "protocol_version": 30,
     "sequence_number": 0,
     "timestamp": 7200,
-    "network_id": "0000000000000000000000000000000000000000000000000000000000000000",
+    "network_id": "cee0302d59844d32bdca915c8203dd44b33fbb7edc19051ea37abedf28ecd472",
     "base_reserve": 0,
     "min_persistent_entry_ttl": 4096,
     "min_temp_entry_ttl": 16,
@@ -261,7 +261,7 @@
           "data": {
             "contract_data": {
               "ext": "v0",
-              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5",
+              "contract": "CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK",
               "key": {
                 "vec": [
                   {
@@ -288,7 +288,7 @@
           "data": {
             "contract_data": {
               "ext": "v0",
-              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5",
+              "contract": "CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK",
               "key": {
                 "vec": [
                   {
@@ -315,14 +315,14 @@
           "data": {
             "contract_data": {
               "ext": "v0",
-              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5",
+              "contract": "CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK",
               "key": {
                 "vec": [
                   {
                     "symbol": "Attestation"
                   },
                   {
-                    "bytes": "fc437300a785d684c4dfec45edd2ad68cfc10613c69f23a9dd0930701ab40655"
+                    "bytes": "84819d4457540c87c09fe95b12094510c5a263994278bef2f52e3c90b2dbcf9d"
                   }
                 ]
               },
@@ -342,7 +342,7 @@
                       "symbol": "commitment"
                     },
                     "val": {
-                      "bytes": "1278959128bb3cb715698147046ee93fcc1eaf3fadc9ba283d87b49d300dbe0e"
+                      "bytes": "2af0674521305dd953a0523eda9f8d4d5668b072d766e18d15b1cf25873a8287"
                     }
                   },
                   {
@@ -359,6 +359,22 @@
                     },
                     "val": {
                       "u64": "3600"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "max_total_amount"
+                    },
+                    "val": {
+                      "i128": "10000000"
+                    }
+                  },
+                  {
+                    "key": {
+                      "symbol": "routed_total"
+                    },
+                    "val": {
+                      "i128": "0"
                     }
                   },
                   {
@@ -383,13 +399,13 @@
           "data": {
             "contract_data": {
               "ext": "v0",
-              "contract": "CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAARQG5",
+              "contract": "CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK",
               "key": "ledger_key_contract_instance",
               "durability": "persistent",
               "val": {
                 "contract_instance": {
                   "executable": {
-                    "wasm": "fd6c588c7f264c1900d67e02e7dbd87128703163e6287de876a613c87226fd6c"
+                    "wasm": "3b0dac170bcaf13084d8ba462c07bb813558059aab37687489837669ab9cb0de"
                   },
                   "storage": [
                     {
@@ -573,7 +589,7 @@
                                     "symbol": "delta"
                                   },
                                   "val": {
-                                    "bytes": "1e6665b69c6d6f89d079c66702fe31288b20325202d41f4bf052a6f8ff7d9a991b1086844807a01e9487a198939dd65a9b56167527c08a84fabcd23e61c9c2f92b262a20cecb08c6acc4c9d73cf797ea581e44d459f0e889b613013dde77ebab23e49b09e4e95e2bb3e6140445df39347f313b5fac1dd731f120074ec801ee98"
+                                    "bytes": "28c9f7c3b09a80794d8a5c3c5c59030aad317661942f86f89271f4e6b53ed9a02dc069f83510a4c0564acd7d4d98ac1760b0cee14f1f45b7a12e99ef377387560732f15be82f4d46d7b5dd039eab21b0d54940c9acdacb6cabf5a55f0de7d558129bf5a1448e437a5f726c3bd38a704cc5c9dce55c04f344f508916feb4a86d1"
                                   }
                                 },
                                 {
@@ -591,16 +607,19 @@
                                   "val": {
                                     "vec": [
                                       {
-                                        "bytes": "160878dbca23988db1100a8f35306261b2aab5b74119f93f021b5591a5106a4b0f28b47265143fb8e9ae9af57b29f6b36642ff27def6bb28c4cc780ab92f73a1"
+                                        "bytes": "2443bae9e3e721e9fc8d7907c5b4fb9f3e79bbdad2497b270dd6ec3dea4348332474ad149c15d18fcd7c530c69c9d9e413a639592e08c8bf5ace1aa74140ac80"
                                       },
                                       {
-                                        "bytes": "0879609930f7216229b4c8b1fd3f7217250553b8f8cf725c6cab51bc05e325781ead72477932d92ba1df249d754d748ef71d552fe2261361809733247dbaae50"
+                                        "bytes": "1eccdbd10dc322ca581cdcc136ff2f05b3183413c8661c8a792c67a2ecf76b652052e28d7db2a8d950cdb8735dc210da3c4eeaad3ef12b4c508c07d85349df2b"
                                       },
                                       {
-                                        "bytes": "20c18cf326295a10169b7e1b98fca0e2e6cc3b10498ad8e58b9ce57da405345219f10dc35701ca3c39c80bc110ecc867b93d4e321d6f86e97e517907c4399637"
+                                        "bytes": "12c7895f7a8bc29efbedf9e7cf750d0cfc1ffa387dda74deaf8993ecd6ec19700d46c3c17b9362b946f56bdd0c31df21b9ac7d8e788c65e7a89082b5885ef359"
                                       },
                                       {
-                                        "bytes": "17c7171ba6efad37f9899e27d77f9176c9fe99e66327d647382a19e44e63194b100008b37a2557082d31351140035ba4c7cad222d0b412a552b8d0295165c847"
+                                        "bytes": "12cf20ff99788b14fcc0c41e9039b71b53c0cd08ceda663f7e70b0c9945189ee2d20ae063b1fc707e647e73eece6487563c3fee269f55adccd8e7ab75400ffef"
+                                      },
+                                      {
+                                        "bytes": "282832effee8491e03e92453890dd1aeb18fd75e4dc1ab37a52dc85073630bf5064b73e4fb6986b6c63d4c0184e65cce7e9f2600b1417069c91bfef4689922ff"
                                       }
                                     ]
                                   }
@@ -805,13 +824,13 @@
           "data": {
             "contract_code": {
               "ext": "v0",
-              "hash": "95616f137b71f2524c5c1a9911d7c51abf81930f93f7a6cae2fa8967c03d14fb",
-              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f434141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414d445234"
+              "hash": "3b0dac170bcaf13084d8ba462c07bb813558059aab37687489837669ab9cb0de",
+              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f4343564f5041345a5137473754495457525951513442344747553546345a41505633425a32564347413349565a434f554e3337415348524b"
             }
           },
           "ext": "v0"
         },
-        "live_until": 4095
+        "live_until": 535679
       },
       {
         "entry": {
@@ -819,13 +838,13 @@
           "data": {
             "contract_code": {
               "ext": "v0",
-              "hash": "fd6c588c7f264c1900d67e02e7dbd87128703163e6287de876a613c87226fd6c",
-              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f4341414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414152514735"
+              "hash": "95616f137b71f2524c5c1a9911d7c51abf81930f93f7a6cae2fa8967c03d14fb",
+              "code": "746573745f636f6e74726163745f666f725f636f6e74726163745f69645f434141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414d445234"
             }
           },
           "ext": "v0"
         },
-        "live_until": 535679
+        "live_until": 4095
       }
     ]
   },

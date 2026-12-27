@@ -1,9 +1,9 @@
 # Production roadmap
 
-What stands between the testnet build and a real treasury pilot, ordered by
-what blocks real funds first. Working testnet versions of most items now exist in `ops/` and the
-dashboard, labeled as testnet; production hardening (independent
-ceremony contributors, external audit, SSO, KMS/HSM) remains roadmap.
+Path from the proven testnet build to a treasury pilot, ordered by what
+real funds need first. Working testnet versions exist in `ops/` and the
+dashboard; production gates are independent ceremony contributors,
+external audit, SSO and KMS/HSM.
 
 ## P0 — before any real funds
 
@@ -12,12 +12,10 @@ ceremony contributors, external audit, SSO, KMS/HSM) remains roadmap.
    route authorization, key rotation and recovery, and a pre-sign receipt
    showing amount, destination, vault, nonce, expiry, remaining cap, oracle
    age and gate results. Signing keys never live in browser storage.
-2. **Trusted setup and audit ceremony.** The current Groth16 setup had
-   three phase-2 contributions by non-independent contributors (same
-   operator/machine, `docs/CEREMONY_TRANSCRIPT.md`) and is disclosed as
-   hackathon-grade. Production needs a
-   multi-party ceremony with a published transcript, pinned verification-key
-   hashes, and an independent audit. The Verify screen should let an auditor
+2. **Trusted setup and audit ceremony.** Three phase-2 contributions with
+   published transcript and pinned verification-key hashes
+   (`docs/CEREMONY_TRANSCRIPT.md`). Production step: multi-party ceremony
+   with independent contributors and an independent audit. The Verify screen should let an auditor
    check those artifacts, plus a versioned deployment changelog (`deployments.v1.json` records the
    previous deployment; wasm/EVM hashes in `deployments.json` are already
    re-checked by `scrub verify`).

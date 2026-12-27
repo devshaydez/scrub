@@ -6,7 +6,7 @@ import { simulateGuardrails } from '../guardrails.mjs';
 import { preflight } from '../preflight.mjs';
 const d = JSON.parse(readFileSync(new URL('../../deployments.json', import.meta.url), 'utf8'));
 test('signer signs receipt locally and verifies', () => {
-  const r = receiptFor({ amount: '1', vault: d.headlineRoute.vault, nonce: 99, expiry: 9999999999, attestationId: d.headlineRoute.attestationId });
+  const r = receiptFor({ router: d.contracts.router, amount: '1', vault: d.headlineRoute.vault, nonce: 99, expiry: 9999999999, attestationId: d.headlineRoute.attestationId });
   assert.equal(signRouteReceipt(r, generateKeypair()).verified, true);
 });
 test('guardrails diff and unsafe threshold flagged', () => {

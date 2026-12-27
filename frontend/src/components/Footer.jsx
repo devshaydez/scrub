@@ -10,7 +10,7 @@ export function Footer() {
             <span className="brand__name">Scrub</span>
           </a>
           <p className="site-footer__note">
-            Proof-gated cross-chain treasury router on Stellar testnet. Read-only evidence interface backed by <code>deployments.json</code>. Small test amounts, no audit, no customers claimed.
+            Proof-gated cross-chain treasury router for Stellar tokenized-fund treasuries, proven on testnet. Read-only evidence interface backed by <code>deployments.json</code>.
           </p>
         </div>
 
@@ -57,7 +57,7 @@ export function Footer() {
         </div>
       </div>
       <div className="wrap site-footer__bar">
-        <span>Built for Stellar Hacks: Full Orbit · Testnet only · MIT License</span>
+        <span>Built for Stellar Hacks: Full Orbit · Proven on public testnets · MIT License</span>
         <span>All live metrics read from recorded public chain data</span>
       </div>
     </footer>

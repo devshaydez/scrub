@@ -6,8 +6,10 @@
 //! Transaction 1 (submit_attestation): M-of-N distinct active attestors
 //! sign the report with ML-DSA-65 + Groth16 reserves proof bound to the signed
 //! report by its Poseidon commitment.
-//! Transaction 2 (route): attestation fresh + treasurer ML-DSA-65 route
-//! signature + nonce/expiry + policy limits + 2-of-3 oracle quorum on the
+//! Transaction 2 (route): attestation is the latest epoch (a newer epoch
+//! revokes every older attestation), fresh, and inside its proved total
+//! cap + treasurer ML-DSA-65 route signature + nonce/expiry + policy
+//! limits + 2-of-3 oracle quorum on the
 //! valuation price, only then the rail is called. CCTP settles the USDC;
 //! Axelar and LayerZero message dispatch runs through separate adapter
 //! contracts, and rails 1/2 here are no-funds dispatch stubs.
@@ -23,9 +25,9 @@
 //! stop it before execution by cancelling (admin) or withholding the
 //! treasurer signature. Every step emits an event.
 use scrub_common::{
-    recovery_message, report_message, route_message, verify_groth16, verify_ml_dsa_65, AttestorSig,
-    CctpClient, Groth16Proof, QuorumClient, RegistryClient, Report, RouteRequest, ScrubError,
-    VerificationKey,
+    recovery_message, report_message, route_message, treasurer_possession_message, verify_groth16,
+    verify_ml_dsa_65, AttestorSig, CctpClient, Groth16Proof, QuorumClient, RegistryClient, Report,
+    RouteRequest, ScrubError, VerificationKey,
 };
 use soroban_sdk::{
     contract, contractimpl, contracttype, symbol_short, token, Address, Bytes, BytesN, Env, Vec,
@@ -103,6 +105,10 @@ pub struct Attestation {
     pub valuation_price: i128,
     pub commitment: BytesN<32>,
     pub expires_at: u64,
+    /// Proved ceiling on the aggregate routed against this attestation.
+    pub max_total_amount: i128,
+    /// Aggregate already routed against it. Never exceeds the cap.
+    pub routed_total: i128,
 }
 
 #[derive(Clone)]
@@ -482,8 +488,8 @@ impl Router {
     /// Treasurer rotation is always timelocked: a stolen admin key
     /// cannot instantly install its own treasurer and sign routes.
     /// The new treasurer must prove possession of the new key at
-    /// proposal time, signing
-    /// "SCRUB:TREASURER:REGISTER:V1" || new_treasurer_pk with it, so a
+    /// proposal time, signing the network- and router-bound
+    /// treasurer-possession message (see scrub_common) with it, so a
     /// rotation to a key nobody controls cannot sit pending. Bad
     /// possession signature traps in the host verifier (CAP-87).
     pub fn propose_treasurer_rotation(
@@ -492,8 +498,7 @@ impl Router {
         possession_sig: BytesN<3309>,
     ) -> u64 {
         Self::require_admin(&env);
-        let mut msg = Bytes::from_slice(&env, b"SCRUB:TREASURER:REGISTER:V1");
-        msg.extend_from_slice(&new_treasurer_pk.to_array());
+        let msg = treasurer_possession_message(&env, &new_treasurer_pk);
         verify_ml_dsa_65(&env, &new_treasurer_pk, &msg, &possession_sig);
         let mut change = Self::blank_change(1);
         change.treasurer_pk = Some(new_treasurer_pk);
@@ -714,18 +719,30 @@ impl Router {
                 .publish((symbol_short!("gate"), symbol_short!("ratio")), false);
             return Err(ScrubError::ReserveRatioTooLow);
         }
+        // Gate: attestation total cap. The signed cap is a public signal
+        // and the circuit proves it no greater than the liabilities the
+        // reserves cover, so splitting outflow across many routes cannot
+        // exceed what this attestation backs in aggregate.
+        if report.max_total_amount <= 0 {
+            env.events()
+                .publish((symbol_short!("gate"), symbol_short!("att_cap")), false);
+            return Err(ScrubError::AttestationCapExceeded);
+        }
 
-        // Public signals: [commitment, epoch, min_ratio_bps]
-        if public_signals.len() != 3 {
+        // Public signals: [commitment, epoch, min_ratio_bps, max_total_amount]
+        if public_signals.len() != 4 {
             return Err(ScrubError::InvalidPublicSignals);
         }
         let mut epoch_bytes = [0u8; 32];
         epoch_bytes[24..].copy_from_slice(&report.epoch.to_be_bytes());
         let mut ratio_bytes = [0u8; 32];
         ratio_bytes[28..].copy_from_slice(&report.min_ratio_bps.to_be_bytes());
+        let mut cap_bytes = [0u8; 32];
+        cap_bytes[16..].copy_from_slice(&report.max_total_amount.to_be_bytes());
         if public_signals.get(0).unwrap() != report.commitment
             || public_signals.get(1).unwrap() != BytesN::from_array(&env, &epoch_bytes)
             || public_signals.get(2).unwrap() != BytesN::from_array(&env, &ratio_bytes)
+            || public_signals.get(3).unwrap() != BytesN::from_array(&env, &cap_bytes)
         {
             env.events()
                 .publish((symbol_short!("gate"), symbol_short!("commit")), false);
@@ -740,10 +757,13 @@ impl Router {
         env.events()
             .publish((symbol_short!("gate"), symbol_short!("zk_proof")), true);
 
-        let mut preimage = Bytes::from_slice(&env, b"SCRUB:ATTESTATION:");
+        let mut preimage = Bytes::from_slice(&env, b"SCRUB:ATTESTATION:V2:");
+        preimage.extend_from_slice(&env.ledger().network_id().to_array());
+        preimage.append(&env.current_contract_address().to_string().to_bytes());
         preimage.extend_from_slice(&report.commitment.to_array());
         preimage.extend_from_slice(&report.epoch.to_be_bytes());
         preimage.extend_from_slice(&attestor_id.to_be_bytes());
+        preimage.extend_from_slice(&report.max_total_amount.to_be_bytes());
         let attestation_id = env.crypto().sha256(&preimage).to_bytes();
         let attestation = Attestation {
             attestor_id,
@@ -751,6 +771,8 @@ impl Router {
             valuation_price: report.valuation_price,
             commitment: report.commitment,
             expires_at: env.ledger().timestamp() + cfg.attestation_ttl_secs,
+            max_total_amount: report.max_total_amount,
+            routed_total: 0,
         };
         // Consume the epoch only now that every attestation gate passed.
         env.storage()
@@ -837,13 +859,28 @@ impl Router {
         }
         env.events()
             .publish((symbol_short!("gate"), symbol_short!("policy")), true);
-        let attestation: Attestation = env
+        let mut attestation: Attestation = env
             .storage()
             .persistent()
             .get(&DataKey::Attestation(attestation_id.clone()))
             .ok_or(ScrubError::AttestationNotFound)?;
+        // A newer epoch revokes every older attestation immediately,
+        // however much of its TTL remains: only the latest accepted
+        // report can authorize a route.
+        if attestation.epoch != Self::last_epoch(env.clone()) {
+            env.events()
+                .publish((symbol_short!("gate"), symbol_short!("revoked")), false);
+            return Err(ScrubError::AttestationRevoked);
+        }
         if now > attestation.expires_at {
             return Err(ScrubError::AttestationExpired);
+        }
+        // Aggregate cap: this route plus everything already routed
+        // against the attestation must stay inside its proved ceiling.
+        if req.amount > attestation.max_total_amount - attestation.routed_total {
+            env.events()
+                .publish((symbol_short!("gate"), symbol_short!("att_cap")), false);
+            return Err(ScrubError::AttestationCapExceeded);
         }
         if env.storage().persistent().has(&DataKey::Nonce(req.nonce)) {
             return Err(ScrubError::NonceUsed);
@@ -871,14 +908,21 @@ impl Router {
             quorum_result.agree_count,
         );
 
-        // All gates passed. Consume nonce before calling the rail.
+        // All gates passed. Consume nonce and attestation cap before
+        // calling the rail; a failed burn rolls both back with the tx.
+        attestation.routed_total += req.amount;
+        env.storage()
+            .persistent()
+            .set(&DataKey::Attestation(attestation_id.clone()), &attestation);
         env.storage()
             .persistent()
             .set(&DataKey::Nonce(req.nonce), &true);
         env.storage()
             .persistent()
             .extend_ttl(&DataKey::Nonce(req.nonce), 100_000, 535_679);
-        let mut preimage = Bytes::from_slice(&env, b"SCRUB:ROUTE:");
+        let mut preimage = Bytes::from_slice(&env, b"SCRUB:ROUTE:V2:");
+        preimage.extend_from_slice(&env.ledger().network_id().to_array());
+        preimage.append(&env.current_contract_address().to_string().to_bytes());
         preimage.extend_from_slice(&attestation_id.to_array());
         preimage.extend_from_slice(&req.nonce.to_be_bytes());
         let route_id = env.crypto().sha256(&preimage).to_bytes();

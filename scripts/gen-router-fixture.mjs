@@ -8,31 +8,25 @@
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import fs from "fs";
 import { generateReservesProof, computeReservesCommitment, formatG1, formatG2 } from "../circuits/lib/scrub-zk.mjs";
+import { reportMessage, routeMessage, recoveryMessage, treasurerPossessionMessage, networkId, REPORT_BASE } from "./messages.mjs";
 
-function reportMessage(epoch, valuation, commitmentHex, attestorId, ratioBps = 10000) {
-  const parts = [Buffer.from("ROUTER:REPORT:V1")];
-  const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch)); parts.push(e);
-  const v = Buffer.alloc(16); v.writeBigInt64BE(BigInt(valuation) >> 64n, 0); v.writeBigUInt64BE(BigInt(valuation) & ((1n << 64n) - 1n), 8); parts.push(v);
-  parts.push(Buffer.from(commitmentHex, "hex"));
-  const a = Buffer.alloc(4); a.writeUInt32BE(attestorId); parts.push(a);
-  const r = Buffer.alloc(4); r.writeUInt32BE(ratioBps); parts.push(r);
-  return Buffer.concat(parts);
-}
+// Fixed router address the contract tests register at, so V2 signatures
+// bind to exactly this network + router.
+export const TEST_ROUTER = "CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK";
+const CAPS = { 5: "10000000", 6: "20000000" }; // 1 USDC, then 2 USDC total
+
 const commitment = "ab".repeat(32);
 const attestor = ml_dsa65.keygen(new Uint8Array(32).fill(11));
 const treasurer = ml_dsa65.keygen(new Uint8Array(32).fill(22));
-const sign = (epoch, commitmentHex, ratioBps = 10000) =>
-  Buffer.from(ml_dsa65.sign(reportMessage(epoch, 10000000, commitmentHex, 1, ratioBps), attestor.secretKey)).toString("hex");
-const msg = reportMessage(1, 10000000, commitment, 1);
+const sign = (epoch, commitmentHex, ratioBps = 10000, cap = CAPS[epoch] ?? "10000000", router = TEST_ROUTER) =>
+  Buffer.from(ml_dsa65.sign(reportMessage(router, epoch, 10000000, Buffer.from(commitmentHex, "hex"), 1, ratioBps, cap), attestor.secretKey)).toString("hex");
+const msg = reportMessage(TEST_ROUTER, 1, 10000000, Buffer.from(commitment, "hex"), 1, 10000, "10000000");
 const sig = ml_dsa65.sign(msg, attestor.secretKey);
 console.log("msg len", msg.length, "verify", ml_dsa65.verify(sig, msg, attestor.publicKey));
 
-// Real reserves proofs at the 10000 bps floor. Balances total 1,600,000
-// against 1,000,000 liabilities, so the 100% floor is satisfiable.
-const BASE = {
-  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: "12345678901234567890", min_ratio_bps: "10000",
-};
+// Real reserves proofs at the 10000 bps floor: 320 USDC stated reserves
+// against 200 USDC liabilities; each epoch cap is proved <= liabilities.
+const BASE = { ...REPORT_BASE, min_ratio_bps: "10000" };
 const strip = (h) => h.replace(/^0x/, "");
 const fixture = {
   attestor_pk: Buffer.from(attestor.publicKey).toString("hex"),
@@ -50,7 +44,7 @@ vk.IC.forEach((p, i) => { fixture[`vk_ic${i}`] = strip(formatG1(p)); });
 
 const commitments = {};
 for (const epoch of [5, 6]) {
-  const report = { ...BASE, epoch: String(epoch) };
+  const report = { ...BASE, epoch: String(epoch), max_total_amount: CAPS[epoch] };
   const commitmentDec = await computeReservesCommitment(report);
   const commitmentHex = BigInt(commitmentDec).toString(16).padStart(64, "0");
   commitments[epoch] = commitmentHex;
@@ -71,36 +65,45 @@ fixture.sig_epoch7_ratio9999 = sign(7, commitments[6], 9999);
 fixture.sig_epoch7_ratio0 = sign(7, commitments[6], 0);
 // Epoch 0 is never acceptable: last_epoch starts at 0.
 fixture.sig_epoch0_ratio10000 = sign(0, commitments[5], 10000);
+// Same epoch-5 report signed for a different router: must trap on ours.
+fixture.sig_epoch5_wrong_router = sign(5, commitments[5], 10000, CAPS[5],
+  "CB76NPVZT4PIB57ACIRYASH2HPLYDOK3ABCXI2JAGYZEMGOBBI27W3XB");
 
 // Timelocked recovery: proposal 1, fixed recipient/amount/execute_after
 // matching router_test.rs (proposed at 1700000000, delay 172800).
 {
   const recipient = "CBZ7HP7AFMO53XASEHFESEWCSBLONUGCN4ZBMP4GA7UVYVQ5C65XLFAZ";
-  const parts = [Buffer.from("ROUTER:RECOVERY:V1")];
-  const id = Buffer.alloc(8); id.writeBigUInt64BE(1n); parts.push(id);
-  parts.push(Buffer.from(recipient));
-  const amt = Buffer.alloc(16); amt.writeBigInt64BE(0n, 0); amt.writeBigUInt64BE(5000000n, 8); parts.push(amt);
-  const after = Buffer.alloc(8); after.writeBigUInt64BE(1700172800n); parts.push(after);
-  fixture.recovery_recipient = recipient;
-  fixture.recovery_sig = Buffer.from(ml_dsa65.sign(Buffer.concat(parts), treasurer.secretKey)).toString("hex");
+  fixture.recovery_sig = Buffer.from(ml_dsa65.sign(
+    recoveryMessage(TEST_ROUTER, 1, recipient, 5000000, 1700172800), treasurer.secretKey)).toString("hex");
 }
-// Successful route against the epoch-5 attestation: amount 1 USDC
-// (10000000 stroops), dest domain 6, zero vault, nonce 1, expiry
-// 1800000000, rail 0. Attestation id derivation mirrors the router:
-// sha256("SCRUB:ATTESTATION:" || commitment || epoch u64BE || id u32BE).
+// Routes against epoch-5 (cap 1 USDC) and epoch-6 (cap 2 USDC)
+// attestations. Attestation id derivation mirrors the router:
+// sha256("SCRUB:ATTESTATION:V2:" || network_id || router || commitment ||
+// epoch u64BE || id u32BE || cap i128BE).
 {
   const { createHash } = await import("crypto");
-  const epoch = Buffer.alloc(8); epoch.writeBigUInt64BE(5n);
-  const attId = createHash("sha256").update(Buffer.concat([
-    Buffer.from("SCRUB:ATTESTATION:"), Buffer.from(commitments[5], "hex"), epoch, Buffer.from([0, 0, 0, 1]),
-  ])).digest();
-  const amt = Buffer.alloc(16); amt.writeBigUInt64BE(10000000n, 8);
-  const dest = Buffer.alloc(4); dest.writeUInt32BE(6);
-  const nonce = Buffer.alloc(8); nonce.writeBigUInt64BE(1n);
-  const exp = Buffer.alloc(8); exp.writeBigUInt64BE(1800000000n);
-  const msg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), amt, dest, Buffer.alloc(32), nonce, exp, attId, Buffer.alloc(4)]);
-  fixture.route_attestation_id = attId.toString("hex");
-  fixture.route_sig = Buffer.from(ml_dsa65.sign(msg, treasurer.secretKey)).toString("hex");
+  const attIdFor = (epoch) => {
+    const e = Buffer.alloc(8); e.writeBigUInt64BE(BigInt(epoch));
+    const cap = Buffer.alloc(16); cap.writeBigUInt64BE(BigInt(CAPS[epoch]), 8);
+    return createHash("sha256").update(Buffer.concat([
+      Buffer.from("SCRUB:ATTESTATION:V2:"), networkId(), Buffer.from(TEST_ROUTER),
+      Buffer.from(commitments[epoch], "hex"), e, Buffer.from([0, 0, 0, 1]), cap,
+    ])).digest();
+  };
+  const routeSig = (attId, nonce, amount = 10000000) => Buffer.from(ml_dsa65.sign(
+    routeMessage(TEST_ROUTER, amount, 6, Buffer.alloc(32), nonce, 1800000000, attId, 0),
+    treasurer.secretKey)).toString("hex");
+  const att5 = attIdFor(5), att6 = attIdFor(6);
+  fixture.route_attestation_id = att5.toString("hex");
+  fixture.route_sig = routeSig(att5, 1);
+  fixture.route_sig_nonce2 = routeSig(att5, 2);
+  fixture.attestation_epoch6_id = att6.toString("hex");
+  fixture.route_epoch6_sig = routeSig(att6, 3);
+  // Route signed for a different router: must trap on ours.
+  fixture.route_sig_wrong_router = Buffer.from(ml_dsa65.sign(
+    routeMessage("CB76NPVZT4PIB57ACIRYASH2HPLYDOK3ABCXI2JAGYZEMGOBBI27W3XB",
+      10000000, 6, Buffer.alloc(32), 1, 1800000000, att5, 0),
+    treasurer.secretKey)).toString("hex");
 }
 // Second attestor (id 2, fixed test seed 44) for registry add/overwrite
 // tests: possession over "SCRUB:ATTESTOR:REGISTER:V1" || id2 || pk.
@@ -112,13 +115,14 @@ fixture.sig_epoch0_ratio10000 = sign(0, commitments[5], 10000);
     attestor2.secretKey)).toString("hex");
 }
 // Treasurer rotation proof-of-possession: throwaway attacker keypair
-// (fixed test seed 33) signing "SCRUB:TREASURER:REGISTER:V1" || pk.
+// (fixed test seed 33) signing the network/router-bound possession message.
 {
   const attacker = ml_dsa65.keygen(new Uint8Array(32).fill(33));
   fixture.attacker_pk = Buffer.from(attacker.publicKey).toString("hex");
   fixture.attacker_possession_sig = Buffer.from(ml_dsa65.sign(
-    Buffer.concat([Buffer.from("SCRUB:TREASURER:REGISTER:V1"), Buffer.from(attacker.publicKey)]),
+    treasurerPossessionMessage(TEST_ROUTER, Buffer.from(attacker.publicKey)),
     attacker.secretKey)).toString("hex");
 }
 fs.writeFileSync(new URL("../contracts/router/tests/router_fixture.json", import.meta.url), JSON.stringify(fixture, null, 2) + "\n");
 console.log("written");
+process.exit(0); // snarkjs workers would keep the process alive

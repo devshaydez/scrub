@@ -267,7 +267,7 @@ function DemoPanel({ data }) {
       ) : null}
       {out ? <pre className="ops-out" aria-live="polite">{out}</pre> : null}
       <div className="recipe-card__head">
-        <h3>Mainnet read-only (simulation only, no spend, Scrub not deployed on mainnet)</h3>
+        <h3>Mainnet oracle read (recorded simulation, no spend)</h3>
       </div>
       <p>The same Reflector oracle interface the quorum reads on testnet answers on Stellar mainnet. Prices below are a recorded simulation read from {MAINNET_RECORDED.date}, not a live price. Read mainnet oracle checks live mainnet health and the latest ledger from your browser; nothing is signed, submitted, or spent.</p>
       <ul className="addr-list" aria-live="polite">
@@ -346,7 +346,7 @@ function CliTab({ data }) {
         <CmdLine text="node cli/bin/scrub.js attack" label="CLI attack command" />
         <CmdLine text="node cli/bin/scrub.js break-it" label="CLI break-it command" />
         <CmdLine text="node cli/bin/scrub.js keygen --role treasurer" label="treasurer keygen command" />
-        <p>Break-it needs no keys: it creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move. Keygen writes mode-0600 gitignored test keys to <code>cli/keys/</code>. Testnet only.</p>
+        <p>Break-it needs no keys: it creates a throwaway friendbot account and simulates one-signature, over-cap and stale/bad-signature requests against the deployed router. Simulations only; nothing is submitted and no funds move. Keygen writes mode-0600 gitignored test keys to <code>cli/keys/</code>.</p>
       </article>
 
       <div className="contracts-grid">
@@ -677,7 +677,7 @@ export function DevelopersScreen({ screen, route, navigate }) {
       <header className="screen-head">
         <h1 id="developers-title">Everything needed to inspect, integrate, or audit Scrub.</h1>
         <p className="screen-head__lead">
-          Deployed contract addresses, copyable CLI and operator commands, unsigned route request builder, and local operations tools. Testnet only.
+          Deployed contract addresses, copyable CLI and operator commands, unsigned route request builder, and local operations tools for the testnet deployment.
         </p>
       </header>
 

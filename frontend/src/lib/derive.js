@@ -227,7 +227,7 @@ export function buildAuditPacket(d) {
     attacks: d.attacks || [],
     tests: d.tests || {},
     verifierCommand: 'node cli/bin/scrub.js verify',
-    limits: 'Testnet only. Trusted setup hackathon-grade. No audit claimed.',
+    limits: 'Proven on public testnets. Internal security work evidenced; external audit and multi-party ceremony are the mainnet gates.',
   };
 }
 

@@ -155,7 +155,7 @@ export function OverviewScreen() {
               <span className="hero-stat__sub">Each halted by a named gate</span>
             </div>
             <div className="hero-stat">
-              <span className="hero-stat__val">{hasValue(tests.total) ? fmtInt(tests.total) : '157'}</span>
+              <span className="hero-stat__val">{hasValue(tests.total) ? fmtInt(tests.total) : '180'}</span>
               <span className="hero-stat__label">Automated tests passing</span>
               <span className="hero-stat__sub">Contract, CLI, circuit, EVM, ops</span>
             </div>
@@ -371,8 +371,8 @@ export function OverviewScreen() {
 
           <div className="scope-strip">
             <div className="scope-item">
-              <strong>Testnet only</strong>
-              <p>Public testnets (Stellar, Base Sepolia, Arbitrum Sepolia) with small test amounts and no audit.</p>
+              <strong>Proven on public testnets</strong>
+              <p>Stellar, Base Sepolia and Arbitrum Sepolia; external audit gates mainnet.</p>
             </div>
             <div className="scope-item">
               <strong>Attestors still attest</strong>
@@ -400,7 +400,7 @@ export function OverviewScreen() {
             <RouteLink to="/attacks" className="jump-card">
               <div>
                 <h3 className="jump-card__title">Attack Lab &amp; Matrix</h3>
-                <p className="jump-card__desc">Review all 17 bad routes blocked by named gates, 44 evidence matrix rows, and the plain-English error registry.</p>
+                <p className="jump-card__desc">Review all 20 bad routes blocked by named gates, 44 evidence matrix rows, and the plain-English error registry.</p>
               </div>
               <span className="jump-card__cta">Explore blocked attacks →</span>
             </RouteLink>

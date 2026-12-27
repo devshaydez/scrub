@@ -47,7 +47,7 @@ export const MARKETING_SCREENS = [
     name: 'Honest Limits',
     navLabel: 'Limits',
     title: 'Honest Limits | Scrub',
-    description: 'What is proven on public testnets, what is not claimed, treasurer FAQ, and how to run a testnet pilot.',
+    description: 'What is proven on public testnets, scope boundaries, treasurer FAQ, and how to run a pilot.',
   },
 ];
 

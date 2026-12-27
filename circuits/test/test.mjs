@@ -59,9 +59,10 @@ const timings = {};
   const expected = await computeReservesCommitment(reservesInput);
   check("reserves: commitment matches circomlibjs Poseidon", reserves.commitment === expected);
   check(
-    "reserves: public signals are [commitment, epoch, min_ratio_bps]",
+    "reserves: public signals are [commitment, epoch, min_ratio_bps, max_total_amount]",
     reserves.publicSignals[1] === reservesInput.epoch &&
-      reserves.publicSignals[2] === reservesInput.min_ratio_bps
+      reserves.publicSignals[2] === reservesInput.min_ratio_bps &&
+      reserves.publicSignals[3] === reservesInput.max_total_amount
   );
 }
 
@@ -73,6 +74,7 @@ const timings = {};
     salt: "42",
     epoch: "8",
     min_ratio_bps: "15000",
+    max_total_amount: "100000",
   };
   const r = await generateReservesProof(boundary);
   check("reserves: exact 150% boundary proof verifies", await verifyProof(reservesVk, r.publicSignals, r.proof));
@@ -95,7 +97,13 @@ await checkThrows("reserves: one unit below boundary fails to prove", () =>
     salt: "42",
     epoch: "8",
     min_ratio_bps: "15000",
+    max_total_amount: "100000",
   })
+);
+// Attestation total cap above liabilities cannot prove; cap equal to
+// liabilities can (boundary case above uses cap == liabilities).
+await checkThrows("reserves: max_total_amount above liabilities fails to prove", () =>
+  generateReservesProof({ ...reservesInput, max_total_amount: "1000001" })
 );
 // min_ratio_bps above the 20000 bound.
 await checkThrows("reserves: min_ratio_bps = 20001 rejected", () =>
@@ -123,6 +131,13 @@ await checkThrows("reserves: balance = 2^64 rejected by range check", () =>
   check(
     "reserves: tampered min_ratio_bps public signal fails verification",
     !(await verifyProof(reservesVk, tamperedRatio, reserves.proof))
+  );
+
+  const tamperedCap = [...reserves.publicSignals];
+  tamperedCap[3] = (BigInt(tamperedCap[3]) + 1n).toString();
+  check(
+    "reserves: tampered max_total_amount public signal fails verification",
+    !(await verifyProof(reservesVk, tamperedCap, reserves.proof))
   );
 
   const tamperedCommitment = [...reserves.publicSignals];
@@ -207,7 +222,7 @@ await checkThrows("position: amount = 2^64 rejected by range check", () =>
 // ------------------------------------------------------------- formatting
 {
   for (const [name, r, nSignals] of [
-    ["reserves", reserves, 3],
+    ["reserves", reserves, 4],
     ["position", position, 4],
   ]) {
     const f = r.formatted;
@@ -255,7 +270,7 @@ await checkThrows("position: amount = 2^64 rejected by range check", () =>
       vkF.ic.every((p) => byteLen(p) === 64)
   );
   const vkR = formatVerificationKeyForSoroban(reservesVk);
-  check("format: reserves vk IC has 4 G1 points (3 public signals + constant)", vkR.ic.length === 4);
+  check("format: reserves vk IC has 5 G1 points (4 public signals + constant)", vkR.ic.length === 5);
 }
 
 
@@ -282,13 +297,15 @@ await checkThrows("position: amount = 2^64 rejected by range check", () =>
     const input = {
       balances: balances.map(String), liabilities: String(liabilities),
       salt: String(1000 + i), epoch: String(20 + i), min_ratio_bps: String(ratio),
+      max_total_amount: String(liabilities),
     };
     const r = await generateReservesProof(input);
     if (await verifyProof(reservesVk, r.publicSignals, r.proof)) validOk++;
     const c1 = await computeReservesCommitment(input);
     const cEpoch = await computeReservesCommitment({ ...input, epoch: String(21 + i) });
     const cSalt = await computeReservesCommitment({ ...input, salt: String(2000 + i) });
-    if (c1 !== cEpoch && c1 !== cSalt) bindingOk++;
+    const cCap = await computeReservesCommitment({ ...input, max_total_amount: String(liabilities - 1) });
+    if (c1 !== cEpoch && c1 !== cSalt && c1 !== cCap) bindingOk++;
     // One unit over the maximum liabilities must not prove.
     try {
       await generateReservesProof({ ...input, liabilities: String(maxLiab + 1) });
@@ -296,7 +313,7 @@ await checkThrows("position: amount = 2^64 rejected by range check", () =>
   }
   check("property: 12 seeded valid reserves cases prove and verify", validOk === 12, `(${validOk}/12)`);
   check("property: 12 seeded over-liability cases rejected", invalidRejected === 12, `(${invalidRejected}/12)`);
-  check("property: commitment binds epoch and salt in all seeded cases", bindingOk === 12, `(${bindingOk}/12)`);
+  check("property: commitment binds epoch, salt and cap in all seeded cases", bindingOk === 12, `(${bindingOk}/12)`);
 }
 
 console.log(`\nprove times: reserves ${timings.reservesProveMs} ms, position ${timings.positionProveMs} ms`);

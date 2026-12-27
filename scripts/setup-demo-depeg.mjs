@@ -21,6 +21,7 @@ import {
   scAddress, scBytes, scU32, scU64, scI128, scOption, scStruct, scVec,
   vkToScVal, proofToScVal, signersScVal,
 } from "./lib.mjs";
+import { reportMessage, routeMessage, REPORT_BASE, DEFAULT_MAX_TOTAL_AMOUNT } from "./messages.mjs";
 import { generateReservesProof, computeReservesCommitment } from "../circuits/lib/scrub-zk.mjs";
 
 const demoPath = path.join(ROOT, ".keys/demo.json");
@@ -124,26 +125,18 @@ const asset = StellarSdk.xdr.ScVal.scvVec(
 const price = await simulate(REFLECTOR, "lastprice", [asset], admin.publicKey());
 if (price.error) throw new Error("Reflector read failed: " + price.error);
 const valuation = BigInt(price.value.price) / 10_000_000n;
-const REPORT = {
-  balances: ["500000", "400000", "300000", "200000", "100000", "50000", "25000", "25000"],
-  liabilities: "1000000", salt: String(Date.now()), epoch: "1", min_ratio_bps: "15000",
-};
+const REPORT = { ...REPORT_BASE, salt: String(Date.now()), epoch: "1", min_ratio_bps: "15000", max_total_amount: DEFAULT_MAX_TOTAL_AMOUNT };
 const commitment = Buffer.from(
   BigInt(await computeReservesCommitment(REPORT)).toString(16).padStart(64, "0"), "hex");
 const { proof, publicSignals } = await generateReservesProof(REPORT);
-const i128 = (v) => { const b = Buffer.alloc(16); b.writeBigInt64BE(BigInt(v) >> 64n, 0); b.writeBigUInt64BE(BigInt(v) & ((1n << 64n) - 1n), 8); return b; };
-const u64 = (v) => { const b = Buffer.alloc(8); b.writeBigUInt64BE(BigInt(v)); return b; };
-const u32 = (v) => { const b = Buffer.alloc(4); b.writeUInt32BE(v); return b; };
 const signers = attestors.map((a) => ({
   id: a.id, publicKeyHex: Buffer.from(a.publicKey).toString("hex"),
-  signature: ml_dsa65.sign(Buffer.concat([
-    Buffer.from("ROUTER:REPORT:V1"), u64(1), i128(valuation), commitment,
-    u32(a.id), u32(15000)]), a.secretKey),
+  signature: ml_dsa65.sign(reportMessage(router, 1, valuation, commitment, a.id, 15000, DEFAULT_MAX_TOTAL_AMOUNT), a.secretKey),
 }));
 const attest = await invoke(admin, router, "submit_attestation", [
   signersScVal(signers),
   scStruct({ epoch: scU64(1), valuation_price: scI128(valuation),
-    commitment: scBytes(commitment), min_ratio_bps: scU32(15000) }),
+    commitment: scBytes(commitment), min_ratio_bps: scU32(15000), max_total_amount: scI128(DEFAULT_MAX_TOTAL_AMOUNT) }),
   proofToScVal(proof),
   scVec(publicSignals.map((s) => scBytes(Buffer.from(BigInt(s).toString(16).padStart(64, "0"), "hex")))),
 ], "demo test submit_attestation (ZK proof + 2 ML-DSA-65)");
@@ -168,14 +161,12 @@ async function captureFootprints() {
   const fp = await generateReservesProof(fpReport);
   const fpSigners = attestors.map((a) => ({
     id: a.id, publicKeyHex: Buffer.from(a.publicKey).toString("hex"),
-    signature: ml_dsa65.sign(Buffer.concat([
-      Buffer.from("ROUTER:REPORT:V1"), u64(epoch), i128(valuation), fpCommitment,
-      u32(a.id), u32(15000)]), a.secretKey),
+    signature: ml_dsa65.sign(reportMessage(demo.router, epoch, valuation, fpCommitment, a.id, 15000, DEFAULT_MAX_TOTAL_AMOUNT), a.secretKey),
   }));
   const attestSim = await simulateRaw(admin, demo.router, "submit_attestation", [
     signersScVal(fpSigners),
     scStruct({ epoch: scU64(epoch), valuation_price: scI128(valuation),
-      commitment: scBytes(fpCommitment), min_ratio_bps: scU32(15000) }),
+      commitment: scBytes(fpCommitment), min_ratio_bps: scU32(15000), max_total_amount: scI128(DEFAULT_MAX_TOTAL_AMOUNT) }),
     proofToScVal(fp.proof),
     scVec(fp.publicSignals.map((x) => scBytes(Buffer.from(BigInt(x).toString(16).padStart(64, "0"), "hex")))),
   ]);
@@ -183,8 +174,7 @@ async function captureFootprints() {
   const demoIdBuf = Buffer.from(demo.attestationId, "hex");
   const rNonce = Math.floor(Date.now() / 1000);
   const rExpiry = rNonce + 1800;
-  const rMsg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), i128(2_000_000), u32(6),
-    vault32, u64(rNonce), u64(rExpiry), demoIdBuf, u32(0)]);
+  const rMsg = routeMessage(demo.router, 2_000_000, 6, vault32, rNonce, rExpiry, demoIdBuf, 0);
   const routeSim = await simulateRaw(admin, demo.router, "route", [scBytes(demoIdBuf),
     scStruct({ amount: scI128(2_000_000), dest_domain: scU32(6), vault: scBytes(vault32),
       nonce: scU64(rNonce), expiry: scU64(rExpiry), rail: scU32(0) }),
@@ -235,8 +225,7 @@ console.log("hosting env to set: DEMO_ATTESTOR1_SK=attestor1SecretHex " +
 const nonce = Math.floor(Date.now() / 1000);
 const expiry = nonce + 1800;
 const idBuf = Buffer.from(attestationId, "hex");
-const msg = Buffer.concat([Buffer.from("ROUTER:ROUTE:V1"), i128(2_000_000), u32(6),
-  vault32, u64(nonce), u64(expiry), idBuf, u32(0)]);
+const msg = routeMessage(router, 2_000_000, 6, vault32, nonce, expiry, idBuf, 0);
 const sim = await simulate(router, "route", [scBytes(idBuf),
   scStruct({ amount: scI128(2_000_000), dest_domain: scU32(6), vault: scBytes(vault32),
     nonce: scU64(nonce), expiry: scU64(expiry), rail: scU32(0) }),

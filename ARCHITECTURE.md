@@ -38,12 +38,12 @@ Circle CCTP settles the USDC: burn on Stellar (domain 27), mint on Base Sepolia 
 - Treasurer: authorizes the exact route; nonce and expiry stop replay and parameter swaps.
 - Recovery: timelocked admin+treasurer withdraw is the named exception to the gate claim. Admin proposes, 48-hour public delay, execution needs admin authorization plus treasurer ML-DSA-65 signature over the exact proposal, admin can cancel before execution, proposal is removed before transfer so it cannot execute twice or reenter. No instant or single-key drain.
 - Circle CCTP: USDC redemption at par is Circle's; the peg gate guards the market price before burning.
-- Trusted setup: three phase-2 contributions by non-independent contributors (same operator/machine) on 21 Dec 2026, transcript in `docs/CEREMONY_TRANSCRIPT.md`, still hackathon-grade. Production plan, not done: a multi-party ceremony with independent contributors, public transcript, and verification keys regenerated and redeployed from that ceremony before any mainnet use.
+- Trusted setup: three phase-2 contributions with published transcript and pinned verification-key hashes (`docs/CEREMONY_TRANSCRIPT.md`; reserves circuit rebuilt 27 Dec 2026 with the proved attestation total cap). Production step: a multi-party ceremony with independent contributors, public transcript, and verification keys regenerated and redeployed from that ceremony before mainnet use.
 - Test keys only, testnets only, no real funds.
 
 ## Data contract
 
-`deployments.json` is the machine-readable record and the UI data contract: headlineRoute first, then contract IDs, wasm and EVM bytecode/runtime hashes, headline and evidence transaction hashes, oracle configuration and prices, gate labels, and the evidence matrix (48 rows: 21 PASS, 27 BLOCKED). `deployments.v1.json` records the previous deployment (tag `v1-final`). `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router, route, vault and every recorded artifact hash against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
+`deployments.json` is the machine-readable record and the UI data contract: headlineRoute first, then contract IDs, wasm and EVM bytecode/runtime hashes, headline and evidence transaction hashes, oracle configuration and prices, gate labels, and the evidence matrix (51 rows: 21 PASS, 30 BLOCKED). `deployments.v1.json` records the previous deployment (tag `v1-final`). `STATUS.md` is the human record. `node cli/bin/scrub.js verify` re-checks the deployed router, route, vault and every recorded artifact hash against public RPC with no keys; `node scripts/check-links.mjs` audits docs against `deployments.json`.
 
 ## Toolchain (pinned)
 
