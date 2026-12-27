@@ -36,11 +36,11 @@ One route ID for burn, mint, credit and supply: `0xdd782c362be313fb03b4f079be7de
 | Burn | 1 USDC burned on Stellar after every gate passed | https://stellar.expert/explorer/testnet/tx/be2da4c4d87241b511241e7527078a4c4ee9234959bf8b0aa458ea2451bc9a93 |
 | Mint | 0.94 USDC minted by Circle directly into the vault | https://sepolia.basescan.org/tx/0x70ca1926c8fbbb7eeab285c1ec3952a0bbe36341657c9ef3759d5d77668dd509 |
 | Credit | 0.94 USDC credited under the same route ID, principal 940,000, shares 940,000, totalAssets 0 -> 940,000 | https://sepolia.basescan.org/tx/0xf46fbfe16eb123be74758d1e1a4463ddda86338acbd75331eec4fc5ffb9492da |
-| Yield | Supplied to Aave v3, 1.2477% APR; accrual read back 2026-12-25 17:49 UTC, totalAssets 940001 | https://sepolia.basescan.org/tx/0x052804ecf9dc4dcb4dcede8b183dcda8bcc08b440cb8be51c7bbe5afb2782cb8 |
-| Attack lab | 20 bad routes blocked, each by a named gate (16 run by `make attack`, plus duplicate attestor signer in the evidence matrix); evidence matrix 51 rows, 21 PASS, 30 BLOCKED | docs/EVIDENCE.md |
+| Yield | Supplied to Aave v3, 1.2478% APR; accrual read back 2026-12-27 00:24 UTC, totalAssets 940001 | https://sepolia.basescan.org/tx/0x052804ecf9dc4dcb4dcede8b183dcda8bcc08b440cb8be51c7bbe5afb2782cb8 |
+| Attack lab | 20 bad routes blocked, each by a named gate (19 in the attack lab, plus duplicate attestor signer in the evidence matrix); evidence matrix 51 rows, 21 PASS, 30 BLOCKED | docs/EVIDENCE.md |
 | Tests | 180 passing: 73 contract, 22 CLI, 48 circuit, 29 EVM, 8 ops; property sweeps counted separately | `make test` |
 
-Measured, headline route, 25 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 8 seconds, mint to credit 12 seconds, credit to supply 2 seconds, attest to supply 30 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0xdE49f728EbDA1D9ED3cb3720526ad726833e8CaF` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (1 USDC burned on Stellar after all gates, nonce 1, route ID 82887420…); no tokens move over either messaging rail.
+Measured, headline route, 27 Dec 2026 UTC, no estimates: attest to burn 5 seconds, burn to mint 6 seconds, mint to credit 14 seconds, credit to supply 5 seconds, attest to supply 30 seconds end to end. CCTP fee 0.06 USDC; mint gas payer `0xdE49f728EbDA1D9ED3cb3720526ad726833e8CaF` (Circle forwarding relayer). Same route ID dispatched over Axelar (executed on Base Sepolia receiver, executedCount=1) and LayerZero (delivered to Arbitrum Sepolia receiver, receivedCount=1); no tokens move over either messaging rail.
 
 Contracts: router `CBX6MLM5UM2TBMU4IOYLPVJJ5JIESPT32MCHB535VAZQZT7YSH6AWLCM`, quorum `CBUFLZJT5WOFXFVMEDN4WQVVNXIGNM224BJR6IBN7JYBTUSEGROAWBP3`, attestor registry `CCMQGF42KLWQ2LD6VM25YZUYXO2JZAIUMYPC2PW7PBGIPUJ4NZWVXQS4`, vault `0x6B39C858962D25B2F5d0310B8E17eE23855d9414`.
 
