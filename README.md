@@ -5,7 +5,9 @@
 USDC can't leave the treasury until the reserves, the peg, and the signatures all prove valid on-chain. The one named exception is timelocked recovery (below).
 
 **Who:** a tokenized fund issuing USDC shares on Stellar against BTC-denominated reserves, whose treasurer moves USDC to a Base yield venue.
+
 **Today:** that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
+
 **With Scrub:** the transfer itself passes the gates, so a treasurer gating their own outflow cannot run on a stale attestation, broken peg, unchecked valuation or reserves that have moved. Any failure, no burn.
 
 **Blocked, proven live:** 21 bad routes blocked on testnet, each by its named gate, in a 52-row evidence matrix (21 PASS, 31 BLOCKED) with a transaction hash per row: replayed nonce, USDC depeg at 0.95, one attestor signature, over-cap amount, split routes over the proved total cap, route on a revoked epoch, reserves drained after attestation. Full matrix: [docs/EVIDENCE.md](docs/EVIDENCE.md).
@@ -64,7 +66,7 @@ Built on this year's Stellar upgrades: native ML-DSA-65 verification in Soroban 
 
 [RedStone Research (Oct 2026, data as of 16 Oct 2026)](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) put Stellar at $3.56B distributed tokenized RWAs, with only about 0.1% (about $4.2M) used as DeFi collateral. [Blockworks Advisory's Stellar Token Holder Report Q3 2026](https://app.blockworks.com/report/stellar-token-holder-report-q3-2026) put tokenized RWAs on Stellar at $4.10B at 30 Sep 2026. Different dates and counting methods, not directly comparable; both show a multi-billion-dollar issued base that barely moves into DeFi. RedStone's Proof of Reserve docs put the gap plainly: "Without onchain PoR, DeFi protocols accepting a tokenized asset as collateral are relying on periodic audit reports or issuer trust" ([RedStone PoR docs](https://docs.redstone.finance/docs/stage1-market-data/proof-of-reserve/)). Scrub is the enforcement side of that gap: the transfer itself refuses unless the proof, prices and approvals pass.
 
-Target market, short: tokenized funds issuing on Stellar (the Spiko and Franklin Templeton funds RedStone names are market examples) whose treasurers move USDC to a yield venue. Proposed pricing: 5 bps of the routed amount (0.05%, so $50 on a $100,000 route), charged per route.
+Target market, short: tokenized funds issuing on Stellar (the Spiko and Franklin Templeton funds RedStone names are market examples) whose treasurers move USDC to a yield venue.
 
 ## Security checks done
 
