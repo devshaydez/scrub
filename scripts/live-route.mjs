@@ -165,3 +165,5 @@ for (let i = 0; i < 30 && iris !== "complete"; i++) {
 }
 console.log(`RESULT: fresh route complete. router=${router} attest=${attest.hash} burn=${route.hash} routeId=${routeId} iris=${iris}`);
 console.log("Headline deployments.json untouched; this was your own throwaway instance.");
+
+process.exit(0);
