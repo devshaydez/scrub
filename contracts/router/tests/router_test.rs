@@ -229,7 +229,6 @@ fn setup_real_vk_quorum(env: &Env, stale_quorum: bool) -> Harness<'_> {
         usdc_id,
         reserve_id,
         reserve_account,
-        admin,
     }
 }
 fn cap_for(epoch: u64) -> i128 {
@@ -280,7 +279,6 @@ struct Harness<'a> {
     usdc_id: Address,
     reserve_id: Address,
     reserve_account: Address,
-    admin: Address,
 }
 
 fn setup(env: &Env) -> Harness<'_> {
@@ -329,7 +327,6 @@ fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
         usdc_id,
         reserve_id,
         reserve_account,
-        admin,
     }
 }
 
