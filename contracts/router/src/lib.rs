@@ -73,7 +73,8 @@ pub struct RouterConfig {
     /// On-chain reserve check, fixed at deploy with no admin change path:
     /// at route time the reserve account must hold enough of this token,
     /// priced by the oracle quorum, to cover max_total_amount x min_ratio.
-    /// Testnet uses a clearly labeled test token standing in for reserves.
+    /// Deployed with Circle USDC, an externally issued asset, priced by
+    /// the fresh USDC/USD peg readings.
     pub reserve_token: Address,
     pub reserve_account: Address,
     pub reserve_decimals: u32,
@@ -926,13 +927,15 @@ impl Router {
         // Gate: on-chain reserve check. The reserve account fixed at
         // deploy must still hold, right now, enough of the reserve token
         // to cover max_total_amount x min_ratio, priced by the fresh
-        // agreeing oracle readings (median). Both figures are public
+        // agreeing USDC/USD peg readings (lower of two). The reserve
+        // asset is externally issued Circle USDC, not a token Scrub
+        // mints. Both figures are public
         // proof inputs, so liabilities stay private. Reserves moved
         // after attestation therefore block the route. A balance of any
         // other token does not count.
         let mut prices: [i128; 3] = [0; 3];
         let mut price_count = 0usize;
-        for reading in quorum_result.readings.iter() {
+        for reading in quorum_result.peg_readings.iter() {
             if reading.fresh && reading.agrees && reading.price > 0 && price_count < 3 {
                 prices[price_count] = reading.price;
                 price_count += 1;

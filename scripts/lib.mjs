@@ -106,53 +106,68 @@ async function classicTx(source, signers, ops, label) {
 export function reserveKey() {
   const rec = loadOrCreateKey("reserve.json", () => {
     const kp = StellarSdk.Keypair.random();
-    return { publicKey: kp.publicKey(), secret: kp.secret(), note: "testnet reserve account for labeled SCRUBRES test token, gitignored" };
+    return { publicKey: kp.publicKey(), secret: kp.secret(), note: "testnet reserve account holding Circle USDC, gitignored" };
   });
   return StellarSdk.Keypair.fromSecret(rec.secret);
 }
 
-/// Labeled test reserve token: SCRUBRES issued by the deployer stands in
-/// for reserve assets on testnet. The reserve account (separate from the
-/// issuer, so its balance is real and can move) holds 1 token; the router
-/// prices it with the BTC/USD oracle quorum at route time and blocks
-/// unless it covers max_total_amount x min_ratio.
-export async function ensureReserveToken(issuer, reserveAccount, amount = "1.0000000") {
+/// Externally issued reserve asset: Circle USDC on Stellar testnet
+/// (issuer below, SAC CBIELTK6...), not a token Scrub mints. The reserve
+/// account holds 20 USDC; the router prices it with the fresh USDC/USD
+/// peg readings at route time and blocks unless it covers
+/// max_total_amount x min_ratio (10 USDC cap x 150% = 15 USD required).
+/// The funder buys any shortfall on the testnet SDEX with XLM.
+export const USDC_ISSUER = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+export async function ensureReserveToken(funder, reserveAccount, amount = "20.0000000") {
   await friendbot(reserveAccount.publicKey());
-  const asset = new StellarSdk.Asset("SCRUBRES", issuer.publicKey());
+  await friendbot(funder.publicKey());
+  const asset = new StellarSdk.Asset("USDC", USDC_ISSUER);
   const tokenId = asset.contractId(PASSPHRASE);
   const txs = {};
   const horizon = new StellarSdk.Horizon.Server("https://horizon-testnet.stellar.org");
-  let acct = await horizon.loadAccount(reserveAccount.publicKey());
-  let bal = acct.balances.find((b) => b.asset_code === "SCRUBRES" && b.asset_issuer === issuer.publicKey());
-  if (!bal) {
+  const usdcBal = async (pub) => {
+    const acct = await horizon.loadAccount(pub);
+    const bal = acct.balances.find((b) => b.asset_code === "USDC" && b.asset_issuer === USDC_ISSUER);
+    return { acct, bal, have: Number(bal?.balance ?? 0) };
+  };
+  let reserve = await usdcBal(reserveAccount.publicKey());
+  if (!reserve.bal) {
     txs.trustline = await classicTx(reserveAccount, [reserveAccount], [
       StellarSdk.Operation.changeTrust({ asset }),
-    ], "reserve SCRUBRES trustline");
-    acct = await horizon.loadAccount(reserveAccount.publicKey());
-    bal = acct.balances.find((b) => b.asset_code === "SCRUBRES" && b.asset_issuer === issuer.publicKey());
+    ], "reserve USDC trustline");
+    reserve = await usdcBal(reserveAccount.publicKey());
   }
-  const have = Number(bal?.balance ?? 0);
-  if (have < Number(amount)) {
-    txs.fund = await classicTx(issuer, [issuer], [
+  const need = Number(amount) - reserve.have;
+  if (need > 0) {
+    let funderBal = await usdcBal(funder.publicKey());
+    if (!funderBal.bal) {
+      txs.funderTrustline = await classicTx(funder, [funder], [
+        StellarSdk.Operation.changeTrust({ asset }),
+      ], "funder USDC trustline");
+      funderBal = await usdcBal(funder.publicKey());
+    }
+    if (funderBal.have < need) {
+      const buy = (need - funderBal.have + 1).toFixed(7);
+      txs.buy = await classicTx(funder, [funder], [
+        StellarSdk.Operation.pathPaymentStrictReceive({
+          sendAsset: StellarSdk.Asset.native(), sendMax: "5000",
+          destination: funder.publicKey(), destAsset: asset, destAmount: buy, path: [],
+        }),
+      ], `SDEX XLM -> ${buy} USDC for reserve`);
+    }
+    txs.fund = await classicTx(funder, [funder], [
       StellarSdk.Operation.payment({
-        destination: reserveAccount.publicKey(), asset,
-        amount: (Number(amount) - have).toFixed(7),
+        destination: reserveAccount.publicKey(), asset, amount: need.toFixed(7),
       }),
-    ], "fund reserve account SCRUBRES");
+    ], "fund reserve account Circle USDC");
   }
-  const sim = await simulate(tokenId, "balance", [scAddress(reserveAccount.publicKey())], issuer.publicKey());
-  if (sim.error) {
-    const created = await submitTx(issuer,
-      StellarSdk.Operation.createStellarAssetContract({ asset }), "create SCRUBRES SAC");
-    txs.sacCreate = created.hash;
-  }
-  const check = await simulate(tokenId, "balance", [scAddress(reserveAccount.publicKey())], issuer.publicKey());
+  const check = await simulate(tokenId, "balance", [scAddress(reserveAccount.publicKey())], funder.publicKey());
   if (check.error) throw new Error("reserve balance read failed: " + check.error);
-  console.log("reserve token", tokenId, "account", reserveAccount.publicKey(), "balance", String(check.value));
+  console.log("reserve token (Circle USDC)", tokenId, "account", reserveAccount.publicKey(), "balance", String(check.value));
   return {
-    tokenId, account: reserveAccount.publicKey(), issuer: issuer.publicKey(),
-    assetCode: "SCRUBRES", decimals: 7, balance: String(check.value), txs,
-    note: "test token standing in for reserve assets on testnet, priced by BTC/USD oracle quorum in router",
+    tokenId, account: reserveAccount.publicKey(), issuer: USDC_ISSUER,
+    assetCode: "USDC", decimals: 7, balance: String(check.value), txs,
+    note: "externally issued Circle USDC held in reserve account, priced by fresh USDC/USD peg readings in router; proves balance at route time, not ownership or that funds are unborrowed",
   };
 }
 

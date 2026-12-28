@@ -96,7 +96,7 @@ d.gates = {
   attestationCap: "real, circuit proves max_total_amount <= liabilities, router tracks routed_total, AttestationCapExceeded #32",
   epochRevocation: "real, route only against latest epoch, AttestationRevoked #33",
   signatureBinding: "real, ML-DSA-65 messages bind network_id and router address (V2)",
-  reserveCheck: "real, reserve account balance of labeled SCRUBRES test token priced by oracle quorum must cover max_total_amount x min_ratio at route time, ReserveShortfall #34",
+  reserveCheck: "real, reserve account balance of externally issued Circle USDC priced by fresh USDC/USD peg readings must cover max_total_amount x min_ratio at route time, ReserveShortfall #34",
   burnRouteMatch: "real, burn tx return value checked against routeId before credit (demo backend, headline script, CLI verify)",
 };
 d.cpu = { submit_attestation: H.attestCpu, route_rail_0: H.burnCpu };

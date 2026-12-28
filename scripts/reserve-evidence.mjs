@@ -1,4 +1,4 @@
-// Reserve-shortfall evidence: drain the labeled SCRUBRES test-token
+// Reserve-shortfall evidence: drain the Circle USDC
 // reserve account below max_total_amount x min_ratio, submit a route
 // against the headline attestation and record the ReserveShortfall #34
 // failed tx, then refill. Passing route is the headline burn itself.
@@ -22,7 +22,7 @@ d.reserveCheck = { ...reserve, ...(d.reserveCheck?.evidence ? { evidence: d.rese
 save();
 
 const horizon = new StellarSdk.Horizon.Server("https://horizon-testnet.stellar.org");
-const asset = new StellarSdk.Asset("SCRUBRES", deployer.publicKey());
+const asset = new StellarSdk.Asset("USDC", "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
 async function classic(source, destination, amount, label) {
   const account = await horizon.loadAccount(source.publicKey());
   const tx = new StellarSdk.TransactionBuilder(account, { fee: "100000", networkPassphrase: PASSPHRASE })
@@ -40,17 +40,17 @@ const balance = async () => {
 };
 
 let before = await balance();
-if (before < 10000000n) {
-  const topRaw = 10000000n - before;
+if (before < 200000000n) {
+  const topRaw = 200000000n - before;
   const top = `${topRaw / 10000000n}.${String(topRaw % 10000000n).padStart(7, "0")}`;
   await classic(deployer, reserve.account, top, "top up reserve before evidence");
   before = await balance();
 }
 console.log("reserve balance before", before.toString());
-// Leave 0.0001000 token (~$5 at BTC price) < required cap 10 USDC x 150%.
+// Leave 0.0001000 USDC, far below required cap 10 USDC x 150%.
 const H = d.headlineRoute;
 const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(d.evmVaultV2.slice(2), "hex")]);
-const attestationId = Buffer.from(H.attestationId, "hex");
+const attestationId = Buffer.from(d.attestationId || H.attestationId, "hex");
 let nonce = 50;
 while ((await simulate(d.contracts.router, "nonce_used", [scU64(nonce)], deployer.publicKey())).value) nonce++;
 const expiry = Math.floor(Date.now() / 1000) + 1800;

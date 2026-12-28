@@ -171,7 +171,7 @@ export function GateCards() {
         id="gate-reserve-check"
         num="Gate 3 of 5 · step 3"
         title="Reserve check"
-        desc="The router reads the reserve account balance at route time, prices it by the fresh oracle quorum, and blocks unless it covers the proved total cap at the signed minimum ratio."
+        desc="The router reads the reserve account balance at route time, prices it by the fresh USDC/USD peg readings, and blocks unless it covers the proved total cap at the signed minimum ratio."
         status={g.reserveCheck}
         evidence={
           <>
@@ -183,7 +183,7 @@ export function GateCards() {
         techSummary="Technical detail: on-chain reserve check and its limit"
         techBody={
           <p>
-            The check proves a balance at route time, not ownership or that the funds are unborrowed. On testnet the reserve is Scrub's own SCRUBRES test token, priced as BTC by the oracle quorum, standing in for reserve assets. Recorded status: <code>{orUnavailable(g.reserveCheck)}</code>.
+            The check proves a balance at route time, not ownership or that the funds are unborrowed. On testnet the reserve is externally issued Circle USDC (20 USDC in the reserve account), priced by the fresh USDC/USD peg readings, not a token Scrub mints. Recorded status: <code>{orUnavailable(g.reserveCheck)}</code>.
           </p>
         }
       />

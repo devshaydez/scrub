@@ -24,10 +24,10 @@ Demo video (95 seconds): https://youtu.be/Nwzp9Mx1MFc. One continuous session on
 
 ## Proof
 
-The headline route ran **33 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply:
+The headline route ran **29 seconds from attest to supply** on testnet, one route ID through burn, mint, credit and Aave supply:
 
-- Burn: 1.00 USDC burned on Stellar after every gate passed. [Route tx](https://stellar.expert/explorer/testnet/tx/296336299da1f987cf54becb918327722d2ded9b34fa25862b8f7e07c60e8f30)
-- Mint: 0.94 USDC minted into the Base Sepolia vault. The 0.06 difference is Circle's CCTP forwarding fee, taken from the amount so no destination gas is needed; it is not a Scrub charge. [Mint tx](https://sepolia.basescan.org/tx/0xaca112f8c2ea76876e1946d8be72cd54366cabbdf8baf0208ce6054324f4bb7b)
+- Burn: 1.00 USDC burned on Stellar after every gate passed. [Route tx](https://stellar.expert/explorer/testnet/tx/8d3f818cfd1bed0742ab8eac4fd759bb120d5a5b3d2b4e01cd91f877dffb735a)
+- Mint: 0.94 USDC minted into the Base Sepolia vault. The 0.06 difference is Circle's CCTP forwarding fee, taken from the amount so no destination gas is needed; it is not a Scrub charge. [Mint tx](https://sepolia.basescan.org/tx/0xde4132ba9a96ce0d7b8179430d2c9cc238266b94bd718c2c1ca4300b0885a5bd)
 
 Attest, credit and supply transactions, contract IDs and the full matrix: [docs/EVIDENCE.md](docs/EVIDENCE.md). Evidence site: https://devshaydez.github.io/scrub/dashboard/ and mirror https://scrub-live.vercel.app/. No wallet and nothing to install; the Verify screen re-checks the chain live from your browser.
 
@@ -47,7 +47,7 @@ Five gates, all before Circle CCTP burns any USDC, in two transactions:
 
 1. **ZK reserves proof bound to a signed report.** A Groth16 proof shows reserves cover liabilities for the exact report the attestors signed, without revealing balances. Report epochs strictly increase and the signed minimum reserve ratio has an on-chain floor of 10000 bps.
 2. **USDC/USD peg gate + NAV valuation quorum.** Reflector and RedStone USDC/USD must both be fresh and inside 0.99 to 1.01, guarding the asset that moves. At least 2 of 3 fresh BTC/USD readings (Reflector, RedStone, Chainlink) must agree with the report's valuation price.
-3. **On-chain reserve check.** The router reads the reserve account balance of the reserve token fixed at deploy (labeled SCRUBRES test token on testnet, standing in for reserve assets), prices it by the fresh oracle quorum, and blocks unless it covers the proved total cap at the signed minimum ratio (`ReserveShortfall` #34). Reserves moved after attestation block the route; liabilities stay private.
+3. **On-chain reserve check.** The router reads the reserve account balance of the reserve token fixed at deploy (externally issued Circle USDC on Stellar testnet, not a token Scrub mints), prices it by the fresh USDC/USD peg readings, and blocks unless it covers the proved total cap at the signed minimum ratio (`ReserveShortfall` #34). Reserves moved after attestation block the route; liabilities stay private.
 4. **ML-DSA-65 authorization.** A 2-of-3 threshold of distinct active attestors signs the report and the treasurer signs the route, both with post-quantum ML-DSA-65 verified natively by Soroban (CAP-87). Signatures bind the network, router, amount, destination, vault, nonce, expiry and rail.
 5. **Policy and circuit breaker.** Per-route cap, allowlisted destinations and vaults, a pause switch, a distinct error per failed check, and no instant or single-key withdraw: router USDC leaves through a gated route, or through timelocked recovery (admin proposes, 48-hour public delay, admin authorization plus treasurer ML-DSA-65 signature to execute, admin can cancel).
 
@@ -84,7 +84,7 @@ Internal security work is evidenced above, and the audit packet is prepared for 
 - Core route proven live on Stellar and Base Sepolia testnets (Arbitrum Sepolia appears only in the optional LayerZero audit-trail extra), with a recorded mainnet oracle read (2026-12-26, BTC 48909.26, USDC 0.99982, ledger 66194955); mainnet deployment follows the external audit.
 - Admin is a 2-of-2 Stellar multisig account; the guardian is a separate account whose only power is vetoing pending loosening changes. Loosening changes are timelocked 48 hours with guardian veto; tightening is instant. Table: [docs/DETAILS.md](docs/DETAILS.md).
 - Three phase-2 trusted-setup contributions with published transcript and pinned verification-key hashes; an independent multi-party ceremony is the production step. Recovery is the named exception: 48-hour timelock, admin plus treasurer signature, no instant/single-key drain. Idle contracts need TTL keepalive. Groth16 is not post-quantum; ML-DSA-65 signatures are.
-- What the reserve check proves, plainly: a balance at route time, not ownership or that the funds are unborrowed. On testnet, the reserve is Scrub's own SCRUBRES test token priced as BTC by the oracle quorum, standing in for reserve assets.
+- What the reserve check proves, plainly: a balance at route time, not ownership or that the funds are unborrowed. On testnet, the reserve is externally issued Circle USDC (20 USDC in the reserve account) priced by the fresh USDC/USD peg readings, not a token Scrub mints.
 - What the ZK proof proves, plainly: the privately supplied reserve balances cover the liabilities at the signed ratio, for the exact report the attestors signed, without revealing balances. Existence of those assets rests on the attestors who sign the report; the proof stops them signing one report and proving another, and the epoch and ratio floor stop stale or weak reports.
 
 Full detail: [docs/LIMITS.md](docs/LIMITS.md).

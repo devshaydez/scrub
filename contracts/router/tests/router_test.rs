@@ -39,7 +39,23 @@ impl MockQuorum {
                     },
                 ],
                 peg_agree_count: 2,
-                peg_readings: vec![&env],
+                peg_readings: vec![
+                    &env,
+                    OracleReading {
+                        source: symbol_short!("mock"),
+                        price: 10_000_000,
+                        timestamp: env.ledger().timestamp(),
+                        fresh: true,
+                        agrees: true,
+                    },
+                    OracleReading {
+                        source: symbol_short!("mock2"),
+                        price: 10_000_000,
+                        timestamp: env.ledger().timestamp(),
+                        fresh: true,
+                        agrees: true,
+                    },
+                ],
             },
             0,
         )
