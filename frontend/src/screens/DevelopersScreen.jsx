@@ -24,7 +24,7 @@ function ContractsTab({ data }) {
   const h = headline(data);
 
   const rows = [
-    ['Router', 'Stellar testnet', 'Runs the four gates, then burns USDC through Circle CCTP.', c.router, 'stellar', ''],
+    ['Router', 'Stellar testnet', 'Runs the five gates, then burns USDC through Circle CCTP.', c.router, 'stellar', ''],
     ['Quorum', 'Stellar testnet', 'Reads USDC peg and BTC/USD NAV oracles.', c.quorum, 'stellar', ''],
     ['Attestor registry', 'Stellar testnet', 'Tracks active ML-DSA-65 attestor keys.', c.attestorRegistry, 'stellar', ''],
     ['Axelar adapter', 'Stellar testnet', 'Audit-trail messaging only (no tokens moved).', c.axelarAdapter, 'stellar', ''],

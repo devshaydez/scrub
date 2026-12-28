@@ -20,7 +20,7 @@ function GateCard({ id, num, title, desc, status, evidence, techSummary, techBod
 
 export function GateCards() {
   const { loading, errorDetail, retry, data, attacks, evidence } = useData();
-  if (loading) return <div className="gate-grid"><Loading>Loading the four gates…</Loading></div>;
+  if (loading) return <div className="gate-grid"><Loading>Loading the five gates…</Loading></div>;
   if (errorDetail) return <div className="gate-grid"><ErrorState detail={errorDetail} onRetry={retry} /></div>;
   const h = headline(data);
   const { pg, live } = pegLive(data);
@@ -131,7 +131,7 @@ export function GateCards() {
     <div className="gate-grid" id="gate-grid">
       <GateCard
         id="gate-proof"
-        num="Gate 1 of 4 · step 2"
+        num="Gate 1 of 5 · step 2"
         title="Proof"
         desc="A cryptographic proof shows the reserves cover what the fund owes for that exact report, without revealing balances."
         status={g.zkReservesProof}
@@ -155,7 +155,7 @@ export function GateCards() {
       />
       <GateCard
         id="gate-prices"
-        num="Gate 2 of 4 · step 3"
+        num="Gate 2 of 5 · step 3"
         title="Prices"
         desc="USDC is worth $1 on two independent feeds, and the BTC valuation must be agreed by at least two of three feeds, read inside the same transaction."
         status={g.usdcPegGate || g.oracleQuorum}
@@ -168,8 +168,28 @@ export function GateCards() {
         }
       />
       <GateCard
+        id="gate-reserve-check"
+        num="Gate 3 of 5 · step 3"
+        title="Reserve check"
+        desc="The router reads the reserve account balance at route time, prices it by the fresh oracle quorum, and blocks unless it covers the proved total cap at the signed minimum ratio."
+        status={g.reserveCheck}
+        evidence={
+          <>
+            <p className="gate-evidence__line"><span>Reserve token</span><code className="mono">{orUnavailable(data.reserveCheck?.assetCode)}</code></p>
+            <p className="gate-evidence__line"><span>Blocked shortfall</span>{data.reserveCheck?.evidence?.blockedTx ? <HashLine hash={data.reserveCheck.evidence.blockedTx} label="reserve shortfall blocked transaction" /> : <span className="muted">{UNAVAILABLE}</span>}</p>
+            <p className="gate-evidence__note">Reserves moved after attestation block the route with ReserveShortfall #34.</p>
+          </>
+        }
+        techSummary="Technical detail: on-chain reserve check and its limit"
+        techBody={
+          <p>
+            The check proves a balance at route time, not ownership or that the funds are unborrowed. On testnet the reserve is Scrub's own SCRUBRES test token, priced as BTC by the oracle quorum, standing in for reserve assets. Recorded status: <code>{orUnavailable(g.reserveCheck)}</code>.
+          </p>
+        }
+      />
+      <GateCard
         id="gate-signatures"
-        num="Gate 3 of 4 · steps 1 and 4"
+        num="Gate 4 of 5 · steps 1 and 4"
         title="Signatures"
         desc="At least two of three attestors sign the reserves report, and the treasurer signs the exact amount, destination and expiry."
         status={g.mlDsaAuthorization}
@@ -189,7 +209,7 @@ export function GateCards() {
       />
       <GateCard
         id="gate-rules"
-        num="Gate 4 of 4 · step 5"
+        num="Gate 5 of 5 · step 5"
         title="Rules"
         desc="House rules are enforced by the contract: a spending cap, approved destinations and vaults only, no replay or expiry, and an emergency stop."
         status={g.policyCircuitBreaker}

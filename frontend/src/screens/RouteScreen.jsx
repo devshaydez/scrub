@@ -54,7 +54,7 @@ function RouteContent() {
       title: 'Burn on Stellar',
       chain: 'Stellar testnet',
       dot: 'stellar',
-      desc: `After all four gates passed (including live USDC/USD peg gate and BTC/USD quorum), ${fmtUsdcWhole(h.amountBurnedUsdc)} burned through Circle CCTP.`,
+      desc: `After all five gates passed (including live USDC/USD peg gate and BTC/USD quorum), ${fmtUsdcWhole(h.amountBurnedUsdc)} burned through Circle CCTP.`,
       meta: [
         ['Tx', <HashLine hash={h.burnTx} label="burn transaction" />],
         ['Nonce', orUnavailable(h.nonce)],
@@ -206,7 +206,7 @@ function RouteContent() {
           <CopyButton value={h.routeId} label="route ID" />
         </div>
         <p className="route-bar__meta">
-          CCTP {status} · 4 of 4 gates passed · Nonce {orUnavailable(h.nonce)} · Epoch {orUnavailable(h.epoch)}
+          CCTP {status} · 5 of 5 gates passed · Nonce {orUnavailable(h.nonce)} · Epoch {orUnavailable(h.epoch)}
         </p>
       </div>
 

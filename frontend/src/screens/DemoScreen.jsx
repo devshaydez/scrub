@@ -24,7 +24,7 @@ const BASE_FORM = {
 };
 
 const PRESETS = [
-  { id: 'valid', label: 'Valid headline route', sub: '4 / 4 gates pass', pass: true, patch: {} },
+  { id: 'valid', label: 'Valid headline route', sub: '5 / 5 gates pass', pass: true, patch: {} },
   { id: 'depeg', label: 'USDC depeg $0.95', sub: 'PegBroken #19', pass: false, patch: { pegBroken: true } },
   { id: 'insolvent', label: 'Insolvent reserves', sub: 'Circuit refusal', pass: false, patch: { reservesBelow: true } },
   { id: 'badsig', label: 'Tampered sig', sub: 'CAP-87 host trap', pass: false, patch: { badSig: true } },
@@ -243,7 +243,7 @@ function GateSimulatorWorkspace({ data, attacks }) {
                 ? 'Running sequential checks across Stellar router gates.'
                 : blockedCount > 0
                   ? `0 USDC burned · ${blockedCount} gate(s) failing`
-                  : '4 / 4 gates passed · deterministic dry run'}
+                  : '5 / 5 gates passed · deterministic dry run'}
             </p>
           </div>
           <div className="app-actionbar__btns">

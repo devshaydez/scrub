@@ -12,6 +12,7 @@ Notes that are facts, not caveats on the above: Aave yield comes from its legacy
 **Outside the proof's scope:**
 - Quantum-private. ML-DSA-65 gives post-quantum authentication, but Groth16 on BN254 is not post-quantum, so balance privacy would not survive a large quantum computer.
 - Private yield. Positions are commitment-based, but amounts and hashes are public.
+- The reserve check proves a balance at route time, not ownership or that the funds are unborrowed. On testnet, the reserve is Scrub's own SCRUBRES test token priced as BTC by the oracle quorum, standing in for reserve assets.
 - That balances are true on any chain. The proof shows the attestors' stated balances cover liabilities, which is why attestors are registered, threshold-sign the report, and one compromised attestor cannot move funds alone.
 - Production gates: internal security work is evidenced above and the audit packet is prepared for an independent auditor; external audit and an independent multi-party trusted-setup ceremony gate mainnet (plan in [circuits/README.md](../circuits/README.md) and [ARCHITECTURE.md](../ARCHITECTURE.md)).
 

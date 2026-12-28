@@ -23,7 +23,7 @@ const NOT_CLAIMED = [
 const FAQS = [
   {
     q: 'Who holds the money during a transfer?',
-    a: 'On Stellar, the router contract holds the USDC funded by the treasury. When all four gates pass, it burns USDC through Circle CCTP; Circle mints directly into the vault on Base, which supplies it to Aave v3. No Scrub server or staff wallet sits in the path.',
+    a: 'On Stellar, the router contract holds the USDC funded by the treasury. When all five gates pass, it burns USDC through Circle CCTP; Circle mints directly into the vault on Base, which supplies it to Aave v3. No Scrub server or staff wallet sits in the path.',
   },
   {
     q: 'Can one compromised key drain the treasury?',
