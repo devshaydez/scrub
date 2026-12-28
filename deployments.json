@@ -1134,12 +1134,12 @@
     "supplyRateRay": "12479881585179069704017434"
   },
   "tests": {
-    "total": 181,
+    "total": 185,
     "contract": 74,
     "cli": 22,
     "circuit": 48,
     "evm": 29,
-    "ops": 8
+    "ops": 12
   },
   "previousDeployment": "deployments.v1.json (tag v1-final); fresh redeploy 2026-12-28 with on-chain reserve check (ReserveShortfall #34) on top of closing attestation holes (proved total cap, new epoch revokes old, network/router-bound signatures, burn-route match), on top of admin hardening, timelocked recovery, epoch monotonicity and reserve ratio floor"
 }

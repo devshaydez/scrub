@@ -41,7 +41,8 @@ Attest, credit and supply transactions, contract IDs and the full matrix: [docs/
 flowchart LR
   A[2-of-3 attestors sign report] --> B[ZK reserves proof]
   B --> C[Peg + NAV quorum]
-  C --> D[Treasurer signs route]
+  C --> R[On-chain reserve check]
+  R --> D[Treasurer signs route]
   D --> E[Policy cap + allowlists]
   E --> F[CCTP burn on Stellar]
   F --> G[Mint + credit on Base]
