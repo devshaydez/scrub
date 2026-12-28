@@ -155,7 +155,7 @@ async function mainnetRpc(rpc, method) {
   }
 }
 
-function DemoPanel({ data }) {
+export function DemoPanel({ data }) {
   const h = headline(data);
   const [out, setOut] = useState('');
   const [busy, setBusy] = useState(false);
@@ -176,7 +176,7 @@ function DemoPanel({ data }) {
   async function refused() {
     try { const r = await call('refused');
       setOut(r.refused ? `REFUSED live: over-cap route blocked by demo router ${r.router}` : 'Not refused');
-    } catch (e) { setOut(`Demo backend unavailable here (${e.message}). Recorded fallback: 17 blocked attacks in the attack lab.`); }
+    } catch (e) { setOut(`Demo backend unavailable here (${e.message}). Recorded fallback: 21 blocked attacks in the attack lab.`); }
   }
   async function route() {
     try {
@@ -247,6 +247,12 @@ function DemoPanel({ data }) {
     <article className="recipe-card">
       <div className="recipe-card__head"><h3>Try it live (testnet demo sandbox)</h3></div>
       <p>Separate prefunded demo router and vault, rate-limited. Refused simulates an over-cap route; Route burns 0.2 testnet USDC through every gate, then mint, credit and Aave supply update here. Try to move unbacked USDC runs three real attacks in sequence, each submitted as a failing testnet transaction so the block is recorded on-chain: replaying the accepted attestation epoch, routing against a demo test router whose quorum reads a labeled 0.95 test peg reader (not a live oracle), and signing a report with reserves at 99.99% of liabilities. On hosts without the demo backend, recorded headline evidence is shown and labeled.</p>
+      <ol className="addr-list" aria-label="Treasurer and attestor flow">
+        <li><span className="addr-list__name">1. Attestors report</span><span>2-of-3 attestors sign the reserves report; the ZK proof binds it on-chain.</span></li>
+        <li><span className="addr-list__name">2. Treasurer requests</span><span>Amount, destination vault, nonce and expiry are fixed in the signed route request.</span></li>
+        <li><span className="addr-list__name">3. Gate checklist</span><span>Reserves proof, peg, quorum, reserve balance, signatures and policy all check inside the route transaction.</span></li>
+        <li><span className="addr-list__name">4. Pre-sign receipt, then execute</span><span>Any failed gate refuses the burn with a named error; a pass burns, mints, credits and supplies under one route ID.</span></li>
+      </ol>
       <div className="ops-actions">
         <button type="button" className="btn btn--secondary" onClick={refused} disabled={busy || breaking}>Watch a bad transfer get refused</button>
         <button type="button" className="btn btn--secondary" onClick={route} disabled={busy || breaking}>Route 0.2 USDC live</button>

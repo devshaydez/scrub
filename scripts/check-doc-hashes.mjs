@@ -25,6 +25,10 @@ const ALLOWLIST = new Set([
   // simulation source account (sequence number only, never signs).
   "cafjzqwsed6yawzu3gwrtocnppcgbn32l7qv43xx5lzlftk6jln34dln",
   "ga5zsejyb37jrc5avcia5mop4rhtm335x2kgx3ihojapp5re34k4kzvn",
+  // Franklin Templeton BENJI issuer on Stellar mainnet, cited in
+  // docs/MARKET.md from the issuer contracts page; market example only,
+  // not a Scrub deployment or customer.
+  "gbhngllie3kwgkchikmhj5hvzhyik7wtbe4qf5plakl4cjgseu7hziw5",
 ]);
 
 const TOKEN =

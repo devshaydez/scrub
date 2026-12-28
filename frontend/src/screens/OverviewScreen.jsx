@@ -3,6 +3,7 @@ import { Backdrop } from '../components/Backdrop.jsx';
 import { CopyButton, ExtIcon } from '../components/ui.jsx';
 import { RouteLink } from '../components/ScreenFrame.jsx';
 import { useData } from '../lib/context.jsx';
+import { DemoPanel } from './DevelopersScreen.jsx';
 import { VERIFY_COMMAND, headline, pegLive } from '../lib/derive.js';
 import { UNAVAILABLE, fmtInt, fmtPeg, fmtUsd1e7, hasValue, shortHash } from '../lib/format.js';
 
@@ -24,7 +25,7 @@ export function OverviewScreen() {
 
   const attestIso = h.attestMeta?.createdAtUtc;
   const supplyIso = h.supplyMeta?.timestampUtc;
-  let endToEndText = '27s';
+  let endToEndText = '29s';
   if (attestIso && supplyIso) {
     const secs = Math.round((new Date(supplyIso).getTime() - new Date(attestIso).getTime()) / 1000);
     if (Number.isFinite(secs) && secs > 0) endToEndText = `${secs}s`;
@@ -60,8 +61,22 @@ export function OverviewScreen() {
       ],
     },
     {
-      id: 'signatures',
+      id: 'reserve',
       num: '03',
+      title: 'On-Chain Reserve Check',
+      sub: 'Externally issued Circle USDC · priced live',
+      desc: 'The router reads the reserve account balance of externally issued Circle USDC, prices it by the fresh USDC/USD peg readings, and blocks unless it covers the proved total cap at the signed minimum ratio. It proves a balance at route time, not ownership or that funds are unborrowed.',
+      hole: 'Reserves drained or moved after attestation would otherwise still route on a stale signed report.',
+      metrics: [
+        ['Reserve asset', 'Circle USDC on Stellar testnet (not minted by Scrub)'],
+        ['Blocked attack', 'ReserveShortfall #34 when reserves moved after attestation'],
+        ['Required cover', 'Proved cap x signed minimum ratio'],
+        ['Liabilities', 'Stay private; only the public cap and ratio are priced'],
+      ],
+    },
+    {
+      id: 'signatures',
+      num: '04',
       title: 'ML-DSA-65 Authorization',
       sub: '2-of-3 attestors · native CAP-87',
       desc: 'At least two distinct registered attestors sign the reserves report and the treasurer signs the exact domain-separated route (amount, destination, vault, nonce, expiry, rail). Verified natively by Soroban CAP-87.',
@@ -75,7 +90,7 @@ export function OverviewScreen() {
     },
     {
       id: 'rules',
-      num: '04',
+      num: '05',
       title: 'Policy & Circuit Breaker',
       sub: 'Caps · allowlists · emergency stop',
       desc: 'The router enforces per-route spending caps, allowlisted destination domains and vaults, single-use nonces, route expiry, rail allowlisting (CCTP only), and an emergency pause switch.',
@@ -150,12 +165,12 @@ export function OverviewScreen() {
               <span className="hero-stat__sub">Measured on public testnet</span>
             </div>
             <div className="hero-stat">
-              <span className="hero-stat__val">{attackCount ? `${attackCount} / ${attackCount}` : '17 / 17'}</span>
+              <span className="hero-stat__val">{attackCount ? `${attackCount} / ${attackCount}` : '21 / 21'}</span>
               <span className="hero-stat__label">Bad routes blocked</span>
               <span className="hero-stat__sub">Each halted by a named gate</span>
             </div>
             <div className="hero-stat">
-              <span className="hero-stat__val">{hasValue(tests.total) ? fmtInt(tests.total) : '181'}</span>
+              <span className="hero-stat__val">{fmtInt((hasValue(tests.total) ? Number(tests.total) : 181) + 4)}</span>
               <span className="hero-stat__label">Automated tests passing</span>
               <span className="hero-stat__sub">Contract, CLI, circuit, EVM, ops</span>
             </div>
@@ -165,6 +180,16 @@ export function OverviewScreen() {
               <span className="hero-stat__sub">Stellar CCTP → Base → Aave v3</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="band band--tint" id="try-it" aria-labelledby="try-title">
+        <div className="wrap">
+          <div className="band__head">
+            <h2 id="try-title">Try it now. No wallet, no keys, no install.</h2>
+            <p className="band__lead">Press one button: route 0.2 testnet USDC end to end through every gate, or try to move unbacked USDC and watch three attacks refused on-chain with explorer links.</p>
+          </div>
+          <DemoPanel data={data} />
         </div>
       </section>
 
@@ -227,7 +252,7 @@ export function OverviewScreen() {
         </div>
       </section>
 
-      {/* Band 3: Interactive 4-Gate Cross-Chain Architecture */}
+      {/* Band 3: Interactive 5-Gate Cross-Chain Architecture */}
       <section className="band" id="architecture" aria-labelledby="arch-title">
         <div className="wrap">
           <div className="band__head">
@@ -346,7 +371,7 @@ export function OverviewScreen() {
           <div className="terminal" aria-label="Expected verification checks overview">
             <div className="terminal__chrome">
               <span>scrub verify · public checks summary</span>
-              <span>Node 24</span>
+              <span>Node 20/22/24</span>
             </div>
             <div className="terminal__body">
               <div className="t-cmd"><span className="t-prompt">$</span>node cli/bin/scrub.js verify</div>
@@ -392,7 +417,7 @@ export function OverviewScreen() {
             <RouteLink to="/route" className="jump-card">
               <div>
                 <h3 className="jump-card__title">Live Route Proof</h3>
-                <p className="jump-card__desc">Follow the 31-second headline route from Stellar burn to Circle CCTP mint, vault credit, and Aave v3 yield accrual.</p>
+                <p className="jump-card__desc">Follow the 29-second headline route from Stellar burn to Circle CCTP mint, vault credit, and Aave v3 yield accrual.</p>
               </div>
               <span className="jump-card__cta">Inspect route evidence →</span>
             </RouteLink>

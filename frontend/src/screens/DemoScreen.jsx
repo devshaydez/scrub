@@ -211,7 +211,7 @@ function GateSimulatorWorkspace({ data, attacks }) {
             {fmtUsdcWhole(h.amountBurnedUsdc ?? '1')} → {fmtUsdc(first(h.mintedUsdc6dec) ?? '940000')}
           </p>
           <p className="app-sidebar__foot-meta">
-            27s end to end · Nonce {orUnavailable(h.nonce)} · Epoch {orUnavailable(h.epoch)}
+            29s end to end · Nonce {orUnavailable(h.nonce)} · Epoch {orUnavailable(h.epoch)}
           </p>
           <a href="#/route" className="textlink" style={{ fontSize: '0.84rem', marginTop: 6 }}>
             Inspect live route →
@@ -543,7 +543,7 @@ function LiveVerifierWorkspace({ data, loading, errorDetail, retry }) {
             </div>
             <div className="verify-steps-row">
               <div className="verify-step">
-                <strong>Node 24 only</strong>
+                <strong>Node 20, 22 or 24 LTS</strong>
                 <p>No Rust, Circom, Foundry, or private keys required.</p>
               </div>
               <div className="verify-step">

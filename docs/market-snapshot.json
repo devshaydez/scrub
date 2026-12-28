@@ -1,0 +1,174 @@
+{
+  "schema": "scrub-market-snapshot/1",
+  "network": "Stellar mainnet (Public Global Stellar Network ; September 2015)",
+  "generatedAt": "2026-12-28T10:20:53.094Z",
+  "startedAt": "2026-12-28T10:20:47.886Z",
+  "horizonBaseUrl": "https://horizon.stellar.org",
+  "endpoints": [
+    "https://horizon.stellar.org/ledgers?order=desc&limit=1",
+    "https://horizon.stellar.org/assets?asset_code=USDC&asset_issuer=GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    "https://horizon.stellar.org/assets?asset_code=BENJI&asset_issuer=GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5",
+    "https://horizon.stellar.org/payments?order=desc&limit=200 (then cursor pagination via _links.next)"
+  ],
+  "headLedgerBefore": {
+    "sequence": 66232352,
+    "closedAt": "2026-12-28T10:20:44Z",
+    "hash": "4309ac6058a6ae863132ef523880bbf569fc0ea32718198893ca3a9077c1c9e1",
+    "protocolVersion": 30
+  },
+  "headLedgerAfter": {
+    "sequence": 66232353,
+    "closedAt": "2026-12-28T10:20:49Z",
+    "hash": "2f4384a280332ceb82988769f844c3e7664b30c1d5380564ddc6470003efe7eb",
+    "protocolVersion": 30
+  },
+  "assets": [
+    {
+      "code": "USDC",
+      "issuer": "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "label": "Circle USDC on Stellar mainnet",
+      "identitySource": "https://developers.circle.com/stablecoins/usdc-contract-addresses",
+      "horizonUrl": "https://horizon.stellar.org/assets?asset_code=USDC&asset_issuer=GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "stellarToml": "https://circle.com/.well-known/stellar.toml",
+      "assetType": "credit_alphanum4",
+      "stellarAssetContractId": "CCW67TSZV3SSS2HXMBQ5JFGCKJNXKZM7UQUWUZPUTHXSTZLEO7SJMI75",
+      "flags": {
+        "auth_required": false,
+        "auth_revocable": true,
+        "auth_immutable": false,
+        "auth_clawback_enabled": false
+      },
+      "trustlines": {
+        "authorized": 2653323,
+        "authorizedToMaintainLiabilities": 1,
+        "unauthorized": 0,
+        "total": 2653324
+      },
+      "holdersWithBalance": null,
+      "holdersNote": "Horizon /assets does not return a count of accounts with balance above zero in this response. Trustlines above are not holders with a balance.",
+      "numClaimableBalances": 2022,
+      "numLiquidityPools": 925,
+      "numContracts": 47836,
+      "supplyComponents": {
+        "balancesAuthorized": "313121707.0020992",
+        "balancesAuthorizedToMaintainLiabilities": "979527.0363342",
+        "balancesUnauthorized": "0.0000000",
+        "claimableBalancesAmount": "35009.9289351",
+        "liquidityPoolsAmount": "948624.7401748",
+        "contractsAmount": "131196291.5791017"
+      },
+      "supplyOutsideIssuer": "446281160.2866450",
+      "supplyDefinition": "Sum of balances.authorized, balances.authorized_to_maintain_liabilities, balances.unauthorized, claimable_balances_amount, liquidity_pools_amount and contracts_amount, in exact stroops."
+    },
+    {
+      "code": "BENJI",
+      "issuer": "GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5",
+      "label": "Franklin Templeton BENJI (Franklin OnChain U.S. Government Money Fund share token) on Stellar mainnet",
+      "identitySource": "https://digitalassets.franklintempleton.com/benji/benji-contracts/",
+      "identityCrossCheck": "https://www.franklintempleton.com/.well-known/stellar.toml",
+      "horizonUrl": "https://horizon.stellar.org/assets?asset_code=BENJI&asset_issuer=GBHNGLLIE3KWGKCHIKMHJ5HVZHYIK7WTBE4QF5PLAKL4CJGSEU7HZIW5",
+      "stellarToml": "https://www.franklintempleton.com/.well-known/stellar.toml",
+      "assetType": "credit_alphanum12",
+      "stellarAssetContractId": "CCDSDPD7FXB74PFB2SYCHGQRWLXQRYRTQSPCVSRJ7FAOLOUGWEYAXQ7A",
+      "flags": {
+        "auth_required": true,
+        "auth_revocable": true,
+        "auth_immutable": false,
+        "auth_clawback_enabled": true
+      },
+      "trustlines": {
+        "authorized": 1418,
+        "authorizedToMaintainLiabilities": 0,
+        "unauthorized": 1205,
+        "total": 2623
+      },
+      "holdersWithBalance": null,
+      "holdersNote": "Horizon /assets does not return a count of accounts with balance above zero in this response. Trustlines above are not holders with a balance.",
+      "numClaimableBalances": 0,
+      "numLiquidityPools": 0,
+      "numContracts": 0,
+      "supplyComponents": {
+        "balancesAuthorized": "1069183705.3840682",
+        "balancesAuthorizedToMaintainLiabilities": "0.0000000",
+        "balancesUnauthorized": "25.2158069",
+        "claimableBalancesAmount": "0.0000000",
+        "liquidityPoolsAmount": "0.0000000",
+        "contractsAmount": "0.0000000"
+      },
+      "supplyOutsideIssuer": "1069183730.5998751",
+      "supplyDefinition": "Sum of balances.authorized, balances.authorized_to_maintain_liabilities, balances.unauthorized, claimable_balances_amount, liquidity_pools_amount and contracts_amount, in exact stroops."
+    }
+  ],
+  "paymentsSample": {
+    "definition": "Most recent payment records from Horizon /payments, order=desc, cursor paginated. Counts only successful payment, path_payment_strict_receive and path_payment_strict_send records whose asset_code and asset_issuer match (destination asset and delivered amount for path payments).",
+    "sampleTargetRecords": 5000,
+    "sampleRecords": 5000,
+    "pagesFetched": 25,
+    "pageLimit": 200,
+    "newestRecord": {
+      "createdAt": "2026-12-28T10:20:44Z",
+      "ledger": 66232352,
+      "pagingToken": "284465785778061313"
+    },
+    "oldestRecord": {
+      "createdAt": "2026-12-28T10:13:34Z",
+      "ledger": 66232266,
+      "pagingToken": "284465416410542087"
+    },
+    "ledgerRange": {
+      "from": 66232266,
+      "to": 66232352,
+      "ledgersSpanned": 87
+    },
+    "windowSeconds": 430,
+    "perAsset": {
+      "USDC": {
+        "paymentCount": 1389,
+        "shareOfSampleRecords": 0.2778,
+        "grossVolumeReceived": "247926.1914498",
+        "meanPayment": "178.4925784",
+        "medianPayment": "15.6100000",
+        "maxPayment": "50600.0000000",
+        "distinctSenders": 104,
+        "distinctRecipients": 495,
+        "byType": {
+          "payment": 1359,
+          "path_payment_strict_receive": 10,
+          "path_payment_strict_send": 20
+        }
+      },
+      "BENJI": {
+        "paymentCount": 0,
+        "shareOfSampleRecords": 0,
+        "grossVolumeReceived": "0.0000000",
+        "meanPayment": "0.0000000",
+        "medianPayment": "0.0000000",
+        "maxPayment": "0.0000000",
+        "distinctSenders": 0,
+        "distinctRecipients": 0,
+        "byType": {
+          "payment": 0,
+          "path_payment_strict_receive": 0,
+          "path_payment_strict_send": 0
+        }
+      }
+    }
+  },
+  "methodology": [
+    "Fixed asset list in scripts/market-snapshot.mjs with identity sources in code comments. Code plus issuer is the asset identity.",
+    "Supply outside issuer is the exact stroop sum of every Horizon balance bucket plus claimable, liquidity pool and contract amounts.",
+    "Trustlines are the sum of Horizon accounts.authorized, accounts.authorized_to_maintain_liabilities and accounts.unauthorized.",
+    "Payments sample is the 5000 most recent Horizon /payments records. See paymentsSample.definition.",
+    "No keys, no signing, nothing submitted. Public Horizon reads only."
+  ],
+  "limitations": [
+    "Trustlines are not holders with a balance. Horizon /assets does not return a balance-above-zero account count in this response, so holdersWithBalance is null rather than estimated.",
+    "The payments sample covers a short recent window (see windowSeconds and ledgerRange). It is not a daily volume and must not be annualised.",
+    "The payments sample excludes Soroban invoke_host_function transfers through the Stellar Asset Contract, DEX trades and offers, liquidity pool deposits and withdrawals, claimable balance operations, and path payments where the asset is only the source asset. True USDC movement is higher than the sampled classic payment volume.",
+    "Gross volume counts every hop, including exchange and market maker shuffling. It is not unique users, treasury flow, or demand for Scrub.",
+    "Asset records and the payments sample are read sequentially inside the recorded head ledger range, not atomically at one ledger. Supply and trustlines move every ledger.",
+    "BENJI is one tokenized fund share token on Stellar, measured as a market example. It is not total Stellar RWA value and says nothing about that issuer wanting or needing Scrub.",
+    "Spiko SAFO is omitted because it is a Soroban token contract on Stellar, not a classic asset Horizon /assets can report the same way. No SAFO figure is estimated here."
+  ],
+  "reproduce": "node scripts/market-snapshot.mjs"
+}

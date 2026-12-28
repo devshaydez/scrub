@@ -94,6 +94,19 @@ export function attackList(d) {
       hash: dup.hash || '',
     });
   }
+  const reserve = (d?.evidenceMatrix?.rows || []).find((r) => r && r.name === 'reserve shortfall');
+  if (reserve && !list.some((a) => a.name === 'reserve shortfall')) {
+    list.push({
+      name: 'reserves moved after attestation',
+      gateRaw: 'on-chain reserve check (ReserveShortfall #34)',
+      detail: reserve.detail || '',
+      expected: '',
+      result: reserve.result || 'BLOCKED',
+      gate: 'Rules',
+      plain: 'The reserve account no longer holds enough to cover the attested cap, so the route is refused.',
+      hash: reserve.hash || '',
+    });
+  }
   const evRows = d?.evidenceMatrix?.rows || [];
   list.forEach((a) => {
     if (a.hash) return;

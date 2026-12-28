@@ -48,7 +48,7 @@ None of these are needed for the judge-path command in the README; every one is 
 | Minted into the vault | 0.94 USDC |
 | Gas payer for the mint | `0x4D5205480996B93d2307Fa72BaC54048B1E9065e` (Circle forwarding relayer, from the mint transaction) |
 | Vault liquid USDC, final read-back | 0 base units (all supplied) |
-| Supplied to Aave, aToken balance | 940,000 base units at supply, 1.2480% APR; accrual read back at 2026-12-28T00:58:15.341Z (totalAssets 940001) |
+| Supplied to Aave, aToken balance | 940,000 base units at supply, 1.2480% APR; accrual read back at 2026-12-28T08:41:56.854Z (totalAssets 940001) |
 
 1.00 USDC burned, 0.94 USDC minted: the 0.06 difference is Circle's CCTP forwarding fee, taken from the amount so no destination gas is needed; it is not a Scrub charge.
 

@@ -76,11 +76,15 @@ jobs:
   fresh-clone:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20, 22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: ${{ matrix.node-version }}
       - name: README quick-start files exist
         run: |
           test -f README.md
@@ -101,3 +105,6 @@ jobs:
       - name: Verify deployment (public testnet data, no keys)
         timeout-minutes: 3
         run: node cli/bin/scrub.js verify
+      - name: Offline judge check (no network)
+        timeout-minutes: 3
+        run: node scripts/judge.mjs
