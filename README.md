@@ -24,7 +24,7 @@ git clone https://github.com/devshaydez/scrub.git && cd scrub/cli && npm ci && c
 
 A pass prints one `PASS` line per check and ends with `RESULT: all public-data checks passed.` A failed check prints `FAIL` and exits 1; a network outage prints `UNREACHABLE` and exits 2, so an outage never reads as a failed deployment. Node 20, 22 or 24 LTS, no environment variables.
 
-Demo video (95 seconds): https://youtu.be/Nwzp9Mx1MFc. One continuous session on the live UI: click Try to move unbacked USDC and watch three attacks refused, then the successful route with current deployment hashes.
+Demo video (95 seconds): https://youtu.be/PcMS9LQkHGM. One continuous session on the live UI: click Try to move unbacked USDC and watch three attacks refused, then the successful route with current deployment hashes.
 
 ## Proof
 
