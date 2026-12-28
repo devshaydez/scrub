@@ -1,6 +1,6 @@
 # Scrub evidence
 
-Demo video (95 seconds): https://youtu.be/u8QGO_MHkTo
+Demo video (95 seconds): https://youtu.be/Nwzp9Mx1MFc
 
 Everything below happened on public testnets (Stellar testnet, Base Sepolia, Arbitrum Sepolia) on 28 Dec 2026, on a fresh redeployment with an on-chain reserve check (`ReserveShortfall` #34: reserve account balance of the labeled SCRUBRES test token, priced by the oracle quorum, must cover `max_total_amount` x `min_ratio` at route time) on top of closing the attestation holes (proved total cap `AttestationCapExceeded` #32, new epoch revokes old `AttestationRevoked` #33, network/router-bound V2 signatures, burn return checked against routeId before credit) on top of the contract hygiene round (allowlist TTL extension on route read, attestor overwrite rejected `AttestorExists` #31, treasurer rotation proof-of-possession, two-step `accept_admin`, constructor and cap/fee bounds) on top of admin hardening (timelocked loosening changes with guardian veto, 2-of-2 multisig admin), timelocked recovery (`RecoveryTooEarly` #27), epoch monotonicity and reserve-ratio floor fixes, on top of the Phase B fixes (rail and `min_ratio_bps` bound into signatures, bounded quorum limits, TTL self-extension, attestor possession proofs, no mock-rails or spike deployed). The previous deployment record is `deployments.v1.json` (tag `v1-final`). Each hash links to an explorer. Architecture, trust boundaries and the `deployments.json` data contract: [ARCHITECTURE.md](../ARCHITECTURE.md).
 

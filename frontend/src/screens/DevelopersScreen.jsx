@@ -247,10 +247,10 @@ function DemoPanel({ data }) {
     <article className="recipe-card">
       <div className="recipe-card__head"><h3>Try it live (testnet demo sandbox)</h3></div>
       <p>Separate prefunded demo router and vault, rate-limited. Refused simulates an over-cap route; Route burns 0.2 testnet USDC through every gate, then mint, credit and Aave supply update here. Try to move unbacked USDC runs three real attacks in sequence, each submitted as a failing testnet transaction so the block is recorded on-chain: replaying the accepted attestation epoch, routing against a demo test router whose quorum reads a labeled 0.95 test peg reader (not a live oracle), and signing a report with reserves at 99.99% of liabilities. On hosts without the demo backend, recorded headline evidence is shown and labeled.</p>
-      <div>
-        <button type="button" onClick={refused} disabled={busy || breaking}>Watch a bad transfer get refused</button>{' '}
-        <button type="button" onClick={route} disabled={busy || breaking}>Route 0.2 USDC live</button>{' '}
-        <button type="button" onClick={breakIt} disabled={busy || breaking}>{breaking ? 'Trying...' : 'Try to move unbacked USDC'}</button>
+      <div className="ops-actions">
+        <button type="button" className="btn btn--secondary" onClick={refused} disabled={busy || breaking}>Watch a bad transfer get refused</button>
+        <button type="button" className="btn btn--secondary" onClick={route} disabled={busy || breaking}>Route 0.2 USDC live</button>
+        <button type="button" className="btn btn--primary" onClick={breakIt} disabled={busy || breaking}>{breaking ? 'Trying...' : 'Try to move unbacked USDC'}</button>
       </div>
       {breakResults.length ? (
         <ul className="addr-list" aria-live="polite">
@@ -300,8 +300,8 @@ function DemoPanel({ data }) {
           </span>
         </li>
       </ul>
-      <div>
-        <button type="button" onClick={readMainnet} disabled={mainnetBusy}>{mainnetBusy ? 'Reading...' : 'Read mainnet oracle'}</button>
+      <div className="ops-actions">
+        <button type="button" className="btn btn--secondary btn--sm" onClick={readMainnet} disabled={mainnetBusy}>{mainnetBusy ? 'Reading...' : 'Read mainnet oracle'}</button>
       </div>
       <CmdLine text="node scripts/mainnet-readonly.mjs" label="reproduce the recorded mainnet read" />
       <p>Reproduce the recorded prices yourself: simulation only, no keys, no XLM spent.</p>
