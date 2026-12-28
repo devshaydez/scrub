@@ -1504,13 +1504,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "scrub-mock-rails"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
-]
-
-[[package]]
 name = "scrub-quorum"
 version = "0.1.0"
 dependencies = [
@@ -1524,14 +1517,6 @@ version = "0.1.0"
 dependencies = [
  "scrub-attestor-registry",
  "scrub-common",
- "soroban-sdk",
-]
-
-[[package]]
-name = "scrub-spike"
-version = "0.1.0"
-dependencies = [
- "num-bigint",
  "soroban-sdk",
 ]
 

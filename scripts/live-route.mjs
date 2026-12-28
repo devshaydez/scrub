@@ -12,7 +12,7 @@ import path from "path";
 import * as StellarSdk from "@stellar/stellar-sdk";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
-  ROOT, PASSPHRASE, createContract, invoke, simulate,
+  ROOT, PASSPHRASE, createContract, invoke, simulate, ensureReserveToken,
   scAddress, scBytes, scU32, scU64, scI128, scBool, scOption, scStruct, scVec,
   vkToScVal, proofToScVal, signersScVal,
 } from "./lib.mjs";
@@ -59,6 +59,8 @@ const quorum = (await createContract(admin, WASM.quorum, [scAddress(admin.public
   max_staleness_secs: scU64(10800), chainlink_max_staleness_secs: scU64(90000),
   max_deviation_bps: scU32(50), peg_band_bps: scU32(100), peg_max_staleness_secs: scU64(43200),
 })], "quorum")).contractId;
+const reserveAccount = StellarSdk.Keypair.random();
+const reserve = await ensureReserveToken(admin, reserveAccount);
 const vk = JSON.parse(fs.readFileSync(path.join(ROOT, "circuits/reserves/verification_key.json"), "utf8"));
 const router = (await createContract(admin, WASM.router, [scStruct({
   admin: scAddress(admin.publicKey()), registry: scAddress(registry), quorum: scAddress(quorum),
@@ -69,6 +71,8 @@ const router = (await createContract(admin, WASM.router, [scStruct({
   guardian: scAddress(guardian.publicKey()), admin_delay_secs: scU64(172800),
   initial_dest_domain: scU32(6),
   initial_vault: scBytes(Buffer.concat([Buffer.alloc(12), Buffer.from(VAULT.slice(2), "hex")])),
+  reserve_token: scAddress(reserve.tokenId), reserve_account: scAddress(reserve.account),
+  reserve_decimals: scU32(reserve.decimals),
 })], "router")).contractId;
 console.log("fresh router", router);
 
@@ -137,7 +141,7 @@ if (process.env.SAVE_DEMO) {
     // DEMO_ATTESTOR2_SK; public keys are derived, never stored).
     attestor1SecretHex: Buffer.from(attestors[0].secretKey).toString("hex"),
     attestor2SecretHex: Buffer.from(attestors[1].secretKey).toString("hex"),
-    router, registry, quorum, attestationId: attestationId.toString("hex"), vault: VAULT,
+    router, registry, quorum, reserveToken: reserve.tokenId, reserveAccount: reserve.account, reserveAccountSecret: reserveAccount.secret(), attestationId: attestationId.toString("hex"), vault: VAULT,
     attestTx: attest.hash, note: "hosted demo sandbox, testnet only",
   }, null, 2), { mode: 0o600 });
   console.log("demo sandbox saved to .keys/demo.json router", router);

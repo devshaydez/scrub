@@ -2,7 +2,7 @@
 // Axelar GMP message carrying the Scrub route id as payload.
 //
 // Real rail, free testnet only. This is NOT the mock in
-// contracts/mock-rails: it pays gas to the live Axelar gas service and
+// a mock: it pays gas to the live Axelar gas service and
 // calls the live Axelar gateway in one transaction, per
 // https://docs.axelar.dev/gmp/integrations/stellar/gmp-messages
 //

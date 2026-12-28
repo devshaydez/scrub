@@ -484,10 +484,12 @@ export async function cmdVerify({ router = null, route = null, deploymentsPath =
 export async function cmdAttack({ deploymentsPath = undefined } = {}, io = defaultIo) {
   const { path, data } = loadDeployments(deploymentsPath);
   const recorded = Array.isArray(data?.attacks) ? data.attacks : [];
-  const dup = (data?.evidenceMatrix?.rows || []).find((r) => r.name === 'duplicate attestor signer');
-  const rows = recorded.length ? [...recorded, ...(dup ? [{ name: dup.name, gate: 'attestor threshold (DuplicateSigner #21)', expected: dup.detail, result: dup.result, detail: dup.hash }] : [])] : null;
+  const matrix = data?.evidenceMatrix?.rows || [];
+  const dup = matrix.find((r) => r.name === 'duplicate attestor signer');
+  const reserve = matrix.find((r) => r.name === 'reserve shortfall');
+  const rows = recorded.length ? [...recorded, ...(dup ? [{ name: dup.name, gate: 'attestor threshold (DuplicateSigner #21)', expected: dup.detail, result: dup.result, detail: dup.hash }] : []), ...(reserve ? [{ name: 'reserves moved after attestation', gate: 'on-chain reserve check (ReserveShortfall #34)', expected: reserve.detail, result: reserve.result, detail: reserve.hash }] : [])] : null;
   if (rows) {
-    io.log(`Scrub attack lab: ${rows.length} bad routes, each blocked by a named gate (${recorded.length} run by make attack, plus duplicate attestor signer in the evidence matrix)`);
+    io.log(`Scrub attack lab: ${rows.length} bad routes, each blocked by a named gate (${recorded.length} run by make attack, plus duplicate attestor signer and reserve shortfall in the evidence matrix)`);
     let failures = 0;
     rows.forEach((a, i) => {
       const ok = a.result === 'BLOCKED' || a.result === 'pass';

@@ -30,6 +30,7 @@ and external audit is the mainnet gate.
   attestation does not consume its epoch.
 - Signed `min_ratio_bps` has an on-chain floor of 10000 bps
   (`ReserveRatioTooLow` #25), checked before the proof.
+- Reserve balance covers proved cap x signed ratio at route time, priced by fresh quorum (`ReserveShortfall` #34); wrong token, stale price and drained reserve tested.
 - 2-of-3 distinct active attestors; duplicate and unregistered signers
   rejected. Bad ML-DSA-65 signatures trap in the CAP-87 host function; no
   contract error code exists for them by design.
@@ -40,9 +41,9 @@ and external audit is the mainnet gate.
 
 ## Adversarial, boundary and property coverage
 
-- Live attack lab: 20 bad routes blocked on testnet, each by a named gate
+- Live attack lab: 21 bad routes blocked on testnet, each by a named gate
   (16 via `make attack`, duplicate signer in the evidence matrix), plus a
-  51-row evidence matrix (21 PASS, 30 BLOCKED) with a transaction hash per
+  52-row evidence matrix (21 PASS, 31 BLOCKED) with a transaction hash per
   row. See [EVIDENCE.md](EVIDENCE.md).
 - Live break-it: `node cli/bin/scrub.js break-it` creates a throwaway
   friendbot account and simulates one-signature, over-cap and
@@ -83,7 +84,7 @@ and external audit is the mainnet gate.
   `cargo audit`; CodeQL for JavaScript/TypeScript. Local npm audit was
   blocked by registry policy during preparation, so dependency audit
   results come from CI, not a local claim.
-- Tests: 180 passing (73 contract, 22 CLI, 48 circuit, 29 EVM, 8 ops); property sweeps counted separately.
+- Tests: 181 passing (74 contract, 22 CLI, 48 circuit, 29 EVM, 8 ops); property sweeps counted separately.
 
 ## Known limits for the auditor
 

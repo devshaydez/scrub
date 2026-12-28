@@ -6,7 +6,7 @@ import fs from "fs";
 import path from "path";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
-  ROOT, getDeployer, uploadWasm, createContract, invoke, invokeExpectFail, simulateRaw,
+  ROOT, getDeployer, uploadWasm, createContract, invoke, invokeExpectFail, simulateRaw, ensureReserveToken, reserveKey,
   scAddress, scBytes, scU32, scU64, scI128, scBool, scOption, scStruct, scVec, proofToScVal, signersScVal,
 } from "./lib.mjs";
 import { reportMessage, routeMessage, REPORT_BASE, DEFAULT_MAX_TOTAL_AMOUNT } from "./messages.mjs";
@@ -56,6 +56,7 @@ console.log("test quorum", quorum.contractId, quorum.txHash);
 const treasurer = JSON.parse(fs.readFileSync(path.join(ROOT, "cli/keys/treasurer.json"), "utf8"));
 const vk = JSON.parse(fs.readFileSync(path.join(ROOT, "circuits/reserves/verification_key.json"), "utf8"));
 const { vkToScVal } = await import("./lib.mjs");
+const reserve = deployments.reserveCheck?.tokenId ? deployments.reserveCheck : await ensureReserveToken(deployer, reserveKey());
 const routerUp = await uploadWasm(deployer, path.join(WASM_DIR, "scrub_router.wasm"), "test-router");
 const router = await createContract(deployer, routerUp.wasmHash, [
   scStruct({
@@ -73,6 +74,8 @@ const router = await createContract(deployer, routerUp.wasmHash, [
     guardian: scAddress(admin), admin_delay_secs: scU64(172800),
     initial_dest_domain: scU32(6),
     initial_vault: scBytes(Buffer.concat([Buffer.alloc(12), Buffer.from(deployments.evmVaultV2.slice(2), "hex")])),
+    reserve_token: scAddress(reserve.tokenId), reserve_account: scAddress(reserve.account),
+    reserve_decimals: scU32(reserve.decimals),
   }),
 ], "test-router");
 console.log("test router", router.contractId, router.txHash);
@@ -133,3 +136,5 @@ const i = rows.findIndex((x) => x.name === row.name);
 if (i >= 0) rows[i] = row; else rows.push(row);
 save();
 if (r.status !== "FAILED") process.exit(1);
+
+process.exit(0); // snarkjs workers would keep the process alive

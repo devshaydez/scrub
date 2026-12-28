@@ -1,10 +1,11 @@
 use scrub_attestor_registry::{AttestorRegistry, AttestorRegistryClient, InitialAttestor};
 use scrub_common::{
-    AttestorSig, Groth16Proof, QuorumResult, Report, RouteRequest, ScrubError, VerificationKey,
+    AttestorSig, Groth16Proof, OracleReading, QuorumResult, Report, RouteRequest, ScrubError,
+    VerificationKey,
 };
 use scrub_router::{Router, RouterClient, RouterConfig};
 use soroban_sdk::{
-    contract, contractimpl,
+    contract, contractimpl, symbol_short,
     testutils::{Address as _, Ledger as _},
     token, vec, Address, Bytes, BytesN, Env, Vec,
 };
@@ -20,11 +21,54 @@ impl MockQuorum {
             QuorumResult {
                 agree_count: 3,
                 fresh_count: 3,
-                readings: vec![&env],
+                readings: vec![
+                    &env,
+                    OracleReading {
+                        source: symbol_short!("mock"),
+                        price: 10_000_000,
+                        timestamp: env.ledger().timestamp(),
+                        fresh: true,
+                        agrees: true,
+                    },
+                    OracleReading {
+                        source: symbol_short!("mock2"),
+                        price: 10_000_000,
+                        timestamp: env.ledger().timestamp(),
+                        fresh: true,
+                        agrees: true,
+                    },
+                ],
                 peg_agree_count: 2,
                 peg_readings: vec![&env],
             },
             0,
+        )
+    }
+}
+
+#[contract]
+pub struct MockStaleQuorum;
+#[contractimpl]
+impl MockStaleQuorum {
+    pub fn read_quorum(env: Env, _valuation_price: i128) -> (QuorumResult, u32) {
+        (
+            QuorumResult {
+                agree_count: 0,
+                fresh_count: 0,
+                readings: vec![
+                    &env,
+                    OracleReading {
+                        source: symbol_short!("mock"),
+                        price: 10_000_000,
+                        timestamp: 0,
+                        fresh: false,
+                        agrees: false,
+                    },
+                ],
+                peg_agree_count: 2,
+                peg_readings: vec![&env],
+            },
+            1,
         )
     }
 }
@@ -127,6 +171,9 @@ fn real_proof(env: &Env, epoch: u64) -> Groth16Proof {
     }
 }
 fn setup_real_vk(env: &Env) -> Harness<'_> {
+    setup_real_vk_quorum(env, false)
+}
+fn setup_real_vk_quorum(env: &Env, stale_quorum: bool) -> Harness<'_> {
     env.mock_all_auths();
     let admin = Address::generate(env);
     let guardian = Address::generate(env);
@@ -142,7 +189,11 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
     let cfg = RouterConfig {
         admin: admin.clone(),
         registry: registry_id.clone(),
-        quorum: env.register(MockQuorum, ()),
+        quorum: if stale_quorum {
+            env.register(MockStaleQuorum, ())
+        } else {
+            env.register(MockQuorum, ())
+        },
         treasurer_pk: pk(env, "treasurer_pk"),
         usdc_sac: env
             .register_stellar_asset_contract_v2(admin.clone())
@@ -158,16 +209,28 @@ fn setup_real_vk(env: &Env) -> Harness<'_> {
         admin_delay_secs: 172_800,
         initial_dest_domain: 6,
         initial_vault: BytesN::from_array(env, &[0u8; 32]),
+        reserve_token: env
+            .register_stellar_asset_contract_v2(admin.clone())
+            .address(),
+        reserve_account: admin.clone(),
+        reserve_decimals: 7,
     };
     let usdc_id = cfg.usdc_sac.clone();
+    let reserve_id = cfg.reserve_token.clone();
+    let reserve_account = cfg.reserve_account.clone();
     let router_id = register_router(env, &cfg);
-    let h = Harness {
+    // Fund reserves: 10 test tokens at the mock $1 oracle price cover the
+    // epoch-5/6 caps (1-2 USDC at 100% ratio) many times over.
+    token::StellarAssetClient::new(env, &reserve_id).mint(&reserve_account, &100_000_000);
+    Harness {
         router: RouterClient::new(env, &router_id),
         registry: AttestorRegistryClient::new(env, &registry_id),
         router_id: router_id.clone(),
         usdc_id,
-    };
-    h
+        reserve_id,
+        reserve_account,
+        admin,
+    }
 }
 fn cap_for(epoch: u64) -> i128 {
     match epoch {
@@ -215,6 +278,9 @@ struct Harness<'a> {
     registry: AttestorRegistryClient<'a>,
     router_id: Address,
     usdc_id: Address,
+    reserve_id: Address,
+    reserve_account: Address,
+    admin: Address,
 }
 
 fn setup(env: &Env) -> Harness<'_> {
@@ -246,14 +312,24 @@ fn setup_threshold(env: &Env, attestor_threshold: u32) -> Harness<'_> {
         admin_delay_secs: 172_800,
         initial_dest_domain: 6,
         initial_vault: BytesN::from_array(env, &[0u8; 32]),
+        reserve_token: env
+            .register_stellar_asset_contract_v2(admin.clone())
+            .address(),
+        reserve_account: admin.clone(),
+        reserve_decimals: 7,
     };
     let usdc_id = cfg.usdc_sac.clone();
+    let reserve_id = cfg.reserve_token.clone();
+    let reserve_account = cfg.reserve_account.clone();
     let router_id = register_router(env, &cfg);
     Harness {
         router: RouterClient::new(env, &router_id),
         registry: AttestorRegistryClient::new(env, &registry_id),
         router_id: router_id.clone(),
         usdc_id,
+        reserve_id,
+        reserve_account,
+        admin,
     }
 }
 
@@ -874,6 +950,11 @@ fn register_router_with(env: &Env, mutate: impl FnOnce(&mut RouterConfig)) {
         admin_delay_secs: 172_800,
         initial_dest_domain: 6,
         initial_vault: BytesN::from_array(env, &[0u8; 32]),
+        reserve_token: env
+            .register_stellar_asset_contract_v2(admin.clone())
+            .address(),
+        reserve_account: admin.clone(),
+        reserve_decimals: 7,
     };
     mutate(&mut cfg);
     register_router(env, &cfg);
@@ -1046,5 +1127,106 @@ fn route_signature_for_other_router_traps() {
         &attestation_id,
         &route_req(&env, 1),
         &sig_key(&env, "route_sig_wrong_router"),
+    );
+}
+
+fn attest_epoch5(env: &Env, h: &Harness) -> BytesN<32> {
+    h.router.submit_attestation(
+        &signers_with(env, "sig_epoch5_ratio10000"),
+        &report_for(env, 5, "commitment_epoch5", 10_000),
+        &real_proof(env, 5),
+        &signals_for(env, "commitment_epoch5", 5, 10_000),
+    )
+}
+fn fund_router_usdc(env: &Env, h: &Harness) {
+    token::StellarAssetClient::new(env, &h.usdc_id).mint(&h.router_id, &100_000_000);
+}
+
+#[test]
+fn reserve_check_passes_with_funded_reserve_account() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    let attestation_id = attest_epoch5(&env, &h);
+    fund_router_usdc(&env, &h);
+    h.router.route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig"),
+    );
+}
+
+#[test]
+fn reserve_shortfall_blocks_route() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    // Drain reserves below cap x ratio (1 USDC at $1 needs 10_000_000).
+    let sink = Address::generate(&env);
+    token::Client::new(&env, &h.reserve_id).transfer(&h.reserve_account, &sink, &95_000_000);
+    let attestation_id = attest_epoch5(&env, &h);
+    fund_router_usdc(&env, &h);
+    let res = h.router.try_route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig"),
+    );
+    assert_eq!(res, Err(Ok(ScrubError::ReserveShortfall)));
+}
+
+#[test]
+fn wrong_token_balance_does_not_count_as_reserves() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    let sink = Address::generate(&env);
+    token::Client::new(&env, &h.reserve_id).transfer(&h.reserve_account, &sink, &100_000_000);
+    // A large balance of a different token in the reserve account is ignored.
+    token::StellarAssetClient::new(&env, &h.usdc_id).mint(&h.reserve_account, &1_000_000_000);
+    let attestation_id = attest_epoch5(&env, &h);
+    fund_router_usdc(&env, &h);
+    let res = h.router.try_route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig"),
+    );
+    assert_eq!(res, Err(Ok(ScrubError::ReserveShortfall)));
+}
+
+#[test]
+fn stale_oracle_price_blocks_reserve_check() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk_quorum(&env, true);
+    let attestation_id = attest_epoch5(&env, &h);
+    fund_router_usdc(&env, &h);
+    let res = h.router.try_route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig"),
+    );
+    assert_eq!(res, Err(Ok(ScrubError::StaleOracle)));
+}
+
+#[test]
+fn reserves_moved_after_attestation_block_then_refill_passes() {
+    let env = Env::default();
+    env.ledger().with_mut(|li| li.timestamp = 1_700_000_000);
+    let h = setup_real_vk(&env);
+    let attestation_id = attest_epoch5(&env, &h);
+    fund_router_usdc(&env, &h);
+    let sink = Address::generate(&env);
+    token::Client::new(&env, &h.reserve_id).transfer(&h.reserve_account, &sink, &100_000_000);
+    let res = h.router.try_route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig"),
+    );
+    assert_eq!(res, Err(Ok(ScrubError::ReserveShortfall)));
+    token::Client::new(&env, &h.reserve_id).transfer(&sink, &h.reserve_account, &100_000_000);
+    h.router.route(
+        &attestation_id,
+        &route_req(&env, 1),
+        &sig_key(&env, "route_sig"),
     );
 }

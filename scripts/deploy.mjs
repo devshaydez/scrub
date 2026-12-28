@@ -11,7 +11,7 @@ import { createHash } from "crypto";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import { ethers } from "ethers";
 import {
-  ROOT, getDeployer, ensureAdminAccounts, uploadWasm, createContract, invoke, simulate,
+  ROOT, getDeployer, ensureAdminAccounts, ensureReserveToken, reserveKey, uploadWasm, createContract, invoke, simulate,
   scAddress, scBytes, scU32, scU64, scI128, scBool, scOption, scStruct, scVec, vkToScVal,
 } from "./lib.mjs";
 import { compileAll } from "../evm/scripts/compile.mjs";
@@ -54,7 +54,7 @@ if (!process.argv.includes("--fresh") && fs.existsSync(deploymentsPath)) {
   d = {
     headlineRoute: {},
     network: "testnet",
-    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy 2026-12-27 closing attestation holes: proved attestation total cap (AttestationCapExceeded #32, cap proved <= liabilities in circuit), new epoch revokes old attestation (AttestationRevoked #33), ML-DSA-65 signatures bound to network and router (V2 messages), burn tx return value checked against routeId before credit. On top of hygiene round (allowlist TTL extension on route read, attestor overwrite rejected AttestorExists #31, treasurer rotation proof-of-possession signature, two-step accept_admin on router/quorum/registry, constructor and cap/fee bounds) on top of admin hardening: loosening changes timelocked 48h with guardian veto (AdminChangeTooEarly #29, AdminChangeTimelocked #30), admin is a 2-of-2 Stellar multisig account, initial attestors/allowlist fixed in constructors; plus timelocked recovery, epoch monotonicity, reserve ratio floor; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
+    freshDeploy: { startedAtUtc: new Date().toISOString(), note: "Fresh redeploy 2026-12-28 with on-chain reserve check (ReserveShortfall #34, labeled SCRUBRES test token priced by oracle quorum) on top of closing attestation holes: proved attestation total cap (AttestationCapExceeded #32, cap proved <= liabilities in circuit), new epoch revokes old attestation (AttestationRevoked #33), ML-DSA-65 signatures bound to network and router (V2 messages), burn tx return value checked against routeId before credit. On top of hygiene round (allowlist TTL extension on route read, attestor overwrite rejected AttestorExists #31, treasurer rotation proof-of-possession signature, two-step accept_admin on router/quorum/registry, constructor and cap/fee bounds) on top of admin hardening: loosening changes timelocked 48h with guardian veto (AdminChangeTooEarly #29, AdminChangeTimelocked #30), admin is a 2-of-2 Stellar multisig account, initial attestors/allowlist fixed in constructors; plus timelocked recovery, epoch monotonicity, reserve ratio floor; no mock-rails, no spike. Previous deployment record: deployments.v1.json (tag v1-final)." },
     contracts: {}, txs: {}, attacks: [], deployer: admin, cpu: {},
     artifactHashes: { wasm: {}, evmBytecodeSha256: {}, evmRuntimeCodeSha256: {} },
     gates: {}, oracles: {}, axelar: {}, layerzero: { arbSepolia: {} },
@@ -188,6 +188,8 @@ const registryId = await deployStellar("attestorRegistry", "scrub_attestor_regis
 const quorumId = await deployStellar("quorum", "scrub_quorum.wasm",
   [scAddress(admin), scAddress(guardian), scU64(ADMIN_DELAY_SECS), quorumConfig(ORACLES.reflector)]);
 const treasurer = cliKey("treasurer");
+const reserveCheck = await ensureReserveToken(deployer, reserveKey());
+d.reserveCheck = reserveCheck; save();
 const vk = JSON.parse(fs.readFileSync(path.join(ROOT, "circuits/reserves/verification_key.json"), "utf8"));
 const routerId = await deployStellar("router", "scrub_router.wasm", [
   scStruct({
@@ -207,6 +209,9 @@ const routerId = await deployStellar("router", "scrub_router.wasm", [
     admin_delay_secs: scU64(ADMIN_DELAY_SECS),
     initial_dest_domain: scU32(6),
     initial_vault: scBytes(Buffer.concat([Buffer.alloc(12), Buffer.from(vault.address.slice(2), "hex")])),
+    reserve_token: scAddress(reserveCheck.tokenId),
+    reserve_account: scAddress(reserveCheck.account),
+    reserve_decimals: scU32(reserveCheck.decimals),
   }),
 ]);
 const axelarAdapterId = await deployStellar("axelarAdapter", "scrub_axelar_adapter.wasm",

@@ -195,3 +195,5 @@ save();
 const bad = rows.filter((r) => r.result === "NOT BLOCKED");
 console.log(`matrix stellar rows: ${rows.length}, not blocked: ${bad.length}`);
 if (bad.length) process.exit(1);
+
+process.exit(0); // snarkjs workers would keep the process alive

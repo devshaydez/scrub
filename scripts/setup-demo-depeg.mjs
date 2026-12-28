@@ -17,7 +17,7 @@ import path from "path";
 import * as StellarSdk from "@stellar/stellar-sdk";
 import { ml_dsa65 } from "@noble/post-quantum/ml-dsa.js";
 import {
-  ROOT, PASSPHRASE, createContract, invoke, simulate, simulateRaw,
+  ROOT, PASSPHRASE, createContract, invoke, simulate, simulateRaw, ensureReserveToken,
   scAddress, scBytes, scU32, scU64, scI128, scOption, scStruct, scVec,
   vkToScVal, proofToScVal, signersScVal,
 } from "./lib.mjs";
@@ -76,6 +76,7 @@ const quorum = (await createContract(admin, WASM.quorum,
     max_staleness_secs: scU64(10800), chainlink_max_staleness_secs: scU64(90000),
     max_deviation_bps: scU32(50), peg_band_bps: scU32(100), peg_max_staleness_secs: scU64(43200),
   })], "demo test quorum (0.95 test peg reader)")).contractId;
+const reserve = demo.reserveToken ? { tokenId: demo.reserveToken, account: demo.reserveAccount, decimals: 7 } : await ensureReserveToken(admin, StellarSdk.Keypair.random());
 const vk = JSON.parse(fs.readFileSync(path.join(ROOT, "circuits/reserves/verification_key.json"), "utf8"));
 const vault32 = Buffer.concat([Buffer.alloc(12), Buffer.from(demo.vault.slice(2), "hex")]);
 const router = (await createContract(admin, WASM.router, [scStruct({
@@ -88,6 +89,8 @@ const router = (await createContract(admin, WASM.router, [scStruct({
   recovery_delay_secs: scU64(172800), guardian: scAddress(guardian.publicKey()),
   admin_delay_secs: scU64(172800), initial_dest_domain: scU32(6),
   initial_vault: scBytes(vault32),
+  reserve_token: scAddress(reserve.tokenId), reserve_account: scAddress(reserve.account),
+  reserve_decimals: scU32(reserve.decimals),
 })], "demo test router (depeg sandbox)")).contractId;
 console.log("demo test router", router);
 
@@ -236,3 +239,5 @@ if (!sim.error || !/#19/.test(sim.error)) {
     (sim.error || "success"));
 }
 console.log("depeg sandbox ready: route blocked PegBroken #19 via 0.95 test reader");
+
+process.exit(0);

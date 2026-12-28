@@ -66,6 +66,11 @@ export async function rpcCall(method, params = {}) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
+  // fetchJson already retried 429/5xx; a final one is an outage or rate
+  // limit, not a failed check, so classify it like a network failure.
+  if (status === 429 || status >= 500) {
+    throw new NetworkUnreachableError(RPC_URL, new Error(`RPC ${method}: HTTP ${status} after retries`));
+  }
   if (!body) throw new Error(`RPC ${method}: HTTP ${status}, non-JSON response: ${text.slice(0, 200)}`);
   if (body.error) throw new Error(`RPC ${method}: ${JSON.stringify(body.error)}`);
   return body.result;
@@ -174,6 +179,11 @@ export function sourceAccount(deployments) {
 /**
  * On-chain wasm hash of a contract instance (executable), via RPC
  * getLedgerEntries. Returns lowercase hex or null.
+ *
+ * Goes through rpcCall/fetchJson like every other verify read, so a
+ * network outage throws NetworkUnreachableError and `scrub verify`
+ * reports UNREACHABLE (exit 2), never FAIL. The SDK's own RPC client
+ * bypassed that classification and surfaced raw transport errors.
  */
 export async function contractWasmHash(contractId) {
   const sdk = await import('@stellar/stellar-sdk');
@@ -185,10 +195,11 @@ export async function contractWasmHash(contractId) {
       durability: sdk.xdr.ContractDataDurability.persistent,
     }),
   );
-  const server = new sdk.rpc.Server(RPC_URL);
-  const result = await server.getLedgerEntries(key);
+  const result = await rpcCall('getLedgerEntries', { keys: [key.toXDR('base64')] });
   const entry = result?.entries?.[0];
-  const obj = entry?.val?.toXdrObject ? entry.val.toXdrObject() : entry?.val;
+  if (!entry?.xdr) return null;
+  const data = sdk.xdr.LedgerEntryData.fromXdr(entry.xdr, 'base64');
+  const obj = data.toXdrObject ? data.toXdrObject() : data;
   const wasmHash = obj?.contractData?.val?.instance?.executable?.wasmHash;
   return wasmHash ? Buffer.from(Object.values(wasmHash)).toString('hex') : null;
 }

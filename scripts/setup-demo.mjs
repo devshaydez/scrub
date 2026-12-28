@@ -15,7 +15,7 @@ const operator = new ethers.Wallet(
 const demo = ethers.Wallet.createRandom().connect(provider);
 console.log("demo evm wallet", demo.address, "operator", operator.address,
   "operator ETH", ethers.formatEther(await provider.getBalance(operator.address)));
-const fund = await operator.sendTransaction({ to: demo.address, value: ethers.parseEther("0.004") });
+const fund = await operator.sendTransaction({ to: demo.address, value: ethers.parseEther("0.0015") });
 await fund.wait();
 console.log("funded demo wallet", fund.hash);
 

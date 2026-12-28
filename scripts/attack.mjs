@@ -275,3 +275,5 @@ fs.writeFileSync(deploymentsPath, JSON.stringify(deployments, null, 2));
 const blocked = results.filter((r) => r.result === "BLOCKED").length;
 console.log(`\nattack lab: ${blocked}/${results.length} blocked by a named gate`);
 if (blocked !== results.length) process.exit(1);
+
+process.exit(0); // snarkjs workers would keep the process alive

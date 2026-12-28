@@ -171,8 +171,8 @@ test('fetchJson retries transient failures then succeeds', async () => {
   } finally { globalThis.fetch = original; }
 });
 
-test('fetchJson network failure is distinct NETWORK UNREACHABLE', async () => {
-  const { fetchJson, NetworkUnreachableError } = await import('../src/stellar.js');
+test('fetchJson and wasm hash network failure is distinct NETWORK UNREACHABLE', async () => {
+  const { contractWasmHash, fetchJson, NetworkUnreachableError } = await import('../src/stellar.js');
   const original = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error('getaddrinfo ENOTFOUND'); };
   try {
@@ -182,5 +182,16 @@ test('fetchJson network failure is distinct NETWORK UNREACHABLE', async () => {
       assert.match(err.message, /not a failed check/);
       return true;
     });
+    // The wasm hash read must classify an outage the same way, so
+    // `scrub verify` prints UNREACHABLE for it, never FAIL.
+    await assert.rejects(
+      contractWasmHash('CCVOPA4ZQ7G7TITWRYQQ4B4GGU5F4ZAPV3BZ2VCGA3IVZCOUN37ASHRK'),
+      (err) => {
+        assert.ok(err instanceof NetworkUnreachableError);
+        assert.equal(err.code, 'NETWORK_UNREACHABLE');
+        assert.match(err.message, /NETWORK UNREACHABLE/);
+        return true;
+      },
+    );
   } finally { globalThis.fetch = original; }
 });

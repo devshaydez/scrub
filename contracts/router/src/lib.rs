@@ -70,6 +70,13 @@ pub struct RouterConfig {
     /// other destination or vault is a timelocked admin change.
     pub initial_dest_domain: u32,
     pub initial_vault: BytesN<32>,
+    /// On-chain reserve check, fixed at deploy with no admin change path:
+    /// at route time the reserve account must hold enough of this token,
+    /// priced by the oracle quorum, to cover max_total_amount x min_ratio.
+    /// Testnet uses a clearly labeled test token standing in for reserves.
+    pub reserve_token: Address,
+    pub reserve_account: Address,
+    pub reserve_decimals: u32,
 }
 
 /// A pending loosening change. kind: 1 treasurer rotation, 2 cap raise,
@@ -107,6 +114,9 @@ pub struct Attestation {
     pub expires_at: u64,
     /// Proved ceiling on the aggregate routed against this attestation.
     pub max_total_amount: i128,
+    /// Signed reserve ratio floor, rechecked against the live on-chain
+    /// reserve balance at route time.
+    pub min_ratio_bps: u32,
     /// Aggregate already routed against it. Never exceeds the cap.
     pub routed_total: i128,
 }
@@ -176,6 +186,10 @@ impl Router {
         assert!(
             config.admin_delay_secs <= MAX_DELAY_SECS,
             "invalid router config: admin_delay_secs must be 0..=2592000 (30 days)"
+        );
+        assert!(
+            config.reserve_decimals <= 18,
+            "invalid router config: reserve_decimals must be 0..=18"
         );
         assert!(
             (60..=MAX_DELAY_SECS).contains(&config.attestation_ttl_secs),
@@ -772,6 +786,7 @@ impl Router {
             commitment: report.commitment,
             expires_at: env.ledger().timestamp() + cfg.attestation_ttl_secs,
             max_total_amount: report.max_total_amount,
+            min_ratio_bps: report.min_ratio_bps,
             routed_total: 0,
         };
         // Consume the epoch only now that every attestation gate passed.
@@ -907,6 +922,64 @@ impl Router {
             (symbol_short!("gate"), symbol_short!("quorum")),
             quorum_result.agree_count,
         );
+
+        // Gate: on-chain reserve check. The reserve account fixed at
+        // deploy must still hold, right now, enough of the reserve token
+        // to cover max_total_amount x min_ratio, priced by the fresh
+        // agreeing oracle readings (median). Both figures are public
+        // proof inputs, so liabilities stay private. Reserves moved
+        // after attestation therefore block the route. A balance of any
+        // other token does not count.
+        let mut prices: [i128; 3] = [0; 3];
+        let mut price_count = 0usize;
+        for reading in quorum_result.readings.iter() {
+            if reading.fresh && reading.agrees && reading.price > 0 && price_count < 3 {
+                prices[price_count] = reading.price;
+                price_count += 1;
+            }
+        }
+        if price_count < 2 {
+            return Err(ScrubError::StaleOracle);
+        }
+        // Median of 2 is the lower reading (conservative for reserves).
+        let oracle_price = if price_count == 2 {
+            prices[0].min(prices[1])
+        } else {
+            let mut sorted = prices;
+            sorted.sort_unstable();
+            sorted[1]
+        };
+        let reserve_balance =
+            token::Client::new(&env, &cfg.reserve_token).balance(&cfg.reserve_account);
+        // Required USD value in 7-decimal stroops, rounded up:
+        // ceil(max_total_amount * min_ratio_bps / 10000).
+        let required = attestation
+            .max_total_amount
+            .checked_mul(attestation.min_ratio_bps as i128)
+            .map(|v| (v + 9_999) / 10_000);
+        // Reserve value in USD stroops: balance / 10^decimals tokens at
+        // oracle_price (USD x 1e7) each, x 1e7 stroops per USD, i.e.
+        // balance * oracle_price / 10^decimals. Split the division so a
+        // large balance cannot overflow before the comparison; overflow
+        // of the whole-token part means the value dwarfs any requirement.
+        let denom = 10i128.pow(cfg.reserve_decimals);
+        let reserve_value = (reserve_balance / denom)
+            .checked_mul(oracle_price)
+            .and_then(|whole| {
+                ((reserve_balance % denom) * oracle_price / denom).checked_add(whole)
+            });
+        let covered = match (required, reserve_value) {
+            (Some(req), Some(value)) => reserve_balance > 0 && value >= req,
+            (Some(_), None) => reserve_balance > 0,
+            _ => false,
+        };
+        if !covered {
+            env.events()
+                .publish((symbol_short!("gate"), symbol_short!("reserve")), false);
+            return Err(ScrubError::ReserveShortfall);
+        }
+        env.events()
+            .publish((symbol_short!("gate"), symbol_short!("reserve")), true);
 
         // All gates passed. Consume nonce and attestation cap before
         // calling the rail; a failed burn rolls both back with the tx.

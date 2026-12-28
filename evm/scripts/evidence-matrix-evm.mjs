@@ -143,3 +143,5 @@ async function expectRevert(name, gate, contract, fn, args) {
     `totalAssets ${total1} -> ${total2} blocks ${block1}->${block2} ${time1} -> ${time2}, supplyRateRay ${await vault.supplyRateRay()}`);
 }
 console.log("evm matrix rows done");
+
+process.exit(0); // snarkjs workers would keep the process alive

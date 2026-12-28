@@ -199,6 +199,12 @@
       "name": "AttestationRevoked",
       "message": "A newer attestation epoch replaced this one.",
       "nextAction": "Sign the route against the latest attestation epoch."
+    },
+    {
+      "code": 34,
+      "name": "ReserveShortfall",
+      "message": "The reserve account does not hold enough of the reserve token, priced by the oracle quorum, to cover the attestation cap at its signed ratio.",
+      "nextAction": "Refill the reserve account with the reserve token, or submit a fresh attestation with a cap the reserves cover."
     }
   ]
 }

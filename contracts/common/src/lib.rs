@@ -44,6 +44,7 @@ pub enum ScrubError {
     AttestorExists = 31,
     AttestationCapExceeded = 32,
     AttestationRevoked = 33,
+    ReserveShortfall = 34,
 }
 // Note: there is deliberately no BadSignature error. CAP-87
 // env.crypto().ml_dsa_65_verify panics/traps on an invalid signature.

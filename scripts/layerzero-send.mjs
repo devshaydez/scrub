@@ -1,6 +1,6 @@
 // Real LayerZero V2 send proof for Scrub: Stellar testnet -> Base Sepolia.
 //
-// Unlike the MOCKED LayerZero rail in contracts/mock-rails, this wires the
+// This wires the
 // live LayerZero deployment end to end and sends one real message, paid in
 // testnet XLM:
 //   1. deploy contracts/layerzero-adapter (minimal Soroban OApp) if needed

@@ -103,6 +103,59 @@ async function classicTx(source, signers, ops, label) {
   console.log(label, sent.hash);
   return sent.hash;
 }
+export function reserveKey() {
+  const rec = loadOrCreateKey("reserve.json", () => {
+    const kp = StellarSdk.Keypair.random();
+    return { publicKey: kp.publicKey(), secret: kp.secret(), note: "testnet reserve account for labeled SCRUBRES test token, gitignored" };
+  });
+  return StellarSdk.Keypair.fromSecret(rec.secret);
+}
+
+/// Labeled test reserve token: SCRUBRES issued by the deployer stands in
+/// for reserve assets on testnet. The reserve account (separate from the
+/// issuer, so its balance is real and can move) holds 1 token; the router
+/// prices it with the BTC/USD oracle quorum at route time and blocks
+/// unless it covers max_total_amount x min_ratio.
+export async function ensureReserveToken(issuer, reserveAccount, amount = "1.0000000") {
+  await friendbot(reserveAccount.publicKey());
+  const asset = new StellarSdk.Asset("SCRUBRES", issuer.publicKey());
+  const tokenId = asset.contractId(PASSPHRASE);
+  const txs = {};
+  const horizon = new StellarSdk.Horizon.Server("https://horizon-testnet.stellar.org");
+  let acct = await horizon.loadAccount(reserveAccount.publicKey());
+  let bal = acct.balances.find((b) => b.asset_code === "SCRUBRES" && b.asset_issuer === issuer.publicKey());
+  if (!bal) {
+    txs.trustline = await classicTx(reserveAccount, [reserveAccount], [
+      StellarSdk.Operation.changeTrust({ asset }),
+    ], "reserve SCRUBRES trustline");
+    acct = await horizon.loadAccount(reserveAccount.publicKey());
+    bal = acct.balances.find((b) => b.asset_code === "SCRUBRES" && b.asset_issuer === issuer.publicKey());
+  }
+  const have = Number(bal?.balance ?? 0);
+  if (have < Number(amount)) {
+    txs.fund = await classicTx(issuer, [issuer], [
+      StellarSdk.Operation.payment({
+        destination: reserveAccount.publicKey(), asset,
+        amount: (Number(amount) - have).toFixed(7),
+      }),
+    ], "fund reserve account SCRUBRES");
+  }
+  const sim = await simulate(tokenId, "balance", [scAddress(reserveAccount.publicKey())], issuer.publicKey());
+  if (sim.error) {
+    const created = await submitTx(issuer,
+      StellarSdk.Operation.createStellarAssetContract({ asset }), "create SCRUBRES SAC");
+    txs.sacCreate = created.hash;
+  }
+  const check = await simulate(tokenId, "balance", [scAddress(reserveAccount.publicKey())], issuer.publicKey());
+  if (check.error) throw new Error("reserve balance read failed: " + check.error);
+  console.log("reserve token", tokenId, "account", reserveAccount.publicKey(), "balance", String(check.value));
+  return {
+    tokenId, account: reserveAccount.publicKey(), issuer: issuer.publicKey(),
+    assetCode: "SCRUBRES", decimals: 7, balance: String(check.value), txs,
+    note: "test token standing in for reserve assets on testnet, priced by BTC/USD oracle quorum in router",
+  };
+}
+
 export async function ensureAdminAccounts() {
   const { account, signer2, address } = adminKeys();
   const guardian = guardianKey();
