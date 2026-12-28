@@ -114,4 +114,4 @@ cd frontend && npm ci && npm run dev  # evidence site, http://localhost:5173/scr
 - `frontend/` evidence site source (Vite + React); `dashboard/` committed production build served by GitHub Pages. `evm/` ScrubVaultV2, position verifier, receivers. `scripts/` deploy, demo, attack, link audit.
 - `deployments.json` machine-readable headline route, contracts, hashes and evidence matrix. `deployments.v1.json` earlier deployment record from the same hackathon window (tag `v1-final`).
 
-MIT licensed, see [LICENSE](LICENSE), except the snarkjs-generated Solidity verifiers (for example `evm/contracts/ScrubPositionVerifier.sol`), which retain their GPL-3.0 headers. Hackathon window: every commit in this repository (first commit 18 Dec 2026) and the `v1-final` deployment fall inside the Stellar Hacks: Full Orbit window, 14 to 29 Dec 2026 (submissions close 29 Dec 2026). Test keys only; no private keys are committed.
+MIT licensed, see [LICENSE](LICENSE), except the snarkjs-generated Solidity verifiers (for example `evm/contracts/ScrubPositionVerifier.sol`), which retain their GPL-3.0 headers. 
