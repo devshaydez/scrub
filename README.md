@@ -2,15 +2,17 @@
 
 [![CI](https://github.com/devshaydez/scrub/actions/workflows/ci.yml/badge.svg)](https://github.com/devshaydez/scrub/actions/workflows/ci.yml) [![Security](https://github.com/devshaydez/scrub/actions/workflows/security.yml/badge.svg)](https://github.com/devshaydez/scrub/actions/workflows/security.yml)
 
-USDC can't leave the treasury until the reserves, the peg, and the signatures all prove valid on-chain. The one named exception is timelocked recovery (below).
+**Scrub stops a treasury from sending money unless the checks pass.**
 
-**Who:** a Stellar RWA issuer or fund treasury moving customer USDC to a Base yield venue.
+Today, someone emails a PDF saying the reserves are fine, a person signs off, and the money is sent. Nothing stops the transfer if that PDF is old or wrong.
 
-**Today:** that move waits on a manual sign-off chain: an administrator emails a reserves attestation as a PDF, prices are checked by hand, someone signs off, operations sends. Nothing is enforceable when money moves.
+With Scrub, the transfer itself checks. The reserves must cover what is owed, USDC must be holding its dollar price, and the right people must sign. If any check fails, the money does not move.
 
-**With Scrub:** the transfer itself passes the gates, so a treasurer gating their own outflow cannot run on a stale attestation, broken peg, unchecked valuation or reserves that have moved. Any failure, no burn.
+**Try to break it:** [press "Try to move unbacked USDC"](https://scrub-live.vercel.app/). No wallet, nothing to install.
 
-**Blocked, proven live:** 21 bad routes blocked on testnet, each by its named gate, in a 52-row evidence matrix (21 PASS, 31 BLOCKED) with a transaction hash per row: replayed nonce, USDC depeg at 0.95, one attestor signature, over-cap amount, split routes over the proved total cap, route on a revoked epoch, reserves drained after attestation. Full matrix: [docs/EVIDENCE.md](docs/EVIDENCE.md).
+**Built for:** Stellar real-world asset issuers and fund treasuries moving customer USDC to Base to earn yield.
+
+**Proof:** testnet transactions for blocked and successful runs in [docs/EVIDENCE.md](docs/EVIDENCE.md). The one named exception to the checks is a 48-hour timelocked recovery.
 
 ## Try it in the browser first
 
