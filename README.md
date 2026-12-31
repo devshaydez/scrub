@@ -14,6 +14,10 @@ With Scrub, the transfer itself checks. The reserves must cover what is owed, US
 
 **Proof:** testnet transactions for blocked and successful runs in [docs/EVIDENCE.md](docs/EVIDENCE.md). The one named exception to the checks is a 48-hour timelocked recovery.
 
+21 bad routes blocked on testnet, each by its named gate, in a 52-row evidence matrix with a transaction hash per row.
+
+**Judging? Three minutes:** (1) press "Try to move unbacked USDC" at https://scrub-live.vercel.app/, (2) run `node cli/bin/scrub.js verify`, (3) open [docs/EVIDENCE.md](docs/EVIDENCE.md). Offline recorded-evidence check behind it: `node scripts/judge.mjs`.
+
 ## Try it in the browser first
 
 Open https://scrub-live.vercel.app/ (mirror of https://devshaydez.github.io/scrub/dashboard/): the homepage demo routes 0.2 testnet USDC end to end through every gate, or press **Try to move unbacked USDC** and watch three attacks refused on-chain with explorer links. No wallet, no keys, nothing to install.
